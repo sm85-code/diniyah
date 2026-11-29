@@ -3,9 +3,9 @@ import { hashPassword, verifyPassword } from "./password";
 
 describe("kata sandi", () => {
   it("menerima kata sandi yang sama dan menolak yang berbeda", async () => {
-    const hash = await hashPassword("rahasia-rajaban");
-    expect(hash).not.toContain("rahasia-rajaban");
-    expect(await verifyPassword("rahasia-rajaban", hash)).toBe(true);
+    const hash = await hashPassword("rahasia-diniyah");
+    expect(hash).not.toContain("rahasia-diniyah");
+    expect(await verifyPassword("rahasia-diniyah", hash)).toBe(true);
     expect(await verifyPassword("salah", hash)).toBe(false);
   });
 

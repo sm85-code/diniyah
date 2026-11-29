@@ -1,8 +1,9 @@
 import { Pool, type PoolClient, type QueryResultRow } from "pg";
 import "server-only";
 
-const url = process.env.DATABASE_URL;
-if (!url) throw new Error("DATABASE_URL Diniyah belum ditetapkan");
+// Next.js imports route modules during build, before runtime secrets are provided.
+// An unusable fallback prevents accidental connections to any other database.
+const url = process.env.DATABASE_URL || "postgresql://diniyah_disabled:disabled@127.0.0.1:1/diniyah_disabled";
 const globalDb = globalThis as typeof globalThis & { __diniyahPool?: Pool };
 export const pool = globalDb.__diniyahPool ?? new Pool({connectionString: url, max: 5, idleTimeoutMillis: 30000});
 if (process.env.NODE_ENV !== "production") globalDb.__diniyahPool = pool;
