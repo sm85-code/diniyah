@@ -1,9 +1,11 @@
-export type FieldKind="text"|"date"|"bool"|"integer"|"choice"|"select";
+export type FieldKind="text"|"date"|"time"|"bool"|"integer"|"choice"|"select";
 export type UIField={name:string;label:string;kind:FieldKind;required?:boolean;options?:{value:string;label:string}[]};
 export type MasterConfig={title:string;subtitle:string;fields:UIField[];canAdd?:boolean;excel?:boolean};
 const text=(name:string,label:string,required=false):UIField=>({name,label,kind:"text",required});
 const select=(name:string,label:string,options?:{value:string;label:string}[]):UIField=>({name,label,kind:"select",required:true,options});
+const optionalSelect=(name:string,label:string,options?:{value:string;label:string}[]):UIField=>({name,label,kind:"select",required:false,options});
 const yes=(name="aktif",label="Aktif"):UIField=>({name,label,kind:"bool"});
+const jenjang=[{value:"ula",label:"Ula"},{value:"wustho",label:"Wustho"}];
 export const MASTER_CONFIG:Record<string,MasterConfig>={
  santri:{title:"Data Santri",subtitle:"Satu identitas santri untuk riwayat Ula dan Wustho; tidak digandakan saat naik jenjang.",excel:true,fields:[
   text("nis","NIS"),text("nama","Nama santri",true),select("jenis_kelamin","Jenis kelamin",[{value:"L",label:"Laki-laki"},{value:"P",label:"Perempuan"}]),
@@ -14,8 +16,7 @@ export const MASTER_CONFIG:Record<string,MasterConfig>={
  asatidz:{title:"Data Asatidz",subtitle:"Daftar tenaga pendidik aktif dan riwayat identitasnya.",excel:true,fields:[
   text("nama","Nama asatidz",true),text("nomor_induk","Nomor induk"),text("telepon","Nomor HP"),text("alamat","Alamat"),yes()]},
  kelas:{title:"Kelas & Rombel",subtitle:"Kelas dikelola per jenjang tanpa mengunci jumlah atau pola kelas.",fields:[
-  select("jenjang_id","Jenjang",[{value:"ula",label:"Ula"},{value:"wustho",label:"Wustho"}]),
-  text("nama","Nama kelas",true),{name:"urutan",label:"Urutan",kind:"integer"},yes()]},
+  select("jenjang_id","Jenjang",jenjang),text("nama","Nama kelas",true),{name:"urutan",label:"Urutan",kind:"integer"},yes()]},
  riwayat:{title:"Riwayat Pendidikan",subtitle:"Penempatan santri pada kelas dan tahun ajaran; riwayat pindah atau lulus tetap tersimpan.",fields:[
   select("santri_id","Santri"),select("kelas_id","Kelas"),select("tahun_ajaran_id","Tahun ajaran"),
   {name:"tanggal_masuk",label:"Tanggal masuk",kind:"date"},{name:"tanggal_keluar",label:"Tanggal keluar",kind:"date"},
@@ -27,6 +28,29 @@ export const MASTER_CONFIG:Record<string,MasterConfig>={
   select("tahun_ajaran_id","Tahun ajaran"),select("nomor","Semester",[{value:"1",label:"Semester 1"},{value:"2",label:"Semester 2"}]),
   {name:"mulai",label:"Tanggal mulai",kind:"date"},{name:"selesai",label:"Tanggal selesai",kind:"date"},yes("aktif","Semester berjalan")]},
  jenjang:{title:"Pengaturan Jenjang",subtitle:"Dua jenjang utama: Ula dan Wustho. Keduanya berbagi data master santri.",canAdd:false,fields:[
-  text("nama","Nama jenjang",true),{name:"urutan",label:"Urutan",kind:"integer"},yes()]}
+  text("nama","Nama jenjang",true),{name:"urutan",label:"Urutan",kind:"integer"},yes()]},
+ "mata-pelajaran":{title:"Mata Pelajaran",subtitle:"Daftar pelajaran disusun terpisah per jenjang Ula dan Wustho, tanpa contoh mapel fiktif.",fields:[
+   text("kode","Kode mapel",true),text("nama","Nama mata pelajaran",true),select("jenjang_id","Jenjang",jenjang),
+   text("deskripsi","Deskripsi"),{name:"urutan",label:"Urutan",kind:"integer"},yes()]},
+ kurikulum:{title:"Kurikulum",subtitle:"Kurikulum disimpan per jenjang dan tahun ajaran, dengan pilihan pelajaran per kelas.",fields:[
+   text("nama","Nama kurikulum",true),select("jenjang_id","Jenjang",jenjang),
+   select("tahun_ajaran_id","Tahun ajaran"),text("keterangan","Keterangan"),yes()]},
+ "alokasi-mapel":{title:"Alokasi Mata Pelajaran",subtitle:"Hubungkan kurikulum, kelas, dan pelajaran. Satuan jam per minggu dapat disesuaikan.",fields:[
+   select("kurikulum_id","Kurikulum"),select("mata_pelajaran_id","Mata pelajaran"),
+   select("kelas_id","Kelas"),{name:"jam_per_minggu",label:"Jam per minggu",kind:"integer"},
+   {name:"urutan",label:"Urutan",kind:"integer"}]},
+ jadwal:{title:"Jadwal Pelajaran",subtitle:"Atur hari, jam, kelas, mapel dan asatidz. Sistem menolak jadwal guru/kelas yang berbenturan.",fields:[
+   select("kelas_id","Kelas"),select("mata_pelajaran_id","Mata pelajaran"),
+   select("asatidz_id","Asatidz"),select("semester_id","Semester"),
+   select("hari","Hari",["Senin","Selasa","Rabu","Kamis","Jumat","Sabtu","Ahad"].map((x,i)=>({value:String(i+1),label:x}))),
+   {name:"mulai",label:"Jam mulai",kind:"time",required:true},{name:"selesai",label:"Jam selesai",kind:"time",required:true},
+   text("ruang","Ruang / tempat"),yes()]},
+ kalender:{title:"Kalender Akademik",subtitle:"Catat agenda ujian, libur, kegiatan, penerimaan dan rapat per jenjang atau untuk semua jenjang.",fields:[
+   select("tahun_ajaran_id","Tahun ajaran"),optionalSelect("semester_id","Semester"),
+   optionalSelect("jenjang_id","Jenjang (kosong = semua)",jenjang),
+   text("judul","Judul kegiatan",true),
+   select("kategori","Kategori",["Kegiatan","Ujian","Libur","Rapat","Penerimaan","Lainnya"].map(x=>({value:x,label:x}))),
+   {name:"mulai",label:"Tanggal mulai",kind:"date",required:true},{name:"selesai",label:"Tanggal selesai",kind:"date",required:true},
+   text("keterangan","Keterangan")]}
 };
 export type MasterKey=keyof typeof MASTER_CONFIG;

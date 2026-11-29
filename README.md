@@ -63,6 +63,28 @@ DATABASE_URL=postgresql://... npm run dev
 
 Jalankan hanya dengan database uji Diniyah; jangan gunakan DATABASE_URL produksi untuk pengembangan atau pengujian.
 
+
+
+## Plan #2 — Pengelolaan Akademik
+
+Modul ini **tidak mengubah fitur Plan #1** dan tidak menciptakan data pelajaran atau guru secara otomatis. Madrasah memiliki dua jenjang (Ula, Wustho), tetapi jumlah kelas dan pembagian mata pelajaran dikonfigurasi dari antarmuka.
+
+Urutan persiapan:
+1. **Tahun Ajaran** dan **Semester**: tentukan tahun aktif dan semester aktif.
+2. **Kelas** dan **Asatidz**: isi data nyata berdasarkan tiap jenjang.
+3. **Mata Pelajaran**: daftarkan kode, nama, dan jenjang.
+4. **Kurikulum**: buat kurikulum per tahun ajaran dan jenjang.
+5. **Alokasi Mapel**: hubungkan kurikulum, mata pelajaran, kelas, serta jam per minggu.
+6. **Jadwal**: tentukan pengajar, mapel, kelas, semester, hari (1=Senin sampai 7=Ahad), waktu mulai/selesai dan ruang.
+7. **Kalender**: catat kegiatan, ujian, libur, rapat, dan penerimaan, untuk jenjang tertentu atau semua jenjang.
+
+Aturan data:
+- Satu mata pelajaran terkait satu jenjang; mata pelajaran dan kelas pada jadwal maupun alokasi harus berasal dari jenjang yang sama.
+- Jadwal aktif dengan **kelas, semester, hari, dan waktu bertumpang tindih** ditolak oleh PostgreSQL. Benturan asatidz pada dua kelas juga ditolak. Jadwal bersebelahan yang hanya berbagi batas menit diperbolehkan.
+- Kalender dengan semester terpilih harus memakai tahun ajaran yang sama; tanggal akhir tidak boleh lebih kecil dari awal.
+- Semua perubahan dicatat pada `aktivitas_log`; pengelolaan hanya oleh admin/kepala madrasah/operator, sementara asatidz dan bendahara dapat membaca sesuai peran.
+- Operasional jadwal dan kalender **belum** mencatat kehadiran atau penilaian; itu merupakan fase setelah Plan #2.
+
 ## Belum termasuk Plan #1
 
 Ujian, rapor, pengelolaan bisyarah, tagihan santri, kegiatan, portal wali, dan integrasi AI baru akan dibangun pada plan selanjutnya. Jangan menganggap modul-modul tersebut telah aktif.

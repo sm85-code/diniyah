@@ -3,7 +3,7 @@ import {pool} from "./db";
 import {getActor,canWriteMaster,canManageSettings,type Actor,type SchoolRole} from "./school-auth";
 import type {PoolClient} from "pg";
 
-type Kind = "text"|"date"|"bool"|"integer"|"choice"|"uuid"|"email";
+type Kind = "text"|"date"|"bool"|"integer"|"choice"|"uuid"|"email"|"time";
 type Field = {name:string;label:string;kind:Kind;required?:boolean;max?:number;options?:string[]};
 type Resource = {table:string;fields:Field[];order:string;read:SchoolRole[];write:SchoolRole[];exportable?:boolean};
 const staff:SchoolRole[]=["admin","kepala_madrasah","operator"];
@@ -34,6 +34,32 @@ export const RESOURCES:Record<string,Resource>={
  "asatidz":{table:"asatidz",order:"nama",read:staff,write:staff,exportable:true,fields:[
    f("nama","Nama asatidz","text",true,120),f("nomor_induk","Nomor induk","text",false,50),
    f("telepon","No. HP","text",false,30),f("alamat","Alamat","text",false,500),f("aktif","Aktif","bool",true)]},
+ "mata-pelajaran":{table:"mata_pelajaran",order:"jenjang_id,urutan,nama",read:academics,write:staff,fields:[
+   f("kode","Kode mapel","text",true,24),f("nama","Nama mata pelajaran","text",true,120),
+   f("jenjang_id","Jenjang","choice",true,undefined,["ula","wustho"]),
+   f("deskripsi","Deskripsi","text",false,1000),f("urutan","Urutan","integer",true),
+   f("aktif","Aktif","bool",true)]},
+ "kurikulum":{table:"kurikulum",order:"tahun_ajaran_id DESC,jenjang_id,nama",read:academics,write:managers,fields:[
+   f("nama","Nama kurikulum","text",true,120),f("jenjang_id","Jenjang","choice",true,undefined,["ula","wustho"]),
+   f("tahun_ajaran_id","Tahun ajaran","uuid",true),f("keterangan","Keterangan","text",false,1000),
+   f("aktif","Aktif","bool",true)]},
+ "alokasi-mapel":{table:"kurikulum_mapel",order:"kurikulum_id,kelas_id,urutan",read:academics,write:staff,fields:[
+   f("kurikulum_id","Kurikulum","uuid",true),f("mata_pelajaran_id","Mata pelajaran","uuid",true),
+   f("kelas_id","Kelas","uuid",true),f("jam_per_minggu","Jam per minggu","integer",true),
+   f("urutan","Urutan","integer",true)]},
+ "jadwal":{table:"jadwal_pelajaran",order:"hari,mulai,kelas_id",read:academics,write:staff,fields:[
+   f("kelas_id","Kelas","uuid",true),f("mata_pelajaran_id","Mata pelajaran","uuid",true),
+   f("asatidz_id","Asatidz","uuid",true),f("semester_id","Semester","uuid",true),
+   f("hari","Hari","choice",true,undefined,["1","2","3","4","5","6","7"]),
+   f("mulai","Jam mulai","time",true),f("selesai","Jam selesai","time",true),
+   f("ruang","Ruang / tempat","text",false,80),f("aktif","Aktif","bool",true)]},
+ "kalender":{table:"kalender_akademik",order:"mulai DESC,judul",read:academics,write:staff,fields:[
+   f("tahun_ajaran_id","Tahun ajaran","uuid",true),f("semester_id","Semester","uuid"),
+   f("jenjang_id","Jenjang","choice",false,undefined,["ula","wustho"]),
+   f("judul","Judul kegiatan","text",true,160),
+   f("kategori","Kategori","choice",true,undefined,["Kegiatan","Ujian","Libur","Rapat","Penerimaan","Lainnya"]),
+   f("mulai","Tanggal mulai","date",true),f("selesai","Tanggal selesai","date",true),
+   f("keterangan","Keterangan","text",false,1000)]},
  "riwayat":{table:"riwayat_pendidikan",order:"dibuat DESC",read:staff,write:staff,fields:[
    f("santri_id","Santri","uuid",true),f("kelas_id","Kelas","uuid",true),
    f("tahun_ajaran_id","Tahun ajaran","uuid",true),
@@ -74,14 +100,20 @@ function validateField(field:Field,raw:unknown):unknown {
    return n;
  }
  if(field.kind==="date")return validDate(raw);
+ if(field.kind==="time") {
+   if(typeof raw!=="string" || !/^([01][0-9]|2[0-3]):[0-5][0-9]$/.test(raw))error(400,field.label+" harus HH:MM.");
+   return raw;
+ }
  if(field.kind==="uuid") {
+   if((raw===null||raw===undefined||raw==="")&&!field.required)return null;
    if(typeof raw!=="string"||!/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(raw))error(400,field.label+" belum dipilih.");
    return raw;
  }
  if(field.kind==="choice") {
+   if((raw===null||raw===undefined||raw==="")&&!field.required)return null;
    const value=String(raw??"");
    if(!field.options?.includes(value))error(400,field.label+" tidak valid.");
-   return field.name==="nomor"?Number(value):value;
+   return ["nomor","hari"].includes(field.name)?Number(value):value;
  }
  const s=text(raw,field.max??120,field.required);
  if(field.kind==="email" && s && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s))error(400,"Format email tidak valid.");
@@ -128,6 +160,7 @@ function sqlError(e:unknown):never {
  const code=(e as {code?:string}).code;
  if(code==="23505")error(409,"Data duplikat (kode, nama, atau relasi sudah ada).");
  if(code==="23503")error(400,"Data terkait tidak ditemukan atau masih digunakan oleh data lain.");
+ if(code==="23P01")error(409,"Jadwal bentrok: kelas atau asatidz sudah memiliki pelajaran pada waktu tersebut.");
  if(code==="23514"||code==="22P02"||code==="22007")error(400,"Nilai tidak sesuai ketentuan.");
  throw e;
 }
@@ -168,6 +201,30 @@ async function saveResource(request:Request,actor:Actor,key:string,id?:string):P
  const result=await transaction(async client=>{
    if((key==="tahun-ajaran"||key==="semester") && data.aktif===true) {
      await client.query("UPDATE "+config.table+" SET aktif=false WHERE aktif=true"+(id?" AND id<>$1":""),id?[id]:[]);
+   }
+   if(["mata-pelajaran","kurikulum","alokasi-mapel","jadwal","kalender"].includes(key)){
+     const existing=id?(await client.query("SELECT * FROM "+config.table+" WHERE id=$1",[id])).rows[0]??{}:{};
+     const record={...existing,...data};
+     const one=async(sql:string,args:unknown[])=>((await client.query(sql,args)).rows[0]??null) as Record<string,unknown>|null;
+     if(key==="alokasi-mapel"){
+       const row=await one("SELECT k.jenjang_id AS jenjang, k.tahun_ajaran_id AS tahun, c.jenjang_id AS kelas_jenjang, mp.jenjang_id AS mapel_jenjang FROM kurikulum k JOIN kelas c ON c.id=$2 JOIN mata_pelajaran mp ON mp.id=$3 WHERE k.id=$1",[record.kurikulum_id,record.kelas_id,record.mata_pelajaran_id]);
+       if(!row)error(400,"Kurikulum, kelas, atau mata pelajaran tidak ditemukan.");
+       if(row.jenjang!==row.kelas_jenjang||row.jenjang!==row.mapel_jenjang)error(400,"Jenjang kurikulum, kelas, dan mata pelajaran harus sama.");
+       if(Number(record.jam_per_minggu)<1||Number(record.jam_per_minggu)>40)error(400,"Jumlah jam per minggu harus 1–40.");
+     }
+     if(key==="jadwal"){
+       const row=await one("SELECT c.jenjang_id AS kelas_jenjang, mp.jenjang_id AS mapel_jenjang, s.tahun_ajaran_id AS tahun FROM kelas c JOIN mata_pelajaran mp ON mp.id=$2 JOIN semester s ON s.id=$3 WHERE c.id=$1",[record.kelas_id,record.mata_pelajaran_id,record.semester_id]);
+       if(!row)error(400,"Kelas, pelajaran, atau semester tidak ditemukan.");
+       if(row.kelas_jenjang!==row.mapel_jenjang)error(400,"Pelajaran tidak sesuai dengan jenjang kelas.");
+       if(String(record.mulai)>=String(record.selesai))error(400,"Jam selesai harus lebih besar dari jam mulai.");
+     }
+     if(key==="kalender"){
+       if(String(record.mulai)>String(record.selesai))error(400,"Tanggal selesai tidak boleh mendahului tanggal mulai.");
+       if(record.semester_id){
+         const row=await one("SELECT tahun_ajaran_id FROM semester WHERE id=$1",[record.semester_id]);
+         if(!row||String(row.tahun_ajaran_id)!==String(record.tahun_ajaran_id))error(400,"Semester harus berasal dari tahun ajaran yang dipilih.");
+       }
+     }
    }
    let row;
    if(id) {

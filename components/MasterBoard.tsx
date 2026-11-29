@@ -10,13 +10,15 @@ type Row=Record<string,unknown>&{id:string};
 type ListResult={items:Row[];total:number;page:number};
 type SelectOption={value:string;label:string};
 const LOOKUP:Record<string,string>={
- santri_id:"santri",kelas_id:"kelas",tahun_ajaran_id:"tahun-ajaran",wali_id:"wali"
+ santri_id:"santri",kelas_id:"kelas",tahun_ajaran_id:"tahun-ajaran",wali_id:"wali",
+ semester_id:"semester",kurikulum_id:"kurikulum",mata_pelajaran_id:"mata-pelajaran",asatidz_id:"asatidz"
 };
 function valueOf(row:Row|undefined,field:UIField):string|boolean{
  const v=row?.[field.name];
  if(field.kind==="bool")return typeof v==="boolean"?v:true;
  if(v===null||v===undefined)return "";
  if(field.kind==="date")return String(v).slice(0,10);
+ if(field.kind==="time")return String(v).slice(0,5);
  return String(v);
 }
 function format(row:Row,field:UIField,lookups:Record<string,SelectOption[]>):string{
@@ -28,18 +30,19 @@ function format(row:Row,field:UIField,lookups:Record<string,SelectOption[]>):str
   return list.find(x=>x.value===String(v))?.label??String(v);
  }
  if(field.kind==="date")return String(v).slice(0,10);
+ if(field.kind==="time")return String(v).slice(0,5);
  return String(v);
 }
 function canWrite(role:string|undefined,key:string):boolean{
  if(!role)return false;
- if(key==="jenjang"||key==="tahun-ajaran"||key==="semester")return role==="admin"||role==="kepala_madrasah";
+ if(key==="jenjang"||key==="tahun-ajaran"||key==="semester"||key==="kurikulum")return role==="admin"||role==="kepala_madrasah";
  return ["admin","kepala_madrasah","operator"].includes(role);
 }
 function canRead(role:string|undefined,key:string):boolean{
  if(!role)return false;
  if(["admin","kepala_madrasah","operator"].includes(role))return true;
- if(role==="bendahara")return !["wali","asatidz","riwayat"].includes(key);
- if(role==="asatidz")return ["kelas","tahun-ajaran","semester","jenjang"].includes(key);
+ if(role==="bendahara")return !["wali","asatidz","riwayat","kurikulum"].includes(key);
+ if(role==="asatidz")return ["kelas","tahun-ajaran","semester","jenjang","mata-pelajaran","kurikulum","alokasi-mapel","jadwal","kalender"].includes(key);
  return false;
 }
 export function MasterBoard({resource}:{resource:MasterKey}) {
@@ -74,7 +77,7 @@ export function MasterBoard({resource}:{resource:MasterKey}) {
    if(!live)return;
    const mapped:Record<string,SelectOption[]>={};
    for(const result of results)for(const [field,key] of Object.entries(LOOKUP)){
-    if(key===result.key)mapped[field]=result.rows.map(r=>({value:r.id,label:String(r.nama??r.id)}));
+    if(key===result.key)mapped[field]=result.rows.map(r=>({value:r.id,label:result.key==="semester"?"Semester "+String(r.nomor)+" · "+String(r.tahun_ajaran_id).slice(0,8):result.key==="kelas"?String(r.nama)+" ("+String(r.jenjang_id).toUpperCase()+")":result.key==="mata-pelajaran"?String(r.kode)+" · "+String(r.nama)+" ("+String(r.jenjang_id)+")":String(r.nama??r.id)}));
    }
    setLookups(mapped);
   });
@@ -172,7 +175,7 @@ function EditMaster({resource,item,config,lookups,onClose,onSaved}:{
       field.kind==="select"?<select required={field.required} value={String(values[field.name]??"")} onChange={e=>setValues(s=>({...s,[field.name]:e.target.value}))}>
        <option value="">Pilih…</option>{optionsFor(field).map(opt=><option key={opt.value} value={opt.value}>{opt.label}</option>)}
       </select>:
-      <input required={field.required} type={field.kind==="date"?"date":field.kind==="integer"?"number":"text"}
+      <input required={field.required} type={field.kind==="date"?"date":field.kind==="time"?"time":field.kind==="integer"?"number":"text"}
        min={field.kind==="integer"?0:undefined} value={String(values[field.name]??"")}
        onChange={e=>setValues(s=>({...s,[field.name]:e.target.value}))}/>}
    </label>)}
