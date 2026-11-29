@@ -20,7 +20,7 @@ const sans = Source_Sans_3({
 });
 
 export const metadata: Metadata = {
-  title: "Rajaban — Bani Husen Pangandaran",
+  title: "Diniyah — Bani Husen Pangandaran",
   description:
     "Catatan pembayaran iuran Peringatan Isra' Mi'raj Nabi Muhammad SAW, Haul Masyayikh, dan Khotmil Qur'an wal Kutub Pondok Pesantren Bani Husen Pangandaran.",
 };

@@ -28,7 +28,7 @@ function Topbar() {
       <a className="skip" href="#isi">Lewati ke isi</a>
       <div className="header-inner">
         <div className="header-titles">
-          <Link className="brand" href="/">Rajaban</Link>
+          <Link className="brand" href="/">Diniyah</Link>
           <p className="kicker">Pondok Pesantren Bani Husen Pangandaran</p>
           <p className="event-title">Peringatan Isra&apos; Mi&apos;raj Nabi Muhammad SAW, Haul Masyayikh, dan Khotmil Qur&apos;an wal Kutub</p>
         </div>

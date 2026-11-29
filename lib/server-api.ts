@@ -1,6 +1,7 @@
-import { hitungIuran, type JenisKelamin } from "../lib/iuran";
-import { hitungNonKhataman } from "../lib/non-khataman";
-import { hashPassword, verifyPassword } from "../lib/password";
+import { db, type DiniyahDatabase } from "./db";
+import { hitungIuran, type JenisKelamin } from "./iuran";
+import { hitungNonKhataman } from "./non-khataman";
+import { hashPassword, verifyPassword } from "./password";
 import {
   canEditKhataman,
   parseDisplayName,
@@ -15,22 +16,17 @@ import {
   uppercaseNama,
   type Role,
   type Tingkat,
-} from "../lib/validate";
+} from "./validate";
 
-const SESSION_COOKIE = "rajaban_session";
+const SESSION_COOKIE = "diniyah_session";
 const SESSION_SECONDS = 60 * 60 * 24 * 14;
 const LOGIN_WINDOW_SECONDS = 60 * 15;
 const LOGIN_LIMIT_USER = 8;
 const LOGIN_LIMIT_IP = 30;
 
 type Env = {
-  DB: D1Database;
-  ASSETS: Fetcher;
-  /**
-   * Optional Worker secret: JSON object of service name -> bearer token, e.g. {"chatgpt": "..."}.
-   * A matching `Authorization: Bearer <token>` acts as an Admin named "service:<name>".
-   */
-  RAJABAN_SERVICE_TOKENS?: string;
+  DB: DiniyahDatabase;
+  DINIYAH_SERVICE_TOKENS?: string;
 };
 
 type UserRow = {
@@ -50,44 +46,25 @@ class HttpError extends Error {
   }
 }
 
-export default {
-  async fetch(request, env): Promise<Response> {
-    const url = new URL(request.url);
-    const started = Date.now();
-    try {
-      if (isSetupPath(url.pathname)) {
-        const response = await handleSetup(request, env);
-        logRequest(request, url, response.status, started);
-        return response;
-      }
-      if (isBudgetPath(url.pathname)) {
-        const response = await serveProtectedBudget(request, env);
-        logRequest(request, url, response.status, started);
-        return response;
-      }
-      if (!url.pathname.startsWith("/api/")) {
-        return env.ASSETS.fetch(request);
-      }
-      const response = await handleApi(request, env, url);
-      logRequest(request, url, response.status, started);
-      return response;
-    } catch (error) {
-      const status = error instanceof HttpError ? error.status : 500;
-      const message = error instanceof HttpError ? error.message : "Terjadi kesalahan. Silakan coba lagi.";
-      if (!(error instanceof HttpError)) {
-        console.error(
-          JSON.stringify({
-            message: "request failed",
-            path: url.pathname,
-            error: error instanceof Error ? error.message : String(error),
-          }),
-        );
-      }
-      logRequest(request, url, status, started);
-      return json({ error: message }, status);
-    }
-  },
-} satisfies ExportedHandler<Env>;
+export async function handleDiniyah(request: Request): Promise<Response> {
+  const env: Env = {DB: db, DINIYAH_SERVICE_TOKENS: process.env.DINIYAH_SERVICE_TOKENS};
+  const url = new URL(request.url);
+  const started = Date.now();
+  try {
+    let response: Response;
+    if (isSetupPath(url.pathname)) response = await handleSetup(request, env);
+    else if (url.pathname.startsWith("/api/")) response = await handleApi(request, env, url);
+    else response = json({error: "Tidak ditemukan."},404);
+    logRequest(request,url,response.status,started);
+    return response;
+  } catch (error) {
+    const status = error instanceof HttpError ? error.status : 500;
+    const message = error instanceof HttpError ? error.message : "Terjadi kesalahan. Silakan coba lagi.";
+    if (!(error instanceof HttpError)) console.error(JSON.stringify({message:"request failed",path:url.pathname,error:error instanceof Error?error.message:String(error)}));
+    logRequest(request,url,status,started);
+    return json({error:message},status);
+  }
+}
 
 function logRequest(request: Request, url: URL, status: number, started: number): void {
   console.log(
@@ -378,7 +355,7 @@ async function assertCicilan(env: Env, id: string): Promise<void> {
 async function listUsers(request: Request, env: Env): Promise<Response> {
   await requireAdmin(request, env);
   const rows = await env.DB.prepare(
-    "SELECT id, username, display_name, role FROM users ORDER BY display_name COLLATE NOCASE, username",
+    "SELECT id, username, display_name, role FROM users ORDER BY LOWER(display_name), username",
   ).all<UserRow>();
   return json({
     items: rows.results.map((row) => ({
@@ -562,7 +539,7 @@ function toPublic(user: UserRow) {
 
 const serviceCache = new WeakMap<Request, UserRow | null>();
 
-/** Resolve `Authorization: Bearer <token>` against RAJABAN_SERVICE_TOKENS (constant-time compare). */
+/** Resolve `Authorization: Bearer <token>` against DINIYAH_SERVICE_TOKENS (constant-time compare). */
 async function serviceUser(request: Request, env: Env): Promise<UserRow | null> {
   if (serviceCache.has(request)) return serviceCache.get(request) ?? null;
   let user: UserRow | null = null;
@@ -587,15 +564,15 @@ async function serviceUser(request: Request, env: Env): Promise<UserRow | null> 
 }
 
 function serviceTokens(env: Env): [string, string][] {
-  if (!env.RAJABAN_SERVICE_TOKENS) return [];
+  if (!env.DINIYAH_SERVICE_TOKENS) return [];
   try {
-    const parsed = JSON.parse(env.RAJABAN_SERVICE_TOKENS) as unknown;
+    const parsed = JSON.parse(env.DINIYAH_SERVICE_TOKENS) as unknown;
     return Object.entries(asRecord(parsed)).filter(
       (entry): entry is [string, string] =>
         /^[a-z0-9_-]{1,32}$/.test(entry[0]) && typeof entry[1] === "string" && entry[1].length >= 32,
     );
   } catch {
-    console.error(JSON.stringify({ message: "RAJABAN_SERVICE_TOKENS is not valid JSON" }));
+    console.error(JSON.stringify({ message: "DINIYAH_SERVICE_TOKENS is not valid JSON" }));
     return [];
   }
 }
@@ -694,25 +671,6 @@ function isUniqueError(error: unknown): boolean {
   return error instanceof Error && /unique/i.test(error.message);
 }
 
-/** Guard the exported static page at the Worker edge, not only in React navigation. */
-function isBudgetPath(pathname: string): boolean {
-  const path = pathname.replace(/\/+$/, "") || "/";
-  return path === "/menu-2" || path === "/menu-2/index.html" || path === "/menu-2.html";
-}
-
-async function serveProtectedBudget(request: Request, env: Env): Promise<Response> {
-  if (request.method !== "GET" && request.method !== "HEAD") {
-    return new Response(null, { status: 405, headers: { Allow: "GET, HEAD" } });
-  }
-  if (!(await currentUser(request, env))) {
-    return Response.redirect(new URL("/masuk/", request.url), 302);
-  }
-  const asset = await env.ASSETS.fetch(request);
-  const headers = new Headers(asset.headers);
-  headers.set("Cache-Control", "private, no-store");
-  return new Response(asset.body, { status: asset.status, statusText: asset.statusText, headers });
-}
-
 function isSetupPath(pathname: string): boolean {
   const path = pathname.replace(/\/+$/, "") || "/";
   return path === "/setup";
@@ -725,6 +683,10 @@ async function handleSetup(request: Request, env: Env): Promise<Response> {
   if (method === "GET") return setupPage();
   assertSameOrigin(request);
   const form = await readForm(request);
+  const setupKey = process.env.DINIYAH_SETUP_KEY || "";
+  if (!setupKey || !form.setupKey || !timingSafeEqual(await sha256Hex(form.setupKey), await sha256Hex(setupKey))) {
+    throw new HttpError(403, "Kode aktivasi Diniyah tidak valid.");
+  }
   const username = parseUsername(form.username);
   const displayName = parseDisplayName(form.displayName);
   const password = parsePassword(form.password);
@@ -772,7 +734,7 @@ async function issueSession(env: Env, user: UserRow, request: Request): Promise<
   return sessionCookie(token, request, SESSION_SECONDS);
 }
 
-async function readForm(request: Request): Promise<{ username: string; displayName: string; password: string; confirm: string }> {
+async function readForm(request: Request): Promise<{ username: string; displayName: string; password: string; confirm: string; setupKey: string }> {
   const text = await request.text();
   if (text.length > 20_000) throw new HttpError(413, "Isian terlalu besar.");
   const params = new URLSearchParams(text);
@@ -781,6 +743,7 @@ async function readForm(request: Request): Promise<{ username: string; displayNa
     displayName: params.get("displayName") ?? "",
     password: params.get("password") ?? "",
     confirm: params.get("confirm") ?? "",
+    setupKey: params.get("setupKey") ?? "",
   };
 }
 
@@ -793,7 +756,7 @@ function setupPage(values?: { error?: string; username?: string; displayName?: s
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Admin pertama — Rajaban</title>
+  <title>Admin pertama — Diniyah</title>
   <style>
     body { margin: 0; font-family: "Segoe UI", sans-serif; background: #f3ecdf; color: #1c1914; }
     main { max-width: 28rem; margin: 2rem auto; padding: 1rem; }
@@ -810,6 +773,10 @@ function setupPage(values?: { error?: string; username?: string; displayName?: s
   <main>
     <form method="post" action="/setup">
       <h1>Admin pertama</h1>
+      <p>Gunakan kode aktivasi khusus aplikasi Diniyah.</p>
+      <label>Kode aktivasi
+        <input name="setupKey" type="password" autocomplete="off" required>
+      </label>
       <p>Formulir ini hanya tersedia selama belum ada pengguna.</p>
       ${error}
       <label>Nama pengguna

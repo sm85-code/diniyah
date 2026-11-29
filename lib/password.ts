@@ -1,6 +1,6 @@
-/** Iterasi PBKDF2 yang masih muat di batas CPU 10 ms Workers Free. */
-export const PBKDF2_ITERATIONS = 10_000;
-const MAX_ITERATIONS = 20_000;
+/** Iterasi PBKDF2 untuk Node.js server. */
+export const PBKDF2_ITERATIONS = 210_000;
+const MAX_ITERATIONS = 300_000;
 
 function bytesToBase64(bytes: Uint8Array): string {
   let binary = "";
