@@ -396,25 +396,28 @@ async function updateUser(request: Request, env: Env, id: string): Promise<Respo
     .first<UserRow>();
   if (!existing) throw new HttpError(404, "Pengguna tidak ditemukan.");
   const input = await userInput(await readJson(request), false);
-  if (existing.role === "admin" && input.role !== "admin") {
+  if (existing.role === "admin" && existing.active !== false && (input.role !== "admin" || !input.active)) {
     await assertNotLastAdmin(env);
   }
+  if (actor.id === id && !input.active) throw new HttpError(400,"Akun sendiri tidak dapat dinonaktifkan.");
   try {
     if (input.password) {
       await env.DB.prepare(
-        "UPDATE users SET username = ?, display_name = ?, role = ?, password_hash = ? WHERE id = ?",
+        "UPDATE users SET username = ?, display_name = ?, role = ?, active = ?, password_hash = ? WHERE id = ?",
       )
-        .bind(input.username, input.displayName, input.role, await hashPassword(input.password), id)
+        .bind(input.username, input.displayName, input.role, input.active, await hashPassword(input.password), id)
         .run();
     } else {
-      await env.DB.prepare("UPDATE users SET username = ?, display_name = ?, role = ? WHERE id = ?")
-        .bind(input.username, input.displayName, input.role, id)
+      await env.DB.prepare("UPDATE users SET username = ?, display_name = ?, role = ?, active = ? WHERE id = ?")
+        .bind(input.username, input.displayName, input.role, input.active, id)
         .run();
     }
   } catch (error) {
     if (isUniqueError(error)) throw new HttpError(409, "Nama pengguna sudah dipakai.");
     throw error;
   }
+  if (input.password || !input.active) await env.DB.prepare("DELETE FROM sessions WHERE user_id = ?").bind(id).run();
+  await env.DB.prepare("INSERT INTO aktivitas_log(actor_id,aksi,entitas,entitas_id,rincian) VALUES(?, 'ubah', 'pengguna', ?, ?::jsonb)").bind(actor.id,id,JSON.stringify({username:input.username,role:input.role,active:input.active,passwordChanged:Boolean(input.password)})).run();
   if (actor.id === id && input.role !== actor.role) {
     return json({ ok: true, user: { id, username: input.username, displayName: input.displayName, role: input.role } });
   }
@@ -428,6 +431,7 @@ async function deleteUser(request: Request, env: Env, id: string): Promise<Respo
   if (!existing) throw new HttpError(404, "Pengguna tidak ditemukan.");
   if (existing.role === "admin") await assertNotLastAdmin(env);
   await env.DB.prepare("DELETE FROM users WHERE id = ?").bind(id).run();
+  await env.DB.prepare("INSERT INTO aktivitas_log(actor_id,aksi,entitas,entitas_id,rincian) VALUES(?, 'hapus', 'pengguna', ?, '{}'::jsonb)").bind(actor.id,id).run();
   return json({ ok: true });
 }
 
@@ -447,11 +451,13 @@ async function userInput(body: unknown, creating: boolean) {
   } else if (creating) {
     throw new HttpError(400, "Kata sandi minimal 8 karakter.");
   }
-  return { username, displayName, role, password };
+  const active = record.active === undefined ? true : record.active;
+  if (typeof active !== "boolean") throw new HttpError(400,"Status pengguna harus aktif atau nonaktif.");
+  return { username, displayName, role, password, active };
 }
 
 async function assertNotLastAdmin(env: Env): Promise<void> {
-  const row = await env.DB.prepare("SELECT COUNT(*) AS n FROM users WHERE role = 'admin'").first<{ n: number }>();
+  const row = await env.DB.prepare("SELECT COUNT(*) AS n FROM users WHERE role = 'admin' AND active=true").first<{ n: number }>();
   if (Number(row?.n ?? 0) <= 1) throw new HttpError(400, "Tidak dapat menghapus atau menurunkan admin terakhir.");
 }
 
