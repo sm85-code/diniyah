@@ -1,54 +1,89 @@
 "use client";
 import Link from "next/link";
 import {usePathname,useRouter} from "next/navigation";
-import {useState,type ReactNode} from "react";
+import {useEffect,useState,type ReactNode} from "react";
 import {api} from "@/lib/api";
 import {Providers,useAuth} from "./Providers";
-import {Icon} from "./Icons";
+
 const ROLE_LABEL:Record<string,string>={admin:"Administrator",kepala_madrasah:"Kepala Madrasah",operator:"Operator",bendahara:"Bendahara",asatidz:"Asatidz",wali:"Wali Santri",bendahara_khataman:"Petugas",bendahara_non_khataman:"Petugas"};
-const links=[
- {label:"Dashboard",href:"/",roles:["admin","kepala_madrasah","operator","bendahara","asatidz"]},
- {label:"Santri",href:"/master/santri",roles:["admin","kepala_madrasah","operator","bendahara"]},
- {label:"Wali Santri",href:"/master/wali",roles:["admin","kepala_madrasah","operator"]},
- {label:"Asatidz",href:"/master/asatidz",roles:["admin","kepala_madrasah","operator"]},
- {label:"Kelas",href:"/master/kelas",roles:["admin","kepala_madrasah","operator","bendahara","asatidz"]},
- {label:"Riwayat Pendidikan",href:"/master/riwayat",roles:["admin","kepala_madrasah","operator"]},
- {label:"Mata Pelajaran",href:"/akademik/mata-pelajaran",roles:["admin","kepala_madrasah","operator","bendahara","asatidz"]},
- {label:"Kurikulum",href:"/akademik/kurikulum",roles:["admin","kepala_madrasah","operator","asatidz"]},
- {label:"Alokasi Mapel",href:"/akademik/alokasi-mapel",roles:["admin","kepala_madrasah","operator","bendahara","asatidz"]},
- {label:"Jadwal",href:"/akademik/jadwal",roles:["admin","kepala_madrasah","operator","bendahara","asatidz"]},
- {label:"Kalender",href:"/akademik/kalender",roles:["admin","kepala_madrasah","operator","bendahara","asatidz"]},
- {label:"Tahun Ajaran",href:"/akademik/tahun-ajaran",roles:["admin","kepala_madrasah","operator","bendahara","asatidz"]},
- {label:"Semester",href:"/akademik/semester",roles:["admin","kepala_madrasah","operator","bendahara","asatidz"]},
- {label:"Ujian",href:"/ujian",roles:["admin","kepala_madrasah","operator"]},
- {label:"Leger & Rapor",href:"/rapor",roles:["admin","kepala_madrasah","operator"]},
- {label:"Jenjang Ula & Wustho",href:"/pengaturan/jenjang",roles:["admin","kepala_madrasah","operator","bendahara","asatidz"]},
- {label:"Profil Madrasah",href:"/pengaturan/profil",roles:["admin","kepala_madrasah"]},
- {label:"Pengguna",href:"/pengguna",roles:["admin"]},
- {label:"Log Aktivitas",href:"/aktivitas",roles:["admin","kepala_madrasah"]}
+type NavigationItem={label:string;href:string;roles:string[];glyph:string};
+const groups:{label:string;items:NavigationItem[]}[]=[
+ {label:"BERANDA",items:[
+  {label:"Dashboard",href:"/",roles:["admin","kepala_madrasah","operator","bendahara","asatidz"],glyph:"dashboard"}
+ ]},
+ {label:"DATA MADRASAH",items:[
+  {label:"Santri",href:"/master/santri",roles:["admin","kepala_madrasah","operator","bendahara"],glyph:"users"},
+  {label:"Wali Santri",href:"/master/wali",roles:["admin","kepala_madrasah","operator"],glyph:"users"},
+  {label:"Asatidz",href:"/master/asatidz",roles:["admin","kepala_madrasah","operator"],glyph:"users"},
+  {label:"Kelas",href:"/master/kelas",roles:["admin","kepala_madrasah","operator","bendahara","asatidz"],glyph:"grid"},
+  {label:"Riwayat Pendidikan",href:"/master/riwayat",roles:["admin","kepala_madrasah","operator"],glyph:"history"}
+ ]},
+ {label:"AKADEMIK",items:[
+  {label:"Mata Pelajaran",href:"/akademik/mata-pelajaran",roles:["admin","kepala_madrasah","operator","bendahara","asatidz"],glyph:"book"},
+  {label:"Kurikulum",href:"/akademik/kurikulum",roles:["admin","kepala_madrasah","operator","asatidz"],glyph:"book"},
+  {label:"Alokasi Mapel",href:"/akademik/alokasi-mapel",roles:["admin","kepala_madrasah","operator","bendahara","asatidz"],glyph:"grid"},
+  {label:"Jadwal",href:"/akademik/jadwal",roles:["admin","kepala_madrasah","operator","bendahara","asatidz"],glyph:"calendar"},
+  {label:"Kalender",href:"/akademik/kalender",roles:["admin","kepala_madrasah","operator","bendahara","asatidz"],glyph:"calendar"},
+  {label:"Tahun Ajaran",href:"/akademik/tahun-ajaran",roles:["admin","kepala_madrasah","operator","bendahara","asatidz"],glyph:"calendar"},
+  {label:"Semester",href:"/akademik/semester",roles:["admin","kepala_madrasah","operator","bendahara","asatidz"],glyph:"book"}
+ ]},
+ {label:"UJIAN & HASIL BELAJAR",items:[
+  {label:"Ujian",href:"/ujian",roles:["admin","kepala_madrasah","operator"],glyph:"exam"},
+  {label:"Leger & Rapor",href:"/rapor",roles:["admin","kepala_madrasah","operator"],glyph:"report"}
+ ]},
+ {label:"PENGATURAN",items:[
+  {label:"Jenjang Ula & Wustho",href:"/pengaturan/jenjang",roles:["admin","kepala_madrasah","operator","bendahara","asatidz"],glyph:"settings"},
+  {label:"Profil Madrasah",href:"/pengaturan/profil",roles:["admin","kepala_madrasah"],glyph:"settings"},
+  {label:"Pengguna",href:"/pengguna",roles:["admin"],glyph:"users"},
+  {label:"Log Aktivitas",href:"/aktivitas",roles:["admin","kepala_madrasah"],glyph:"history"}
+ ]}
 ];
-function Navigation(){
+function NavGlyph({name}:{name:string}){
+ const common={fill:"none",stroke:"currentColor",strokeWidth:1.8,strokeLinecap:"round" as const,strokeLinejoin:"round" as const};
+ let paths:ReactNode;
+ switch(name){
+  case "dashboard":paths=<><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></>;break;
+  case "users":paths=<><circle cx="9" cy="8" r="3"/><path d="M3.5 20v-1.5A5.5 5.5 0 0 1 9 13a5.5 5.5 0 0 1 5.5 5.5V20M17 5.3a3 3 0 0 1 0 5.6M17 14a5 5 0 0 1 3.5 4.8V20"/></>;break;
+  case "book":paths=<><path d="M12 6.2C9.8 4.6 6.8 4 3 4v15c3.8 0 6.8.6 9 2 2.2-1.4 5.2-2 9-2V4c-3.8 0-6.8.6-9 2.2ZM12 6v15"/></>;break;
+  case "grid":paths=<><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M9 10v10"/></>;break;
+  case "calendar":paths=<><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4M17 3v4M3 10h18M8 15h3"/></>;break;
+  case "exam":paths=<><path d="M8 3h8l4 4v14H4V3h4M15 3v5h5M8 13h8M8 17h6"/></>;break;
+  case "report":paths=<><path d="M6 3h9l4 4v14H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2ZM14 3v5h5M9 13h6M9 17h7"/></>;break;
+  case "history":paths=<><path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5M12 7v5l3 2"/></>;break;
+  default:paths=<><circle cx="12" cy="12" r="8"/><path d="M12 8v8M8 12h8"/></>;
+ }
+ return <svg className="diniyah-nav-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false" {...common}>{paths}</svg>;
+}
+function Brand(){return <Link href="/" className="diniyah-brand"><img src="/api/madrasah/logo" alt="Logo Madrasah Diniyah Bani Husen"/><span><strong>Madrasah Diniyah</strong><small>Bani Husen · Pangandaran</small></span></Link>;}
+function Navigation({children}:{children:ReactNode}){
  const {user,loading,setUser}=useAuth(),router=useRouter(),path=usePathname();
  const [open,setOpen]=useState(false);
- async function logout(){try{await api("/api/keluar",{method:"POST"});}finally{setUser(null);router.push("/masuk");setOpen(false);}}
- const visible=links.filter(item=>user&&item.roles.includes(user.role));
- return <header className="school-header">
-  <a className="skip" href="#isi">Lewati ke isi</a>
-  <div className="school-head-inner">
-   <div className="school-topline">
-    <Link href="/" className="school-brand"><span className="school-brand-icon"><img src="/api/madrasah/logo" alt="" onError={e=>{e.currentTarget.style.display="none";}}/></span>
-     <span><strong>Madrasah Diniyah</strong><small>Bani Husen · Pangandaran</small></span></Link>
-    <div className="school-account">{!loading&&user?<><span className="school-user">{user.displayName} <small>· {ROLE_LABEL[user.role]??user.role}</small></span>
-     <button className="btn outline sm" type="button" onClick={()=>void logout()}>Keluar</button></>:!loading?<Link className="btn sm" href="/masuk">Masuk</Link>:null}
-     {user?<button className="school-menu-toggle" type="button" aria-label="Buka navigasi" aria-expanded={open} onClick={()=>setOpen(v=>!v)}><span aria-hidden="true">☰</span> Menu</button>:null}
-    </div>
-   </div>
-   {user?<nav className={"school-nav"+(open?" open":"")} aria-label="Navigasi utama">
-     {visible.map(item=><Link key={item.href} href={item.href} aria-current={path===item.href?"page":undefined} onClick={()=>setOpen(false)}>{item.label}</Link>)}
-   </nav>:null}
+ useEffect(()=>{setOpen(false)},[path]);
+ useEffect(()=>{const handler=(event:KeyboardEvent)=>{if(event.key==="Escape")setOpen(false)};window.addEventListener("keydown",handler);return()=>window.removeEventListener("keydown",handler)},[]);
+ const visible=groups.map(group=>({...group,items:group.items.filter(item=>user&&item.roles.includes(user.role))})).filter(group=>group.items.length);
+ const current=visible.flatMap(group=>group.items).find(item=>item.href===path)??visible.flatMap(group=>group.items).find(item=>item.href!=="/"&&path.startsWith(item.href+"/"));
+ async function logout(){try{await api("/api/keluar",{method:"POST"})}finally{setUser(null);setOpen(false);router.push("/masuk");}}
+ return <div className={"diniyah-layout"+(user?" is-authenticated":" is-guest")}>
+  <a className="skip" href="#isi">Lewati ke konten utama</a>
+  {user?<><button type="button" className={"diniyah-scrim"+(open?" open":"")} aria-label="Tutup navigasi" aria-hidden={!open} tabIndex={open?0:-1} onClick={()=>setOpen(false)}/>
+   <aside className={"diniyah-sidebar"+(open?" open":"")} id="diniyah-navigation" aria-label="Navigasi aplikasi">
+    <div className="diniyah-side-brand"><Brand/><button type="button" className="diniyah-side-close" aria-label="Tutup menu" onClick={()=>setOpen(false)}>×</button></div>
+    <nav className="diniyah-side-nav" aria-label="Menu utama">
+     {visible.map(group=><section key={group.label} className="diniyah-nav-group" aria-label={group.label}>
+      <h2>{group.label}</h2>
+      {group.items.map(item=><Link href={item.href} key={item.href} className="diniyah-nav-link" aria-current={current?.href===item.href?"page":undefined} onClick={()=>setOpen(false)}><NavGlyph name={item.glyph}/><span>{item.label}</span></Link>)}
+     </section>)}
+    </nav>
+    <div className="diniyah-side-bottom"><span className="diniyah-sidebar-avatar">{(user.displayName||"P").slice(0,1).toUpperCase()}</span><div className="diniyah-side-user"><strong>{user.displayName}</strong><small>{ROLE_LABEL[user.role]??user.role}</small></div><button type="button" className="diniyah-logout" title="Keluar" aria-label="Keluar dari akun" onClick={()=>void logout()}><NavGlyph name="history"/></button></div>
+   </aside></>:null}
+  <div className="diniyah-workspace">
+   <header className="diniyah-topbar">
+    {user?<><div className="diniyah-topbar-left"><button className="diniyah-hamburger" type="button" aria-label={open?"Tutup menu":"Buka menu"} aria-controls="diniyah-navigation" aria-expanded={open} onClick={()=>setOpen(v=>!v)}><span/><span/><span/></button><div className="diniyah-page-location"><small>Administrasi Madrasah</small><strong>{current?.label??"Madrasah Diniyah"}</strong></div></div><div className="diniyah-topbar-right"><span className="diniyah-status-dot" aria-hidden="true"/><span className="diniyah-topbar-role">{ROLE_LABEL[user.role]??user.role}</span><span className="diniyah-topbar-avatar" title={user.displayName}>{(user.displayName||"P").slice(0,1).toUpperCase()}</span></div></>:
+     <><Brand/>{!loading&&path!=="/masuk"?<Link href="/masuk" className="btn sm">Masuk</Link>:null}</>}
+   </header>
+   <main id="isi" className="diniyah-main">{children}</main>
+   <footer className="school-footer">© Madrasah Diniyah Bani Husen Pangandaran · Sistem Administrasi Pendidikan</footer>
   </div>
- </header>;
+ </div>;
 }
-export function Shell({children}:{children:ReactNode}){
- return <Providers><Navigation/><main id="isi">{children}</main><footer className="school-footer">Madrasah Diniyah Bani Husen Pangandaran · Sistem administrasi Ula & Wustho</footer></Providers>;
-}
+export function Shell({children}:{children:ReactNode}){return <Providers><Navigation>{children}</Navigation></Providers>;}
