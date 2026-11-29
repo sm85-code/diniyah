@@ -1,0 +1,64 @@
+
+/* Mobile bottom navigation — preserves the desktop sidebar and all data tables.
+   Only authenticated roles see available destinations; remaining pages use Lainnya. */
+.diniyah-bottom-nav{display:none}
+@media screen and (max-width:920px){
+ .diniyah-layout.is-authenticated .diniyah-workspace{
+   padding-bottom:calc(76px + env(safe-area-inset-bottom,0px));
+ }
+ .diniyah-layout.is-authenticated .diniyah-main{min-width:0}
+ .diniyah-layout.is-authenticated .diniyah-main .page{
+   padding-bottom:2rem;
+ }
+ .diniyah-layout.is-authenticated .diniyah-hamburger{display:none}
+ .diniyah-bottom-nav{
+   position:fixed;bottom:0;left:0;right:0;z-index:30;
+   display:flex;align-items:stretch;justify-content:space-around;gap:0;
+   min-height:76px;
+   padding:7px max(7px,env(safe-area-inset-right,0px))
+           calc(7px + env(safe-area-inset-bottom,0px))
+           max(7px,env(safe-area-inset-left,0px));
+   border-top:1px solid #e2e9df;
+   background:rgba(255,255,253,.98);
+   box-shadow:0 -7px 24px rgba(16,52,36,.065);
+   backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);
+ }
+ .diniyah-bottom-item{
+   appearance:none;-webkit-appearance:none;
+   flex:1 1 0;min-width:0;min-height:58px;
+   padding:3px 1px 2px;margin:0;border:0;border-radius:10px;
+   display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
+   background:transparent;color:#708176;text-decoration:none;
+   font-family:var(--font-sans),sans-serif;
+   font-weight:650;cursor:pointer;line-height:1.2;
+   -webkit-tap-highlight-color:transparent;
+ }
+ .diniyah-bottom-item:hover{color:#1b6244;background:#f7f8f2}
+ .diniyah-bottom-item[aria-current="page"]{color:#155138}
+ .diniyah-bottom-icon{
+   display:grid;place-items:center;width:47px;height:30px;
+   border-radius:13px;transition:background .15s ease;
+ }
+ .diniyah-bottom-item[aria-current="page"] .diniyah-bottom-icon{background:#e8f1e7}
+ .diniyah-bottom-item .diniyah-nav-icon{display:block;width:21px;height:21px;opacity:1}
+ .diniyah-bottom-label{
+   display:block;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+   font-size:clamp(.59rem,2.6vw,.71rem);letter-spacing:-.012em;
+ }
+ .diniyah-sidebar.open{
+   bottom:calc(76px + env(safe-area-inset-bottom,0px));
+   height:auto;
+ }
+ .diniyah-sidebar{bottom:calc(76px + env(safe-area-inset-bottom,0px));height:auto}
+ .diniyah-scrim{bottom:calc(76px + env(safe-area-inset-bottom,0px))}
+}
+@media screen and (max-width:360px){
+ .diniyah-bottom-nav{padding-left:3px;padding-right:3px}
+ .diniyah-bottom-item{gap:2px}
+ .diniyah-bottom-icon{width:41px}
+ .diniyah-bottom-label{font-size:.59rem}
+}
+@media print{
+ .diniyah-bottom-nav{display:none!important}
+ .diniyah-layout.is-authenticated .diniyah-workspace{padding-bottom:0!important}
+}
