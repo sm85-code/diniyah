@@ -155,6 +155,45 @@ async function batchScores(db:DB,a:Actor,b:any){
  }
  return J({ok:true,saved:count});
 }
+async function attendanceSheet(db:DB,a:Actor,jadwalId:string){
+ allow(a,roles.read);
+ const j=await row(db,"SELECT j.id,j.periode_id,j.kelas_id,j.tanggal,j.mulai,j.selesai,c.nama AS kelas,m.nama AS mapel FROM ujian_jadwal j JOIN kelas c ON c.id=j.kelas_id JOIN mata_pelajaran m ON m.id=j.mata_pelajaran_id WHERE j.id=$1",[jadwalId],"Jadwal");
+ const peserta=(await db.query("SELECT p.id,p.nomor,p.status AS status_peserta,s.nama,a.status,a.catatan FROM ujian_peserta p JOIN santri_master s ON s.id=p.santri_id LEFT JOIN ujian_absensi a ON a.peserta_id=p.id AND a.jadwal_id=$1 WHERE p.periode_id=$2 AND p.kelas_id=$3 AND p.status='Terdaftar' ORDER BY p.nomor",[jadwalId,j.periode_id,j.kelas_id])).rows;
+ return J({jadwal:j,peserta});
+}
+async function batchAttendance(db:DB,a:Actor,b:any){
+ allow(a,roles.write);const jadwalId=uuid(b.jadwal_id);
+ const entries=b.items;
+ if(!Array.isArray(entries)||entries.length<1||entries.length>500)bad(400,"Presensi harus berisi 1–500 peserta.");
+ const seen=new Set<string>();let saved=0;
+ for(const e of entries){
+  const v=parse("absensi",{jadwal_id:jadwalId,peserta_id:e.peserta_id,status:e.status,catatan:e.catatan??""});
+  if(seen.has(v.peserta_id))bad(400,"Peserta duplikat dalam presensi");
+  seen.add(v.peserta_id);await validate(db,a,"absensi",v);
+  await db.query("INSERT INTO ujian_absensi(jadwal_id,peserta_id,status,catatan) VALUES($1,$2,$3,$4) ON CONFLICT(jadwal_id,peserta_id) DO UPDATE SET status=excluded.status,catatan=excluded.catatan,dicatat=now()",[v.jadwal_id,v.peserta_id,v.status,v.catatan]);saved++;
+ }
+ await log(db,a,"presensi-massal","absensi",jadwalId,{jumlah:saved});
+ return J({ok:true,saved});
+}
+async function ledgerExcel(db:DB,a:Actor,periodeId:string){
+ const response=await book(db,a,periodeId);
+ const data=await response.json() as {periode:{nama:string};mapel:{id:string;nama:string}[];peserta:{nomor:string;santri:string;kelas:string;mapel:{id:string;akhir:number|null}[];rerata:number|null;peringkat:number|null;keputusan:string|null;rapor_id:string|null}[]};
+ const {default:ExcelJS}=await import("exceljs");
+ const wb=new ExcelJS.Workbook();wb.creator="Madrasah Diniyah Bani Husen";
+ const ws=wb.addWorksheet("Leger",{"views":[{"state":"frozen","ySplit":2}]});
+ ws.addRow(["LEGER UJIAN — "+data.periode.nama]);ws.mergeCells(1,1,1,7);
+ ws.addRow(["No","Nomor Peserta","Nama Santri","Kelas",...data.mapel.map(x=>x.nama),"Rerata","Peringkat","Keputusan","Pengesahan"]);
+ for(const [i,p] of data.peserta.entries()){
+  ws.addRow([i+1,p.nomor,p.santri,p.kelas,...data.mapel.map(m=>p.mapel.find(x=>x.id===m.id)?.akhir??""),p.rerata??"",p.peringkat??"",p.keputusan??"Belum Ditetapkan",p.rapor_id?"Disahkan":"Belum"]);
+ }
+ ws.getRow(1).font={bold:true,size:14};ws.getRow(2).font={bold:true,color:{argb:"FFFFFFFF"}};
+ ws.getRow(2).fill={type:"pattern",pattern:"solid",fgColor:{argb:"FF18533A"}};
+ ws.autoFilter={from:{row:2,column:1},to:{row:Math.max(2,2+data.peserta.length),column:8+data.mapel.length}};
+ for(const col of ws.columns)col.width=20;
+ const bytes=await wb.xlsx.writeBuffer();
+ return new Response(new Uint8Array(bytes),{headers:{"Content-Type":"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet","Content-Disposition":'attachment; filename="leger-diniyah.xlsx"',"Cache-Control":"private, no-store"}});
+}
+
 async function book(db:DB,a:Actor,perId:string){allow(a,roles.read);const p=await period(db,perId);
  const students=(await db.query("SELECT pe.id,pe.nomor,pe.kelas_id,s.nama AS santri,c.nama AS kelas,pe.status,rc.keputusan,rv.id AS rapor_id FROM ujian_peserta pe JOIN santri_master s ON s.id=pe.santri_id JOIN kelas c ON c.id=pe.kelas_id LEFT JOIN rapor_catatan rc ON rc.periode_id=pe.periode_id AND rc.peserta_id=pe.id LEFT JOIN rapor_pengesahan rv ON rv.periode_id=pe.periode_id AND rv.peserta_id=pe.id AND rv.status='Disahkan' WHERE pe.periode_id=$1 ORDER BY c.urutan,s.nama",[perId])).rows;
  const components=(await db.query("SELECT id,nama,bobot FROM penilaian_komponen WHERE periode_id=$1 AND aktif ORDER BY nama",[perId])).rows;
@@ -181,11 +220,13 @@ export async function handleExamsApi(r:Request):Promise<Response>{
  try{
  const a=await auth(r);if(method!=="GET")safe(r);const u=new URL(r.url);
  if(method==="GET"&&parts[0]==="dashboard"){allow(a,roles.read);const result=await pool.query("SELECT p.id,p.nama,p.status,p.jenjang_id,p.mulai,p.selesai,(SELECT count(*)::integer FROM ujian_peserta WHERE periode_id=p.id) AS peserta,(SELECT count(*)::integer FROM ujian_jadwal WHERE periode_id=p.id) AS jadwal FROM ujian_periode p ORDER BY p.mulai DESC LIMIT 100");return J({items:result.rows})}
+ if(method==="GET"&&parts[0]==="kehadiran-sheet"&&parts.length===2)return attendanceSheet(pool as DB,a,uuid(parts[1]));
+ if(method==="GET"&&parts[0]==="leger"&&parts.length===2&&u.searchParams.get("excel")==="1")return ledgerExcel(pool as DB,a,uuid(parts[1]));
  if(method==="GET"&&parts.length===2&&["kartu","rekap","leger"].includes(parts[0])){const id=uuid(parts[1]);return parts[0]==="kartu"?cards(pool as DB,a,id):parts[0]==="rekap"?summary(pool as DB,a,id):book(pool as DB,a,id)}
  if(method==="GET"&&parts[0]==="rapor"&&parts.length===3)return report(pool as DB,a,uuid(parts[1]),uuid(parts[2]),u.searchParams.get("mode")==="signed");
  if(method==="GET"&&parts[0]==="konfigurasi"&&parts.length===2){allow(a,roles.read);const per=uuid(parts[1]);const item=(await pool.query("SELECT * FROM rapor_konfigurasi WHERE periode_id=$1",[per])).rows[0]??{kkm:75,minimal_kehadiran:0};return J({item})}
  if(method==="GET"&&parts[0]==="naskah-soal"&&parts.length===2){allow(a,roles.read);const n=await row(pool as DB,"SELECT n.id,n.judul,n.petunjuk,n.waktu_menit,n.status,j.mata_pelajaran_id FROM ujian_naskah n JOIN ujian_jadwal j ON j.id=n.jadwal_id WHERE n.id=$1",[uuid(parts[1])],"Naskah");const soal=(await pool.query("SELECT ns.nomor,q.tipe,q.pertanyaan,q.pilihan,q.bobot FROM ujian_naskah_soal ns JOIN bank_soal q ON q.id=ns.soal_id WHERE ns.naskah_id=$1 ORDER BY ns.nomor",[parts[1]])).rows;return J({naskah:n,soal})}
- if(method==="POST"&&parts.length===1){const b=await input(r);if(parts[0]==="daftar-massal")return tx(db=>register(db as DB,a,b));if(parts[0]==="status")return tx(db=>changeState(db as DB,a,b));if(parts[0]==="konfigurasi")return tx(db=>config(db as DB,a,b));if(parts[0]==="sahkan")return tx(db=>approve(db as DB,a,b));if(parts[0]==="batalkan")return tx(db=>cancel(db as DB,a,b));if(parts[0]==="nilai-upsert")return tx(db=>upsertScore(db as DB,a,b));if(parts[0]==="nilai-batch")return tx(db=>batchScores(db as DB,a,b));
+ if(method==="POST"&&parts.length===1){const b=await input(r);if(parts[0]==="daftar-massal")return tx(db=>register(db as DB,a,b));if(parts[0]==="status")return tx(db=>changeState(db as DB,a,b));if(parts[0]==="konfigurasi")return tx(db=>config(db as DB,a,b));if(parts[0]==="sahkan")return tx(db=>approve(db as DB,a,b));if(parts[0]==="batalkan")return tx(db=>cancel(db as DB,a,b));if(parts[0]==="nilai-upsert")return tx(db=>upsertScore(db as DB,a,b));if(parts[0]==="nilai-batch")return tx(db=>batchScores(db as DB,a,b));if(parts[0]==="absensi-batch")return tx(db=>batchAttendance(db as DB,a,b));
  if(parts[0]==="naskah-soal"){allow(a,roles.write);return tx(async db=>{const nId=uuid(b.naskah_id),qId=uuid(b.soal_id),order=num(b.nomor,1,10000);const n=await row(db as DB,"SELECT n.status,j.periode_id,j.mata_pelajaran_id FROM ujian_naskah n JOIN ujian_jadwal j ON j.id=n.jadwal_id WHERE n.id=$1",[nId],"Naskah");await unlocked(db as DB,n.periode_id);if(n.status==="Final")bad(409,"Naskah final");const q=await row(db as DB,"SELECT mata_pelajaran_id FROM bank_soal WHERE id=$1",[qId],"Soal");if(q.mata_pelajaran_id!==n.mata_pelajaran_id)bad(400,"Mapel soal tidak sesuai");await db.query("INSERT INTO ujian_naskah_soal(naskah_id,soal_id,nomor) VALUES($1,$2,$3)",[nId,qId,order]);await log(db as DB,a,"tambah","naskah-soal",nId,{soal_id:qId,nomor:order});return J({ok:true},201)})}
  if(parts[0]==="set-ruang"){allow(a,roles.write);return tx(async db=>{const perId=uuid(b.periode_id),pe=uuid(b.peserta_id),room=uuid(b.ruang_id);await unlocked(db as DB,perId);const rm=await row(db as DB,"SELECT kapasitas FROM ujian_ruang WHERE id=$1 AND periode_id=$2",[room,perId],"Ruang");await row(db as DB,"SELECT 1 FROM ujian_peserta WHERE id=$1 AND periode_id=$2",[pe,perId],"Peserta");const count=(await db.query("SELECT count(*)::integer AS n FROM ujian_peserta WHERE ruang_id=$1 AND id<>$2 AND status='Terdaftar'",[room,pe])).rows[0].n;if(count>=rm.kapasitas)bad(409,"Ruang penuh");await db.query("UPDATE ujian_peserta SET ruang_id=$1 WHERE id=$2",[room,pe]);await log(db as DB,a,"pindah-ruang","peserta",pe,{ruang_id:room});return J({ok:true})})}
  }
