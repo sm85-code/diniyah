@@ -50,6 +50,7 @@ function NavGlyph({name}:{name:string}){
   case "exam":paths=<><path d="M8 3h8l4 4v14H4V3h4M15 3v5h5M8 13h8M8 17h6"/></>;break;
   case "report":paths=<><path d="M6 3h9l4 4v14H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2ZM14 3v5h5M9 13h6M9 17h7"/></>;break;
   case "history":paths=<><path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5M12 7v5l3 2"/></>;break;
+  case "menu":paths=<><path d="M4 6h16M4 12h16M4 18h16"/></>;break;
   case "logout":paths=<><path d="M10 4H5v16h5M10 12h11M17 8l4 4-4 4"/></>;break;
   default:paths=<><circle cx="12" cy="12" r="8"/><path d="M12 8v8M8 12h8"/></>;
  }
@@ -62,6 +63,13 @@ function Navigation({children}:{children:ReactNode}){
  useEffect(()=>{setOpen(false)},[path]);
  useEffect(()=>{const handler=(event:KeyboardEvent)=>{if(event.key==="Escape")setOpen(false)};window.addEventListener("keydown",handler);return()=>window.removeEventListener("keydown",handler)},[]);
  const visible=groups.map(group=>({...group,items:group.items.filter(item=>user&&item.roles.includes(user.role))})).filter(group=>group.items.length);
+ const quickNavigation=[
+  {label:"Beranda",href:"/",glyph:"dashboard",roles:["admin","kepala_madrasah","operator","bendahara","asatidz"]},
+  {label:"Santri",href:"/master/santri",glyph:"users",roles:["admin","kepala_madrasah","operator","bendahara"]},
+  {label:"Akademik",href:"/akademik/mata-pelajaran",glyph:"book",roles:["admin","kepala_madrasah","operator","bendahara","asatidz"]},
+  {label:"Ujian",href:"/ujian",glyph:"exam",roles:["admin","kepala_madrasah","operator"]}
+ ].filter(item=>user&&item.roles.includes(user.role));
+ const currentMobileTab=path==="/"?"Beranda":path.startsWith("/master/santri")?"Santri":path.startsWith("/akademik/")?"Akademik":path.startsWith("/ujian")||path.startsWith("/rapor")?"Ujian":"Lainnya";
  const current=visible.flatMap(group=>group.items).find(item=>item.href===path)??visible.flatMap(group=>group.items).find(item=>item.href!=="/"&&path.startsWith(item.href+"/"));
  async function logout(){try{await api("/api/keluar",{method:"POST"})}finally{setUser(null);setOpen(false);router.push("/masuk");}}
  return <div className={"diniyah-layout"+(user?" is-authenticated":" is-guest")}>
@@ -84,6 +92,10 @@ function Navigation({children}:{children:ReactNode}){
    </header>
    <main id="isi" className="diniyah-main">{children}</main>
    <footer className="school-footer">© Madrasah Diniyah Bani Husen Pangandaran · Sistem Administrasi Pendidikan</footer>
+   {user?<nav className="diniyah-bottom-nav" aria-label="Navigasi utama ponsel">
+    {quickNavigation.map(item=><Link key={item.href} href={item.href} className="diniyah-bottom-item" aria-current={currentMobileTab===item.label?"page":undefined} onClick={()=>setOpen(false)}><span className="diniyah-bottom-icon"><NavGlyph name={item.glyph}/></span><span className="diniyah-bottom-label">{item.label}</span></Link>)}
+    <button type="button" className="diniyah-bottom-item" aria-label="Lainnya: buka semua menu" aria-expanded={open} aria-controls="diniyah-navigation" aria-current={open||currentMobileTab==="Lainnya"?"page":undefined} onClick={()=>setOpen(value=>!value)}><span className="diniyah-bottom-icon"><NavGlyph name="menu"/></span><span className="diniyah-bottom-label">Lainnya</span></button>
+   </nav>:null}
   </div>
  </div>;
 }
