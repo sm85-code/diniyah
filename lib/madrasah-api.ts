@@ -48,14 +48,14 @@ function object(v:unknown):Record<string,unknown> {if(!v||typeof v!=="object"||A
 function text(v:unknown,max=120,required=false):string|null {
  if(v===null||v===undefined||v==="") {if(required)error(400,"Kolom wajib belum diisi.");return null;}
  if(typeof v!=="string")error(400,"Kolom teks tidak valid.");
- const s=(v as string).trim().replace(/\\s+/g," ");
+ const s=(v as string).trim().replace(/\s+/g," ");
  if(s.length>max)error(400,"Teks melebihi "+max+" karakter.");
  if(required&&!s)error(400,"Kolom wajib belum diisi.");
  return s||null;
 }
 const validDate=(v:unknown):string|null=>{
  if(v===null||v===undefined||v==="")return null;
- if(typeof v!=="string"||!/^\\d{4}-\\d{2}-\\d{2}$/.test(v))error(400,"Tanggal harus YYYY-MM-DD.");
+ if(typeof v!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(v))error(400,"Tanggal harus YYYY-MM-DD.");
  const s=v as string,d=new Date(s+"T00:00:00Z");
  if(!Number.isFinite(d.getTime())||d.toISOString().slice(0,10)!==s)error(400,"Tanggal kalender tidak valid.");
  return s;
@@ -84,7 +84,7 @@ function validateField(field:Field,raw:unknown):unknown {
    return field.name==="nomor"?Number(value):value;
  }
  const s=text(raw,field.max??120,field.required);
- if(field.kind==="email" && s && !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(s))error(400,"Format email tidak valid.");
+ if(field.kind==="email" && s && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s))error(400,"Format email tidak valid.");
  return s;
 }
 function normalize(resource:string,data:Record<string,unknown>,creating:boolean):Record<string,unknown> {
@@ -207,7 +207,7 @@ async function profile(request:Request,actor:Actor):Promise<Response>{
  const data:Record<string,string>={};
  for(const k of keys)if(Object.hasOwn(input,k))data[k]=text(input[k],k==="alamat"?500:120,k==="nama")??"";
  if(!Object.keys(data).length)error(400,"Tidak ada perubahan.");
- if(data.email && !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(data.email))error(400,"Email tidak valid.");
+ if(data.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.email))error(400,"Email tidak valid.");
  await transaction(async client=>{
    const cols=Object.keys(data);
    await client.query("UPDATE madrasah_profile SET "+cols.map((k,i)=>k+"=$"+(i+1)).join(",")+",updated_at=now() WHERE id='primary'",Object.values(data));
@@ -338,7 +338,7 @@ async function excel(request:Request,actor:Actor,key:string):Promise<Response>{
 }
 export async function handleSchoolApi(request:Request):Promise<Response>{
  const url=new URL(request.url),method=request.method.toUpperCase();
- const path=url.pathname.replace(/^\\/api\\/madrasah\\/?/,"").replace(/\\/$/,"");
+ const path=url.pathname.slice("/api/madrasah/".length).replace(/\/$/,"");
  try {
    if(path==="logo"&&method==="GET")return await logo(request,null);
    const actor=await actorFor(request);
