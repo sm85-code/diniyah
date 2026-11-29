@@ -50,6 +50,7 @@ function NavGlyph({name}:{name:string}){
   case "exam":paths=<><path d="M8 3h8l4 4v14H4V3h4M15 3v5h5M8 13h8M8 17h6"/></>;break;
   case "report":paths=<><path d="M6 3h9l4 4v14H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2ZM14 3v5h5M9 13h6M9 17h7"/></>;break;
   case "history":paths=<><path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5M12 7v5l3 2"/></>;break;
+  case "logout":paths=<><path d="M10 4H5v16h5M10 12h11M17 8l4 4-4 4"/></>;break;
   default:paths=<><circle cx="12" cy="12" r="8"/><path d="M12 8v8M8 12h8"/></>;
  }
  return <svg className="diniyah-nav-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false" {...common}>{paths}</svg>;
@@ -74,7 +75,7 @@ function Navigation({children}:{children:ReactNode}){
       {group.items.map(item=><Link href={item.href} key={item.href} className="diniyah-nav-link" aria-current={current?.href===item.href?"page":undefined} onClick={()=>setOpen(false)}><NavGlyph name={item.glyph}/><span>{item.label}</span></Link>)}
      </section>)}
     </nav>
-    <div className="diniyah-side-bottom"><span className="diniyah-sidebar-avatar">{(user.displayName||"P").slice(0,1).toUpperCase()}</span><div className="diniyah-side-user"><strong>{user.displayName}</strong><small>{ROLE_LABEL[user.role]??user.role}</small></div><button type="button" className="diniyah-logout" title="Keluar" aria-label="Keluar dari akun" onClick={()=>void logout()}><NavGlyph name="history"/></button></div>
+    <div className="diniyah-side-bottom"><span className="diniyah-sidebar-avatar">{(user.displayName||"P").slice(0,1).toUpperCase()}</span><div className="diniyah-side-user"><strong>{user.displayName}</strong><small>{ROLE_LABEL[user.role]??user.role}</small></div><button type="button" className="diniyah-logout" title="Keluar" aria-label="Keluar dari akun" onClick={()=>void logout()}><NavGlyph name="logout"/></button></div>
    </aside></>:null}
   <div className="diniyah-workspace">
    <header className="diniyah-topbar">

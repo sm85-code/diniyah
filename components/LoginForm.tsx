@@ -1,5 +1,4 @@
 "use client";
-import Link from "next/link";
 import {useRouter,useSearchParams} from "next/navigation";
 import {useState,type FormEvent} from "react";
 import {ApiError,api} from "@/lib/api";
@@ -22,6 +21,5 @@ export function LoginForm(){
   <label>Nama pengguna<input autoComplete="username" value={username} required onChange={e=>setUsername(e.target.value)}/></label>
   <label>Kata sandi<input type="password" autoComplete="current-password" value={password} required onChange={e=>setPassword(e.target.value)}/></label>
   <button className="btn" disabled={busy} type="submit">{busy?"Memproses…":"Masuk"}</button>
-  <Link href="/" className="text-link">Kembali</Link>
  </form></div></div>;
 }
