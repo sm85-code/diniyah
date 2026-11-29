@@ -87,8 +87,7 @@ export function ReportsBoard(){
  }
  if(!user||!["admin","kepala_madrasah","operator"].includes(user.role))return <section className="page"><h1>Akses ditolak</h1></section>;
  return <section className="page school-page">
-  <p className="school-eyebrow">PLAN #4 · PENILAIAN, LEGER & RAPOR</p>
-  <div className="section-head"><div><h1>Leger & Rapor</h1><p className="lede">Nilai berbobot, rekap kelas, peringkat, catatan, pengesahan, dan rapor siap cetak.</p></div>
+  <div className="section-head"><div><h1>Leger & Rapor</h1></div>
    <Link href="/ujian" className="btn outline">Dashboard Ujian</Link></div>
   <div className="school-toolbar">
    <label className="school-filter">Periode Ujian

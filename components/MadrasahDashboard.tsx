@@ -23,6 +23,5 @@ export function MadrasahDashboard(){
    <div className="school-panel"><h2>Akademik</h2><p>Susun kelas untuk jenjang Ula dan Wustho. Catat perpindahan kelas tanpa menghapus riwayat sebelumnya.</p>
     <div className="school-quicklinks"><Link href="/master/kelas">Kelas</Link><Link href="/master/riwayat">Riwayat Pendidikan</Link><Link href="/akademik/tahun-ajaran">Tahun Ajaran</Link></div></div>
   </div>
-  <p className="school-footnote">Data pada dashboard berasal dari database Diniyah. Fitur ujian, rapor, dan keuangan akan ditambahkan pada plan berikutnya.</p>
  </section>;
 }

@@ -25,8 +25,7 @@ export function ExamDashboard(){
   finally{setBusy(false)}
  }
  return <section className="page school-page">
-  <p className="school-eyebrow">PLAN #3 · PENYELENGGARAAN UJIAN</p>
-  <div className="section-head"><div><h1>Dashboard Ujian</h1><p className="lede">Kelola persiapan ujian, peserta, jadwal, presensi, serta seluruh administrasi hingga penilaian.</p></div>
+  <div className="section-head"><div><h1>Dashboard Ujian</h1></div>
    {canManage?<Link className="btn" href="/ujian/periode">Kelola Periode</Link>:null}</div>
   {error?<p className="alert">{error}</p>:null}
   <div className="school-kpis">

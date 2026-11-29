@@ -110,7 +110,7 @@ export function MasterBoard({resource}:{resource:MasterKey}) {
  if(!allowed)return <div className="page"><h1>Akses ditolak</h1><p>Anda tidak memiliki akses ke data ini.</p></div>;
  return <section className="page school-page">
   <div className="section-head">
-   <div><p className="school-eyebrow">DATA MASTER · DINIYAH</p><h1>{config.title}</h1><p className="lede">{config.subtitle}</p></div>
+   <div><h1>{config.title}</h1></div>
    {writable&&config.canAdd!==false?<button className="btn" type="button" onClick={()=>setEditing("new")}><Icon name="plus"/> Tambah</button>:null}
   </div>
   <div className="school-toolbar">
