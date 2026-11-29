@@ -1,0 +1,9 @@
+node_modules
+worker-configuration.d.ts
+.next
+out
+.wrangler
+.dev.vars
+*.log
+tsconfig.tsbuildinfo
+.DS_Store

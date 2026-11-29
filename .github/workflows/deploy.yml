@@ -1,0 +1,20 @@
+name: Deploy
+
+# Production deploys from Cloudflare Workers Builds (Git integration), not a GitHub token.
+# Build command: npm run build
+# Deploy command: npx wrangler deploy
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
