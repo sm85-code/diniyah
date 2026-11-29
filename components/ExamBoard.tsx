@@ -85,10 +85,10 @@ export function ExamBoard({resource}:{resource:string}){
   </div>
   {error?<p role="alert" className="alert">{error}</p>:null}
   <div className="card"><div className="table-shell" tabIndex={0} role="region" aria-label={config.title}>
-   <table className="data school-table"><thead><tr><th>No.</th>{fields.filter(f=>!["keterangan","catatan","pertanyaan","kunci_jawaban","petunjuk","sikap","prestasi","saran","lokasi"].includes(f.name)).map(f=><th key={f.name}>{f.label}</th>)}{writable?<th>Tindakan</th>:null}</tr></thead>
+   <table className="data school-table"><thead><tr><th>No.</th>{fields.filter(f=>!["keterangan","catatan","pertanyaan","pilihan","kunci_jawaban","petunjuk","sikap","prestasi","saran","lokasi"].includes(f.name)).map(f=><th key={f.name}>{f.label}</th>)}{writable?<th>Tindakan</th>:null}</tr></thead>
    <tbody>{busy?<tr><td colSpan={fields.length+2}>Memuat…</td></tr>:items.length===0?<tr><td colSpan={fields.length+2}>Belum ada data.</td></tr>:items.map((item,i)=><tr key={item.id}>
     <td>{(page-1)*50+i+1}</td>
-    {fields.filter(f=>!["keterangan","catatan","pertanyaan","kunci_jawaban","petunjuk","sikap","prestasi","saran","lokasi"].includes(f.name)).map(f=><td key={f.name}>
+    {fields.filter(f=>!["keterangan","catatan","pertanyaan","pilihan","kunci_jawaban","petunjuk","sikap","prestasi","saran","lokasi"].includes(f.name)).map(f=><td key={f.name}>
       {f.kind==="relation"&&item[f.name]!=null?(options(f).find(o=>o.value===String(item[f.name]))?.label??String(item[f.name]).slice(0,8)):stringify(item[f.name],f.kind)}
      </td>)}
     {writable?<td><div className="actions"><button type="button" className="btn outline sm" onClick={()=>setEdit(item)}>Ubah</button>
@@ -109,7 +109,7 @@ export function ExamBoard({resource}:{resource:string}){
 function Editor({resource,item,selected,fields,lookups,onClose,onSaved}:{resource:string;item:RecordRow|null;selected:string;fields:ExamField[];lookups:Record<string,Lookup[]>;onClose:()=>void;onSaved:()=>void}){
  const [data,setData]=useState<Record<string,string>>(()=>{
   const out:Record<string,string>={};
-  for(const f of fields){const val=item?.[f.name];out[f.name]=val==null?(f.name==="periode_id"?selected:f.name==="jenis"?"Semester":f.name==="bentuk"?"Tertulis":f.name==="status"?"Hadir":f.name==="tipe"?"PG":f.name==="tugas"?"Pengawas":f.name==="keputusan"?"Belum Ditetapkan":f.name==="bobot"?"100":f.name==="waktu_menit"?"60":""):f.kind==="date"?String(val).slice(0,10):f.kind==="time"?String(val).slice(0,5):String(val)}
+  for(const f of fields){const val=item?.[f.name];if(f.name==="pilihan"&&Array.isArray(val)){out[f.name]=val.map(x=>String(x)).join("\n");continue}out[f.name]=val==null?(f.name==="periode_id"?selected:f.name==="jenis"?"Semester":f.name==="bentuk"?"Tertulis":f.name==="status"?"Hadir":f.name==="tipe"?"PG":f.name==="tugas"?"Pengawas":f.name==="keputusan"?"Belum Ditetapkan":f.name==="bobot"?"100":f.name==="waktu_menit"?"60":""):f.kind==="date"?String(val).slice(0,10):f.kind==="time"?String(val).slice(0,5):String(val)}
   return out;
  });
  const [saving,setSaving]=useState(false),[error,setError]=useState("");
@@ -119,7 +119,7 @@ function Editor({resource,item,selected,fields,lookups,onClose,onSaved}:{resourc
   for(const f of fields){const value=data[f.name];payload[f.name]=f.kind==="number"?Number(value):value||null;
    if(f.kind==="choice"&&(!value||value===""))payload[f.name]=null;
   }
-  if(resource==="soal")payload.pilihan=null;
+  if(resource==="soal")payload.pilihan=(data.pilihan??"").trim()?(data.pilihan??"").split("\n").map(x=>x.trim()).filter(Boolean):null;
   try{await api("/api/ujian/"+resource+(item?"/"+item.id:""),{method:item?"PATCH":"POST",body:JSON.stringify(payload)});onSaved()}
   catch(e){setError(e instanceof ApiError?e.message:"Gagal menyimpan");setSaving(false)}
  }

@@ -59,7 +59,7 @@ export function ReportsBoard(){
   await send<{saved:number}>("/api/ujian/nilai-batch",{items},r=>toast(r.saved+" nilai disimpan"));
  }
  async function saveNotes(event:FormEvent){event.preventDefault();if(!report)return;
-  const exists=await api<{items:{id:string;peserta_id:string}[]}>("/api/ujian/catatan?periode_id="+periodId+"&size=100");
+  const exists=await api<{items:{id:string;peserta_id:string}[]}>("/api/ujian/catatan?periode_id="+periodId+"&peserta_id="+participant+"&size=1");
   const old=exists.items.find(x=>x.peserta_id===participant);
   setBusy(true);setError("");
   try{await api("/api/ujian/catatan"+(old?"/"+old.id:""),{method:old?"PATCH":"POST",body:JSON.stringify({periode_id:periodId,peserta_id:participant,...note})});toast("Catatan disimpan");reload()}

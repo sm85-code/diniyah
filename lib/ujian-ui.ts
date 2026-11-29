@@ -27,7 +27,7 @@ export const EXAM_CONFIG:Record<string,ExamConfig>={
   ref("jadwal_id","Jadwal","jadwal"),ref("ruang_id","Ruang","ruang",false),n("jumlah_hadir","Jumlah Hadir"),n("jumlah_tidak_hadir","Jumlah Tidak Hadir"),m("catatan","Keterangan/Kejadian")]},
  soal:{title:"Bank Soal",description:"Penyimpanan butir soal per mata pelajaran; kunci jawaban hanya tampil untuk pengguna berwenang.",fields:[
   ref("mata_pelajaran_id","Mata Pelajaran","mata-pelajaran"),t("tingkat","Tingkat",false),options("tipe","Tipe",["PG","Isian","Uraian","Praktik","Lisan"]),
-  m("pertanyaan","Pertanyaan"),m("kunci_jawaban","Kunci Jawaban"),n("bobot","Bobot")]},
+  m("pertanyaan","Pertanyaan"),m("pilihan","Pilihan Jawaban (satu opsi per baris)"),m("kunci_jawaban","Kunci Jawaban"),n("bobot","Bobot")]},
  naskah:{title:"Naskah Ujian",description:"Buat naskah per jadwal; pilih dan urutkan soal dari bank soal, lalu finalisasi sebelum pencetakan.",filter:true,fields:[
   ref("jadwal_id","Jadwal","jadwal"),t("judul","Judul Naskah"),m("petunjuk","Petunjuk Pengerjaan"),n("waktu_menit","Waktu (menit)") ]},
  komponen:{title:"Komponen Penilaian",description:"Atur komponen nilai per periode. Jumlah bobot komponen aktif harus 100% sebelum rapor dapat disahkan.",filter:true,fields:[
