@@ -13,7 +13,7 @@ export function weightedMark(parts:WeightedPart[],values:Record<string,number|nu
 }
 export function averageMarks(values:(number|null)[]):number|null{
  if(!values.length||values.some(v=>v===null||!Number.isFinite(v)))return null;
- return Math.round((values.reduce((a,b)=>a+(b??0),0)/values.length+Number.EPSILON)*100)/100;
+ return Math.round((values.reduce<number>((a,b)=>a+(b??0),0)/values.length+Number.EPSILON)*100)/100;
 }
 export function competitionRank(own:number|null,peers:(number|null)[]):number|null{
  if(own===null)return null;

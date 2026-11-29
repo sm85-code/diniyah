@@ -34,7 +34,7 @@ const spec:Record<K,{table:string;fields:F[];order:string;write:readonly string[
 };
 const J=(v:any,status=200)=>Response.json(v,{status,headers:{"Cache-Control":"no-store"}});
 function allow(a:Actor,list:readonly string[]){if(!list.includes(a.role))bad(403,"Hak akses tidak mencukupi");}
-async function auth(r:Request){const a=await getActor(r.headers.get("cookie")??"");if(!a)bad(401,"Silakan masuk");return a}
+async function auth(r:Request):Promise<Actor>{const a=await getActor(r.headers.get("cookie")??"");if(!a)throw new E(401,"Silakan masuk");return a}
 function safe(r:Request){const origin=r.headers.get("origin");if(origin){if(origin!==new URL(r.url).origin)bad(403,"Origin ditolak");return;}if(!["same-origin","none"].includes(r.headers.get("sec-fetch-site")??""))bad(403,"Permintaan tidak diizinkan");}
 async function input(r:Request){const t=await r.text();if(t.length>120000)bad(413,"Data terlalu besar");try{const x=JSON.parse(t);if(!x||Array.isArray(x)||typeof x!=="object")bad(400,"JSON harus objek");return x as Record<string,any>}catch(e){if(e instanceof E)throw e;bad(400,"JSON tidak valid")}}
 async function tx<T>(fn:(db:PoolClient)=>Promise<T>){const c=await pool.connect();try{await c.query("BEGIN");const a=await fn(c);await c.query("COMMIT");return a}catch(e){await c.query("ROLLBACK");throw e}finally{c.release()}}
@@ -191,9 +191,9 @@ export async function handleExamsApi(r:Request):Promise<Response>{
  if(method==="POST"&&parts[0]==="naskah-final"&&parts.length===2){allow(a,roles.write);return tx(async db=>{const nid=uuid(parts[1]);const n=await row(db as DB,"SELECT n.status,j.periode_id FROM ujian_naskah n JOIN ujian_jadwal j ON j.id=n.jadwal_id WHERE n.id=$1",[nid],"Naskah");await unlocked(db as DB,n.periode_id);if(n.status==="Final")bad(409,"Sudah final");const count=(await db.query("SELECT count(*)::integer AS n FROM ujian_naskah_soal WHERE naskah_id=$1",[nid])).rows[0].n;if(!count)bad(409,"Naskah belum memiliki soal");await db.query("UPDATE ujian_naskah SET status='Final' WHERE id=$1",[nid]);await log(db as DB,a,"finalisasi","naskah",nid);return J({ok:true})})}
  const k=parts[0] as K;if(!Object.hasOwn(spec,k)||parts.length>2)bad(404,"API tidak ditemukan");
  if(method==="GET")return getList(pool as DB,a,k,u,parts[1]);
- if(method==="POST"&&parts.length===1)return tx(db=>save(db as DB,a,k,await input(r)));
- if(method==="PATCH"&&parts.length===2)return tx(db=>save(db as DB,a,k,await input(r),uuid(parts[1])));
+ if(method==="POST"&&parts.length===1)return tx(async db=>save(db as DB,a,k,await input(r)));
+ if(method==="PATCH"&&parts.length===2)return tx(async db=>save(db as DB,a,k,await input(r),uuid(parts[1])));
  if(method==="DELETE"&&parts.length===2)return tx(db=>remove(db as DB,a,k,uuid(parts[1])));
- bad(405,"Metode tidak didukung");
+ throw new E(405,"Metode tidak didukung");
  }catch(e){if(e instanceof E)return J({error:e.message},e.status);const sql=(e as {code?:string}).code;if(sql==="23505")return J({error:"Data duplikat atau nomor peserta sudah ada"},409);if(sql==="23503")return J({error:"Data terkait masih dipakai"},409);if(sql==="23P01")return J({error:"Jadwal ujian bentrok"},409);if(["23514","22007","22P02"].includes(sql??""))return J({error:"Data tidak valid"},400);console.error("exam-api:",e instanceof Error?e.message:String(e));return J({error:"Kesalahan server ujian"},500)}
 }
