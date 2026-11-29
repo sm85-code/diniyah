@@ -105,13 +105,15 @@ function validateField(field:Field,raw:unknown):unknown {
    return raw;
  }
  if(field.kind==="uuid") {
+   if((raw===null||raw===undefined||raw==="")&&!field.required)return null;
    if(typeof raw!=="string"||!/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(raw))error(400,field.label+" belum dipilih.");
    return raw;
  }
  if(field.kind==="choice") {
+   if((raw===null||raw===undefined||raw==="")&&!field.required)return null;
    const value=String(raw??"");
    if(!field.options?.includes(value))error(400,field.label+" tidak valid.");
-   return field.name==="nomor"?Number(value):value;
+   return ["nomor","hari"].includes(field.name)?Number(value):value;
  }
  const s=text(raw,field.max??120,field.required);
  if(field.kind==="email" && s && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s))error(400,"Format email tidak valid.");
@@ -199,6 +201,30 @@ async function saveResource(request:Request,actor:Actor,key:string,id?:string):P
  const result=await transaction(async client=>{
    if((key==="tahun-ajaran"||key==="semester") && data.aktif===true) {
      await client.query("UPDATE "+config.table+" SET aktif=false WHERE aktif=true"+(id?" AND id<>$1":""),id?[id]:[]);
+   }
+   if(["mata-pelajaran","kurikulum","alokasi-mapel","jadwal","kalender"].includes(key)){
+     const existing=id?(await client.query("SELECT * FROM "+config.table+" WHERE id=$1",[id])).rows[0]??{}:{};
+     const record={...existing,...data};
+     const one=async(sql:string,args:unknown[])=>((await client.query(sql,args)).rows[0]??null) as Record<string,unknown>|null;
+     if(key==="alokasi-mapel"){
+       const row=await one("SELECT k.jenjang_id AS jenjang, k.tahun_ajaran_id AS tahun, c.jenjang_id AS kelas_jenjang, mp.jenjang_id AS mapel_jenjang FROM kurikulum k JOIN kelas c ON c.id=$2 JOIN mata_pelajaran mp ON mp.id=$3 WHERE k.id=$1",[record.kurikulum_id,record.kelas_id,record.mata_pelajaran_id]);
+       if(!row)error(400,"Kurikulum, kelas, atau mata pelajaran tidak ditemukan.");
+       if(row.jenjang!==row.kelas_jenjang||row.jenjang!==row.mapel_jenjang)error(400,"Jenjang kurikulum, kelas, dan mata pelajaran harus sama.");
+       if(Number(record.jam_per_minggu)<1||Number(record.jam_per_minggu)>40)error(400,"Jumlah jam per minggu harus 1–40.");
+     }
+     if(key==="jadwal"){
+       const row=await one("SELECT c.jenjang_id AS kelas_jenjang, mp.jenjang_id AS mapel_jenjang, s.tahun_ajaran_id AS tahun FROM kelas c JOIN mata_pelajaran mp ON mp.id=$2 JOIN semester s ON s.id=$3 WHERE c.id=$1",[record.kelas_id,record.mata_pelajaran_id,record.semester_id]);
+       if(!row)error(400,"Kelas, pelajaran, atau semester tidak ditemukan.");
+       if(row.kelas_jenjang!==row.mapel_jenjang)error(400,"Pelajaran tidak sesuai dengan jenjang kelas.");
+       if(String(record.mulai)>=String(record.selesai))error(400,"Jam selesai harus lebih besar dari jam mulai.");
+     }
+     if(key==="kalender"){
+       if(String(record.mulai)>String(record.selesai))error(400,"Tanggal selesai tidak boleh mendahului tanggal mulai.");
+       if(record.semester_id){
+         const row=await one("SELECT tahun_ajaran_id FROM semester WHERE id=$1",[record.semester_id]);
+         if(!row||String(row.tahun_ajaran_id)!==String(record.tahun_ajaran_id))error(400,"Semester harus berasal dari tahun ajaran yang dipilih.");
+       }
+     }
    }
    let row;
    if(id) {
