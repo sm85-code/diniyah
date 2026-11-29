@@ -85,6 +85,10 @@ Aturan data:
 - Semua perubahan dicatat pada `aktivitas_log`; pengelolaan hanya oleh admin/kepala madrasah/operator, sementara asatidz dan bendahara dapat membaca sesuai peran.
 - Operasional jadwal dan kalender **belum** mencatat kehadiran atau penilaian; itu merupakan fase setelah Plan #2.
 
-## Belum termasuk Plan #1
+## Plans #3–#4 — Ujian, Leger dan Rapor
+
+Panduan lengkap: [SOP Ujian dan Rapor](docs/sop-ujian-rapor.md). Pelaksanaan ujian terintegrasi dengan data master dan akademik, mencakup kartu, presensi, soal, nilai, leger, pengesahan dan cetak rapor. Data ujian dan peserta tidak diisi otomatis sebelum daftar resmi tersedia.
+
+## Fitur lanjutan di luar Plan #1–#4
 
 Ujian, rapor, pengelolaan bisyarah, tagihan santri, kegiatan, portal wali, dan integrasi AI baru akan dibangun pada plan selanjutnya. Jangan menganggap modul-modul tersebut telah aktif.

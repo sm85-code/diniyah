@@ -51,6 +51,72 @@ body .page{width:min(1260px,100%);margin:0 auto;padding:1.4rem clamp(.8rem,2.6vw
 .school-form label{font-weight:600}
 .school-form input,.school-form select{width:100%;border:1px solid #c9d7ce;border-radius:7px;padding:.55rem;min-height:42px}
 .school-form input[type=checkbox]{width:auto;min-height:0;margin-left:8px}
+
+/* Plans #3–4: exam office, gradebook and A4-print documents */
+.exam-nav-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:.6rem}
+.exam-nav-grid a{display:block;text-align:center;background:#eef5ef;border:1px solid #cbded0;color:#1c583f;border-radius:9px;text-decoration:none;padding:.8rem .7rem;font-weight:600;font-size:.86rem}
+.exam-nav-grid a:hover{background:#e0eddd}
+.exam-panel,.exam-configuration,.exam-detail,.exam-attach{margin-top:1rem}
+.exam-actions{flex-wrap:wrap}
+.exam-form label,.exam-configuration label,.exam-notes label,.exam-attach label{display:flex;flex-direction:column;gap:.35rem;font-weight:600;font-size:.86rem;min-width:130px}
+.exam-form input,.exam-form select,.exam-form textarea,.exam-configuration input,.exam-notes textarea,.exam-notes select,.exam-approval input,.exam-attach input,.exam-attach select,.school-filter select{border:1px solid #cad8ce;border-radius:8px;padding:.6rem;background:#fff;min-height:40px;max-width:100%;font:inherit}
+.exam-configuration input{width:110px}
+.school-filter{display:flex;flex-direction:column;gap:.25rem;font-size:.83rem;font-weight:600;min-width:180px}
+.exam-attach .school-toolbar{justify-content:flex-start;align-items:end}
+.exam-attach select{max-width:310px}
+.exam-grade-input{width:80px;max-width:100%;border:1px solid #baccbc;border-radius:6px;padding:.35rem}
+.exam-form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.8rem}
+.exam-form-grid textarea,.exam-form-grid select{width:100%}
+.exam-approval{border-top:1px solid #dce5da;padding-top:1rem;margin-top:1rem}
+.exam-approval input{width:100%;max-width:450px;display:block;margin:.5rem 0}
+.exam-print .exam-print-toolbar{display:flex;gap:.5rem;margin-bottom:1rem}
+.exam-sheet{background:#fff;border:1px solid #e3e9e2;padding:1.4rem;max-width:960px;margin:0 auto 1rem;color:#152b22}
+.exam-sheet h1{text-align:center;font-size:1.4rem;margin:1rem 0}
+.exam-sheet h2{font-size:1rem;margin-top:1rem}
+.exam-letterhead{display:flex;align-items:center;gap:1rem;text-align:center;justify-content:center;border-bottom:3px double #214d38;padding-bottom:.8rem;color:#164835}
+.exam-letterhead img{height:75px;width:75px;object-fit:contain}
+.exam-letterhead strong{font-family:Georgia,serif;font-size:1.25rem;display:block}
+.exam-letterhead span{display:block;font-size:.72rem;letter-spacing:.04em;margin-top:.3rem}
+.exam-card-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem}
+.exam-paper-card{background:#fff;padding:1rem;border:1px dashed #768f79;break-inside:avoid;color:#1b3829}
+.exam-paper-card .exam-letterhead img{height:45px;width:45px}
+.exam-paper-card .exam-letterhead strong{font-size:.93rem}
+.exam-paper-card .exam-letterhead span{font-size:.61rem}
+.exam-paper-card h2{font-size:1rem;text-align:center;margin:.9rem 0}
+.exam-paper-card dl{display:grid;grid-template-columns:38% 62%;gap:.22rem .4rem;font-size:.78rem;margin:.6rem 0}
+.exam-paper-card dt{font-weight:600}.exam-paper-card dd{margin:0}
+.exam-paper-card .data{font-size:.68rem}
+.exam-signature{text-align:right;font-size:.76rem;margin-top:2rem}
+.exam-instructions{padding:.7rem;background:#f3f6f1;border:1px solid #e1e8df}
+.exam-questions>li{margin:1.1rem 0;break-inside:avoid}
+.exam-questions ol{padding-left:1.2rem}
+.exam-answer{margin-top:1rem;color:#6b776a;font-size:.78rem}
+.exam-report .exam-details{width:100%;margin:1rem 0;border-collapse:collapse;font-size:.88rem}
+.exam-report .exam-details th{text-align:left;width:20%;padding:.45rem;background:#edf4ec}
+.exam-report .exam-details td{padding:.45rem}
+.exam-report-notes{margin-top:1rem;border-top:1px solid #ddd}
+.exam-report-notes p{margin:.45rem 0;font-size:.87rem}
+.exam-signatures{display:grid;grid-template-columns:1fr 1fr;gap:1rem;text-align:center;margin-top:3rem;font-size:.86rem}
+.exam-draft{font-weight:700;color:#9c3127;text-align:center;font-size:1.1rem;border:2px dashed #ae6a5a;padding:.5rem}
+.exam-approved{font-weight:600;text-align:center;color:#24553d;font-size:.85rem}
+@media(max-width:700px){.exam-card-grid,.exam-form-grid{grid-template-columns:1fr}.exam-sheet{padding:.7rem}.exam-print .data{font-size:.69rem}.exam-configuration .school-toolbar{justify-content:flex-start}.school-filter{width:100%}}
+@media print {
+ @page{size:A4 portrait;margin:10mm}
+ body{background:white!important;color:#000}
+ .school-header,.school-footer,.exam-print-toolbar,.toast{display:none!important}
+ body .page{max-width:none!important;width:100%!important;padding:0!important;margin:0!important}
+ .exam-sheet{border:0;box-shadow:none;max-width:none;padding:0;margin:0}
+ .exam-card-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:5mm}
+ .exam-paper-card{border:1px dashed #666;padding:5mm;page-break-inside:avoid}
+ .exam-card-grid .exam-paper-card:nth-child(4n){break-after:page}
+ .exam-sheet .table-shell,.exam-paper-card .table-shell{overflow:visible!important}
+ .exam-wide{font-size:.72rem}
+ .exam-sheet table{width:100%;border-collapse:collapse}
+ .exam-sheet .data td,.exam-sheet .data th,.exam-paper-card .data td,.exam-paper-card .data th{border:1px solid #444;padding:.28rem}
+ .exam-letterhead{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+ a{color:inherit!important;text-decoration:none!important}
+}
+
 @media(max-width:780px){
  .school-user{display:none}
  .school-menu-toggle{display:inline-flex;align-items:center;gap:.3rem}
