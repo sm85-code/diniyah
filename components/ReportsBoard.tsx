@@ -75,7 +75,7 @@ export function ReportsBoard(){
   if(!(await confirm({title:"Batalkan Pengesahan",description:"Salinan rapor sebelumnya tetap tersimpan sebagai riwayat.",confirmLabel:"Batalkan",destructive:true})))return;
   await send("/api/ujian/batalkan",{periode_id:periodId,peserta_id:participant,alasan:reason},()=>{toast("Pengesahan dibatalkan");setReason("")});
  }
- if(!user||!["admin","kepala_madrasah","operator","asatidz"].includes(user.role))return <section className="page"><h1>Akses ditolak</h1></section>;
+ if(!user||!["admin","kepala_madrasah","operator"].includes(user.role))return <section className="page"><h1>Akses ditolak</h1></section>;
  return <section className="page school-page">
   <p className="school-eyebrow">PLAN #4 · PENILAIAN, LEGER & RAPOR</p>
   <div className="section-head"><div><h1>Leger & Rapor</h1><p className="lede">Nilai berbobot, rekap kelas, peringkat, catatan, pengesahan, dan rapor siap cetak.</p></div>
