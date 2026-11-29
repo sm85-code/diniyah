@@ -1,5 +1,6 @@
 import "server-only";
 import {pool} from "./db";
+import {weightedMark,averageMarks,competitionRank} from "./ujian-calculation";
 import {getActor,type Actor,type SchoolRole} from "./school-auth";
 import type {PoolClient} from "pg";
 type DB={query:(sql:string,params?:any[])=>Promise<{rows:any[];rowCount:number|null}>};
@@ -107,9 +108,9 @@ async function report(db:DB,a:Actor,periodeId:string,pesertaId:string,approved=f
  const sum=parts.reduce((n:number,p:any)=>n+Number(p.bobot),0);
  const grades=(await db.query("SELECT m.id,m.kode,m.nama,n.komponen_id,n.nilai FROM ujian_jadwal j JOIN mata_pelajaran m ON m.id=j.mata_pelajaran_id LEFT JOIN penilaian_nilai n ON n.periode_id=j.periode_id AND n.mata_pelajaran_id=j.mata_pelajaran_id AND n.peserta_id=$2 WHERE j.periode_id=$1 AND j.kelas_id=$3 ORDER BY m.urutan,m.nama",[periodeId,pesertaId,student.kelas_id])).rows;
  const map=new Map<string,any>();for(const g of grades){let m=map.get(g.id);if(!m){m={id:g.id,kode:g.kode,nama:g.nama,nilai:{},akhir:null};map.set(g.id,m)}if(g.komponen_id)m.nilai[g.komponen_id]=Number(g.nilai)}
- const mata_pelajaran=[...map.values()];for(const m of mata_pelajaran){if(parts.length&&Math.abs(sum-100)<0.001&&parts.every((p:any)=>typeof m.nilai[p.id]==="number"))m.akhir=Math.round(parts.reduce((n:number,p:any)=>n+m.nilai[p.id]*Number(p.bobot)/100,0)*100)/100}
- const lengkap=mata_pelajaran.length>0&&mata_pelajaran.every(m=>m.akhir!==null)&&Math.abs(sum-100)<0.001;
- const rerata=lengkap?Math.round(mata_pelajaran.reduce((n,m)=>n+m.akhir,0)/mata_pelajaran.length*100)/100:null;
+ const mata_pelajaran=[...map.values()];for(const m of mata_pelajaran)m.akhir=weightedMark(parts,m.nilai);
+ const rerata=averageMarks(mata_pelajaran.map(m=>m.akhir));
+ const lengkap=rerata!==null;
  const attendance=(await db.query("SELECT a.status,count(*)::integer AS n FROM ujian_absensi a JOIN ujian_jadwal j ON j.id=a.jadwal_id WHERE j.periode_id=$1 AND a.peserta_id=$2 GROUP BY a.status",[periodeId,pesertaId])).rows;
  const scheduled=(await db.query("SELECT count(*)::integer AS n FROM ujian_jadwal WHERE periode_id=$1 AND kelas_id=$2",[periodeId,student.kelas_id])).rows[0].n;
  const presence=Object.fromEntries(attendance.map((x:any)=>[x.status,x.n]));
@@ -157,17 +158,16 @@ async function book(db:DB,a:Actor,perId:string){allow(a,roles.read);const p=awai
  const weight=components.reduce((n:number,c:any)=>n+Number(c.bobot),0);
  const mapped=students.map(s=>{
    const matpel=subjects.filter(sub=>sub.kelas_id===s.kelas_id).map(sub=>{
-     const present=components.every((c:any)=>keyed.has(s.id+":"+sub.id+":"+c.id));
-     const score=components.length&&Math.abs(weight-100)<0.001&&present?
-       Math.round(components.reduce((n:number,c:any)=>n+(keyed.get(s.id+":"+sub.id+":"+c.id)??0)*Number(c.bobot)/100,0)*100)/100:null;
+     const marks:Record<string,number>={};for(const c of components){const key=s.id+":"+sub.id+":"+c.id;if(keyed.has(key))marks[c.id]=keyed.get(key)!}
+     const score=weightedMark(components,marks);
      return {id:sub.id,nama:sub.nama,akhir:score};
    });
-   const lengkap=matpel.length>0&&matpel.every(m=>m.akhir!==null);
-   const rerata=lengkap?Math.round(matpel.reduce((n,m)=>n+Number(m.akhir),0)/matpel.length*100)/100:null;
+   const rerata=averageMarks(matpel.map(m=>m.akhir));
+   const lengkap=rerata!==null;
    return {...s,mapel:matpel,rerata,lengkap,peringkat:null as number|null};
  });
  for(const item of mapped){if(item.rerata===null)continue;
-   item.peringkat=1+mapped.filter(other=>other.kelas_id===item.kelas_id&&other.rerata!==null&&other.rerata>item.rerata!).length;
+   item.peringkat=competitionRank(item.rerata,mapped.filter(other=>other.kelas_id===item.kelas_id).map(other=>other.rerata));
  }
  return J({periode:p,komponen:components,total_bobot:weight,mapel:[...new Map(subjects.map(s=>[s.id,{id:s.id,nama:s.nama}])).values()],peserta:mapped})}
 export async function handleExamsApi(r:Request):Promise<Response>{
