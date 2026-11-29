@@ -12,6 +12,6 @@ COPY --from=builder /app/.next/standalone ./
 COPY --from=builder /app/.next/static ./.next/static
 COPY --from=builder /app/public ./public
 COPY --from=builder /app/scripts/migrate.mjs ./scripts/migrate.mjs
-COPY --from=builder /app/migrations/0001_diniyah_postgres.sql ./migrations/0001_diniyah_postgres.sql
+COPY --from=builder /app/migrations ./migrations
 EXPOSE 3000
 CMD ["sh","-c","node scripts/migrate.mjs && node server.js"]
