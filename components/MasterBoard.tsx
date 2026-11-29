@@ -18,6 +18,7 @@ function valueOf(row:Row|undefined,field:UIField):string|boolean{
  if(field.kind==="bool")return typeof v==="boolean"?v:true;
  if(v===null||v===undefined)return "";
  if(field.kind==="date")return String(v).slice(0,10);
+ if(field.kind==="time")return String(v).slice(0,5);
  return String(v);
 }
 function format(row:Row,field:UIField,lookups:Record<string,SelectOption[]>):string{
@@ -29,6 +30,7 @@ function format(row:Row,field:UIField,lookups:Record<string,SelectOption[]>):str
   return list.find(x=>x.value===String(v))?.label??String(v);
  }
  if(field.kind==="date")return String(v).slice(0,10);
+ if(field.kind==="time")return String(v).slice(0,5);
  return String(v);
 }
 function canWrite(role:string|undefined,key:string):boolean{
@@ -75,7 +77,7 @@ export function MasterBoard({resource}:{resource:MasterKey}) {
    if(!live)return;
    const mapped:Record<string,SelectOption[]>={};
    for(const result of results)for(const [field,key] of Object.entries(LOOKUP)){
-    if(key===result.key)mapped[field]=result.rows.map(r=>({value:r.id,label:result.key==="semester"?"Semester "+String(r.nomor)+" · "+String(r.tahun_ajaran_id).slice(0,8):result.key==="kelas"?String(r.nama)+" ("+String(r.jenjang_id).toUpperCase()+")":String(r.nama??r.id)}));
+    if(key===result.key)mapped[field]=result.rows.map(r=>({value:r.id,label:result.key==="semester"?"Semester "+String(r.nomor)+" · "+String(r.tahun_ajaran_id).slice(0,8):result.key==="kelas"?String(r.nama)+" ("+String(r.jenjang_id).toUpperCase()+")":result.key==="mata-pelajaran"?String(r.kode)+" · "+String(r.nama)+" ("+String(r.jenjang_id)+")":String(r.nama??r.id)}));
    }
    setLookups(mapped);
   });
