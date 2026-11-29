@@ -17,7 +17,7 @@ describe("Diniyah Plan 1 master forms",()=>{
   expect(field?.options?.map(o=>o.value)).toEqual(["ula","wustho"]);
  });
  it("all master resources retain table forms and required name columns",()=>{
-  expect(Object.keys(MASTER_CONFIG)).toHaveLength(8);
+  expect(Object.keys(MASTER_CONFIG)).toHaveLength(13);
   for(const key of ["santri","wali","asatidz","kelas","tahun-ajaran","jenjang"]){
    expect(MASTER_CONFIG[key].fields.some(f=>f.name==="nama"&&f.required)).toBe(true);
   }
