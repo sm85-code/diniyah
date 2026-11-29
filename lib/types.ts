@@ -30,4 +30,5 @@ export type Pengguna = {
   username: string;
   displayName: string;
   role: Role;
+  active: boolean;
 };

@@ -91,6 +91,7 @@ export function PenggunaBoard() {
                 <th className="sticky-nama">Nama</th>
                 <th>Nama pengguna</th>
                 <th>Peran</th>
+                <th>Status</th>
                 <th>Aksi</th>
               </tr>
             </thead>
@@ -101,6 +102,7 @@ export function PenggunaBoard() {
                   <td className="sticky-nama nama">{row.displayName}</td>
                   <td>{row.username}</td>
                   <td>{ROLE_LABEL[row.role]}</td>
+                  <td>{row.active ? "Aktif" : "Nonaktif"}</td>
                   <td>
                     <div className="actions">
                       <button type="button" className="icon-btn" title="Ubah" aria-label={`Ubah ${row.username}`} onClick={() => setEditing(row)}><Icon name="pencil" /></button>
@@ -142,6 +144,7 @@ function UserDialog({
   const [username, setUsername] = useState(pengguna?.username ?? "");
   const [password, setPassword] = useState("");
   const [role, setRole] = useState<Role>(pengguna?.role ?? "operator");
+  const [active,setActive] = useState<boolean>(pengguna?.active ?? true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
 
@@ -151,7 +154,7 @@ function UserDialog({
     setSaving(true);
     setError("");
     try {
-      const payload = { displayName, username, role, password };
+      const payload = { displayName, username, role, active, password };
       if (pengguna) {
         const result = await api<{ user?: SessionUser }>(`/api/pengguna/${pengguna.id}`, {
           method: "PATCH",
@@ -186,6 +189,7 @@ function UserDialog({
             {ROLES.filter(item => !item.startsWith("bendahara_")).map((item) => <option key={item} value={item}>{ROLE_LABEL[item]}</option>)}
           </select>
         </label>
+        <label><input type="checkbox" checked={active} onChange={event=>setActive(event.target.checked)} disabled={pengguna?.role === "admin" && pengguna?.id === undefined} /> Pengguna aktif</label>
         <div className="dialog-actions">
           <button type="button" className="btn outline" disabled={saving} onClick={onClose}>Batal</button>
           <button type="submit" className="btn" disabled={saving}><Icon name="check" />{saving ? "Menyimpan..." : "Simpan"}</button>
