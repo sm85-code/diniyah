@@ -20,6 +20,8 @@ const links=[
  {label:"Kalender",href:"/akademik/kalender",roles:["admin","kepala_madrasah","operator","bendahara","asatidz"]},
  {label:"Tahun Ajaran",href:"/akademik/tahun-ajaran",roles:["admin","kepala_madrasah","operator","bendahara","asatidz"]},
  {label:"Semester",href:"/akademik/semester",roles:["admin","kepala_madrasah","operator","bendahara","asatidz"]},
+ {label:"Ujian",href:"/ujian",roles:["admin","kepala_madrasah","operator","asatidz"]},
+ {label:"Leger & Rapor",href:"/rapor",roles:["admin","kepala_madrasah","operator","asatidz"]},
  {label:"Jenjang Ula & Wustho",href:"/pengaturan/jenjang",roles:["admin","kepala_madrasah","operator","bendahara","asatidz"]},
  {label:"Profil Madrasah",href:"/pengaturan/profil",roles:["admin","kepala_madrasah"]},
  {label:"Pengguna",href:"/pengguna",roles:["admin"]},
