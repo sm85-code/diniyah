@@ -44,7 +44,7 @@ async function unlocked(db:DB,key:string){const p=await period(db,key);if(p.stat
 function parse(k:K,b:Record<string,any>){const out:Record<string,any>={};for(const field of spec[k].fields){const v=b[field.n];switch(field.type){
 case "uuid":out[field.n]=uuid(v);break;case "nullable":out[field.n]=nullable(v);break;
 case "text":out[field.n]=label(v,field.max);break;case "optional":out[field.n]=optional(v,field.max);break;
-case "number":out[field.n]=num(v,field.n,field.n==="kapasitas"||field.n==="waktu_menit"||field.n==="bobot"?field.n==="bobot"?0.01:1:0,field.max);break;
+case "number":out[field.n]=num(v,field.n==="bobot"||field.n==="kapasitas"||field.n==="waktu_menit"?1:0,field.max??100);break;
 case "date":out[field.n]=date(v);break;case "time":out[field.n]=time(v);break;
 case "choice":out[field.n]=oneOf(v,field.choices??[]);break;
 case "json":if(v!=null&&!Array.isArray(v))bad(400,"Pilihan harus array");out[field.n]=v===undefined?null:JSON.stringify(v);break;
