@@ -4,11 +4,16 @@ export type Tingkat = (typeof TINGKAT_OPTIONS)[number];
 export const JENIS_KELAMIN_OPTIONS = ["L", "P"] as const;
 export type JenisKelamin = (typeof JENIS_KELAMIN_OPTIONS)[number];
 
-export const ROLES = ["admin", "bendahara_khataman", "bendahara_non_khataman"] as const;
+export const ROLES = ["admin", "kepala_madrasah", "operator", "bendahara", "asatidz", "wali", "bendahara_khataman", "bendahara_non_khataman"] as const;
 export type Role = (typeof ROLES)[number];
 
 export const ROLE_LABEL: Record<Role, string> = {
-  admin: "Admin",
+  admin: "Administrator",
+  kepala_madrasah: "Kepala Madrasah",
+  operator: "Operator",
+  bendahara: "Bendahara",
+  asatidz: "Asatidz",
+  wali: "Wali Santri",
   bendahara_khataman: "Bendahara Khataman",
   bendahara_non_khataman: "Bendahara Non-Khataman",
 };

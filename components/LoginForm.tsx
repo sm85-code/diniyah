@@ -1,64 +1,27 @@
 "use client";
-
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
-import { useState, type FormEvent } from "react";
-import { ApiError, api } from "@/lib/api";
-import type { SessionUser } from "@/lib/types";
-import { Icon } from "./Icons";
-import { useAuth } from "./Providers";
-
-function safeNext(value: string | null): string {
-  if (!value || !value.startsWith("/") || value.startsWith("//")) return "/";
-  return value;
-}
-
-export function LoginForm() {
-  const router = useRouter();
-  const params = useSearchParams();
-  const { setUser } = useAuth();
-  const [username, setUsername] = useState("");
-  const [password, setPassword] = useState("");
-  const [error, setError] = useState("");
-  const [saving, setSaving] = useState(false);
-
-  async function submit(event: FormEvent) {
-    event.preventDefault();
-    if (saving) return;
-    setSaving(true);
-    setError("");
-    try {
-      const data = await api<{ user: SessionUser }>("/api/masuk", {
-        method: "POST",
-        body: JSON.stringify({ username, password }),
-      });
-      setUser(data.user);
-      router.push(safeNext(params.get("next")));
-    } catch (caught) {
-      setError(caught instanceof ApiError ? caught.message : "Gagal masuk.");
-      setSaving(false);
-    }
-  }
-
-  return (
-    <div className="page">
-      <div className="login-wrap">
-        <form className="login-card form-grid" onSubmit={(event) => void submit(event)}>
-          <div>
-            <h1>Masuk</h1>
-            <p className="lede">Untuk mencatat iuran. Pengunjung dapat melihat data Khataman tanpa masuk.</p>
-          </div>
-          {error ? <p className="alert" role="alert">{error}</p> : null}
-          <label htmlFor="username">Nama pengguna
-            <input id="username" autoComplete="username" required value={username} onChange={(event) => setUsername(event.target.value)} autoFocus />
-          </label>
-          <label htmlFor="password">Kata sandi
-            <input id="password" type="password" autoComplete="current-password" required value={password} onChange={(event) => setPassword(event.target.value)} />
-          </label>
-          <button type="submit" className="btn" disabled={saving}><Icon name="login" />{saving ? "Memproses..." : "Masuk"}</button>
-          <Link className="text-link" href="/">Kembali ke Data Santri</Link>
-        </form>
-      </div>
-    </div>
-  );
+import {useRouter,useSearchParams} from "next/navigation";
+import {useState,type FormEvent} from "react";
+import {ApiError,api} from "@/lib/api";
+import type {SessionUser} from "@/lib/types";
+import {useAuth} from "./Providers";
+function safeNext(v:string|null){return v&&v.startsWith("/")&&!v.startsWith("//")?v:"/";}
+export function LoginForm(){
+ const router=useRouter(),params=useSearchParams(),{setUser}=useAuth();
+ const [username,setUsername]=useState(""),[password,setPassword]=useState("");
+ const [error,setError]=useState(""),[busy,setBusy]=useState(false);
+ async function submit(e:FormEvent){
+  e.preventDefault();setBusy(true);setError("");
+  try{const data=await api<{user:SessionUser}>("/api/masuk",{method:"POST",body:JSON.stringify({username,password})});
+   setUser(data.user);router.push(safeNext(params.get("next")));router.refresh();
+  }catch(e){setError(e instanceof ApiError?e.message:"Tidak dapat masuk.");setBusy(false);}
+ }
+ return <div className="page"><div className="login-wrap"><form className="login-card form-grid" onSubmit={e=>void submit(e)}>
+  <div><p className="school-eyebrow">MADRASAH DINIYAH BANI HUSEN</p><h1>Masuk</h1><p className="lede">Gunakan akun administrasi madrasah Anda. Data santri hanya dapat diakses setelah masuk.</p></div>
+  {error?<p className="alert">{error}</p>:null}
+  <label>Nama pengguna<input autoComplete="username" value={username} required onChange={e=>setUsername(e.target.value)}/></label>
+  <label>Kata sandi<input type="password" autoComplete="current-password" value={password} required onChange={e=>setPassword(e.target.value)}/></label>
+  <button className="btn" disabled={busy} type="submit">{busy?"Memproses…":"Masuk"}</button>
+  <Link href="/" className="text-link">Kembali</Link>
+ </form></div></div>;
 }

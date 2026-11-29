@@ -1,28 +1,68 @@
-# Diniyah — PP Bani Husen Pangandaran
+# Madrasah Diniyah Bani Husen Pangandaran
 
-Aplikasi full-stack **Next.js 16 + PostgreSQL 18** dalam container Docker sendiri.
+Sistem administrasi **satu aplikasi, satu database** untuk **jenjang Ula dan Wustho**.
+Deploy: https://diniyah.banihusen.web.id • Repo: `sm85-code/diniyah`.
+
+## Plan #1 — Fondasi (November 2026)
+
+Sistem telah dirombak dari salinan awal Rajaban; data pengguna yang telah dibuat tetap dipertahankan. Modul iuran Rajaban tidak ditampilkan dan API iuran lama mengembalikan HTTP 410. Aplikasi Rajaban asli **tidak diubah**.
+
+- Login/logout, sesi aman dan pembatasan percobaan login; pengguna dan hak akses.
+- Dashboard live: jumlah santri, wali, asatidz, kelas, tahun ajaran/semester.
+- Data santri tunggal (NIS opsional), data wali, data asatidz, data kelas dinamis per jenjang.
+- Hubungkan beberapa wali pada satu santri dan tentukan wali utama.
+- Tahun ajaran/semester dengan satu periode aktif; riwayat pendidikan lintas kelas dan jenjang.
+- Profil madrasah dan unggah/ganti logo dari pengaturan (PNG/JPEG/WebP maksimal 2 MB) tanpa redeploy.
+- Import/ekspor berkas Microsoft Excel `.xlsx` untuk santri, wali, asatidz.
+- Log aktivitas perubahan data dengan pelaku dan waktu. Hak akses divalidasi pada API, bukan hanya UI.
+- Tabel tetap tabel pada desktop maupun HP (HP dapat menggulir horizontal).
+
+### Hak akses
+
+| Peran | Kapabilitas Plan #1 |
+|---|---|
+| Administrator | Semua pengaturan, master, pengguna dan audit |
+| Kepala Madrasah | Semua master, periode, profil/logo, audit |
+| Operator | Santri, wali, asatidz, kelas, relasi dan riwayat |
+| Bendahara | Dashboard, data santri, kelas dan kalender (baca) |
+| Asatidz | Dashboard, kelas, jenjang dan kalender (baca) |
+| Wali Santri | Login; portal personal disiapkan pada Plan #8 |
+
+Akun lama dengan role Rajaban tidak diberi akses master Diniyah baru.
+
+### Akademik
+
+`jenjang` berisi Ula dan Wustho, tanpa aturan keras tentang berapa kelas.
+`santri_master` menyimpan identitas **satu kali**; `riwayat_pendidikan` menghubungkan identitas ke kelas dan tahun ajaran. Perpindahan kelas tidak menggandakan identitas, dan riwayat tersimpan.
+
+### Excel
+
+Buka halaman **Santri**, **Wali**, atau **Asatidz** lalu **Ekspor Excel** untuk mendapatkan file dengan header siap diisi. Gunakan **Impor Excel** untuk memasukkan kembali file `.xlsx`. Maksimal 1.000 baris per file, 5 MB. Import dilakukan dalam satu transaksi: jika ada kesalahan atau kode/NIS duplikat, semua baris dalam file dibatalkan. Kolom `nama` wajib. Untuk santri, `jenis_kelamin` juga wajib (`L` atau `P`). Impor hanya **menambah** data, bukan menimpa.
 
 ## Infrastruktur
 
-- Repo: `sm85-code/diniyah`
-- URL: `https://diniyah.banihusen.web.id`
-- PostgreSQL: database `diniyah`, login khusus `diniyah_app` pada instance PostgreSQL server Gio yang sudah ada.
-- Cookie: `diniyah_session`.
-- Backend: Next.js Route Handlers `app/api/[...path]/route.ts`, server API di `lib/server-api.ts`.
-- Migrasi skema otomatis saat container startup (`scripts/migrate.mjs`).
+- Next.js 16, React 19, TypeScript, PostgreSQL 18, Node 22, Docker, Caddy HTTPS.
+- Database produksi: **`app_diniyah`**, terpisah dari ERP, Store, SIABUMDes dan Rajaban.
+- Variabel rahasia: `DATABASE_URL`, `DINIYAH_SETUP_KEY`, `APP_ORIGIN`. Jangan menyimpan kredensial di Git.
+- Kode verifikasi admin pertama hanya digunakan pada `/setup` ketika database belum mempunyai akun.
+- Sesi memakai cookie `HttpOnly`, `SameSite=Lax`; POST/PATCH/DELETE memeriksa Origin atau Fetch Metadata.
+- API sekolah di `/api/madrasah/...`. Data master meminta sesi pengguna; logo dapat diakses publik.
+- Migrasi versi `migrations/0001_...` dan `0002_madrasah_plan1.sql` dijalankan berurutan melalui `scripts/migrate.mjs` dengan pencatatan `schema_migrations`.
+- Migrasi Plan #1 **additive**: tabel Rajaban yang kosong tidak dihapus, sebagai pengaman migrasi.
+- Backup periodik mengikuti `/opt/sm85-db/backup.sh`, jadwal 02.30 WIB.
 
-## Pengembangan
+## Menjalankan pengembangan
 
-`npm install && npm run dev` dengan `DATABASE_URL` diarahkan ke **database Diniyah**, bukan database aplikasi lain.
+```bash
+npm install
+npm run typecheck
+npm test
+npm run build
+DATABASE_URL=postgresql://... npm run dev
+```
 
-## Admin pertama
+Jalankan hanya dengan database uji Diniyah; jangan gunakan DATABASE_URL produksi untuk pengembangan atau pengujian.
 
-Setelah deploy, buka `/setup`, isi username dan sandi baru serta **kode aktivasi Diniyah** (`DINIYAH_SETUP_KEY`, disimpan sebagai rahasia di server). Form setup ditutup otomatis ketika akun pertama berhasil dibuat. Jangan memasukkan rahasia ke git.
+## Belum termasuk Plan #1
 
-## Aturan awal
-
-Menu Catatan Iuran (Khataman dan Non-Khataman), Anggaran & Belanja (placeholder, hanya pengguna login), Pengguna (admin), Masuk/Keluar. UI tabel dan aturan bisnis awal dipertahankan untuk diedit nanti. Database awal kosong, kecuali 50 baris slot kosong Non-Khataman; tidak ada data pribadi maupun pembayaran yang diimpor.
-
-## Operasional
-
-`APP_ORIGIN=https://diniyah.banihusen.web.id`, `DATABASE_URL` dan `DINIYAH_SETUP_KEY` ditetapkan melalui environment root-only saat deploy.
+Ujian, rapor, pengelolaan bisyarah, tagihan santri, kegiatan, portal wali, dan integrasi AI baru akan dibangun pada plan selanjutnya. Jangan menganggap modul-modul tersebut telah aktif.
