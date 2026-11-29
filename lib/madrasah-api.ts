@@ -179,6 +179,14 @@ async function saveResource(request:Request,actor:Actor,key:string,id?:string):P
      row=await client.query<{id:string}>(sql,updatedValues);
    }
    const rowId=row.rows[0].id;
+   if(key==="semester"&&data.aktif===true){
+     const schoolYear=String(data.tahun_ajaran_id??(await client.query("SELECT tahun_ajaran_id FROM semester WHERE id=$1",[rowId])).rows[0]?.tahun_ajaran_id??"");
+     if(schoolYear){
+       await client.query("UPDATE tahun_ajaran SET aktif=false WHERE aktif=true AND id<>$1",[schoolYear]);
+       await client.query("UPDATE tahun_ajaran SET aktif=true WHERE id=$1",[schoolYear]);
+     }
+   }
+   if(key==="tahun-ajaran"&&data.aktif===true)await client.query("UPDATE semester SET aktif=false WHERE tahun_ajaran_id<>$1",[rowId]);
    await audit(client,actor,id?"ubah":"tambah",key,String(rowId),{fields:columns});
    return String(rowId);
  });

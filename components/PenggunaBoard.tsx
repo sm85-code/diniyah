@@ -145,6 +145,7 @@ function UserDialog({
   const [password, setPassword] = useState("");
   const [role, setRole] = useState<Role>(pengguna?.role ?? "operator");
   const [active,setActive] = useState<boolean>(pengguna?.active ?? true);
+  const {user: currentUser} = useAuth();
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
 
@@ -189,7 +190,7 @@ function UserDialog({
             {ROLES.filter(item => !item.startsWith("bendahara_")).map((item) => <option key={item} value={item}>{ROLE_LABEL[item]}</option>)}
           </select>
         </label>
-        <label><input type="checkbox" checked={active} onChange={event=>setActive(event.target.checked)} disabled={pengguna?.role === "admin" && pengguna?.id === undefined} /> Pengguna aktif</label>
+        <label><input type="checkbox" checked={active} onChange={event=>setActive(event.target.checked)} disabled={pengguna?.id === currentUser?.id} /> Pengguna aktif</label>
         <div className="dialog-actions">
           <button type="button" className="btn outline" disabled={saving} onClick={onClose}>Batal</button>
           <button type="submit" className="btn" disabled={saving}><Icon name="check" />{saving ? "Menyimpan..." : "Simpan"}</button>
