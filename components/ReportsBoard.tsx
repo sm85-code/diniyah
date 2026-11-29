@@ -26,6 +26,16 @@ export function ReportsBoard(){
   void api<Book>("/api/ujian/leger/"+periodId).then(d=>setBook(d)).catch(e=>setError(e instanceof Error?e.message:"Tidak dapat memuat leger"));
   void api<{item:{kkm:number;minimal_kehadiran:number}}>("/api/ujian/konfigurasi/"+periodId).then(d=>setConfig({kkm:String(d.item.kkm),minimal_kehadiran:String(d.item.minimal_kehadiran)})).catch(()=>{});
  },[periodId,revision]);
+ async function downloadExcel(){
+  if(!periodId)return;
+  try{
+   const response=await fetch("/api/ujian/leger/"+periodId+"?excel=1");
+   if(!response.ok)throw new Error("Ekspor gagal");
+   const blob=await response.blob(),url=URL.createObjectURL(blob);
+   const link=document.createElement("a");link.href=url;link.download="leger-diniyah.xlsx";link.click();
+   URL.revokeObjectURL(url);
+  }catch(e){setError(e instanceof Error?e.message:"Ekspor gagal")}
+ }
  const selected=useMemo(()=>book?.peserta.find(x=>x.id===participant)??null,[book,participant]);
  const reload=useCallback(()=>setRevision(v=>v+1),[]);
  useEffect(()=>{
@@ -89,6 +99,7 @@ export function ReportsBoard(){
     <Link className="btn outline sm" href={"/ujian/komponen?periode_id="+periodId}>Komponen</Link>
     <Link className="btn outline sm" href={"/ujian/nilai?periode_id="+periodId}>Input Nilai</Link>
     <Link className="btn outline sm" href={"/ujian/catatan?periode_id="+periodId}>Catatan Rapor</Link>
+    <button className="btn outline sm" type="button" onClick={()=>void downloadExcel()}>Ekspor Excel</button>
     <Link className="btn outline sm" href={"/ujian/cetak/leger?periode_id="+periodId}>Cetak Leger</Link>
    </div>:null}
   </div>
