@@ -75,8 +75,7 @@ export function ExamBoard({resource}:{resource:string}){
  if(loading)return <section className="page">Memuat…</section>;
  if(!user||!["admin","kepala_madrasah","operator"].includes(user.role))return <section className="page"><h1>Akses ditolak</h1></section>;
  return <section className="page school-page">
-  <p className="school-eyebrow">ADMINISTRASI UJIAN · {resource==="komponen"||resource==="nilai"||resource==="catatan"?"PENILAIAN":"PELAKSANAAN"}</p>
-  <div className="section-head"><div><h1>{config.title}</h1><p className="lede">{config.description}</p></div>
+  <div className="section-head"><div><h1>{config.title}</h1></div>
   {writable?<button className="btn" type="button" onClick={()=>setEdit("new")}>Tambah Data</button>:null}</div>
   <div className="school-toolbar">
     {config.filter?<label className="school-filter">Periode ujian

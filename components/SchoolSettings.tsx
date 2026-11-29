@@ -22,8 +22,7 @@ export function SchoolSettings(){
   }catch(e){setError(e instanceof Error?e.message:"Unggah gagal.");}finally{setBusy(false);}
  }
  return <section className="page school-page">
-  <p className="school-eyebrow">PENGATURAN · IDENTITAS</p><h1>Profil Madrasah</h1>
-  <p className="lede">Profil dan logo dapat diganti tanpa mengubah kode atau deployment.</p>
+  <h1>Profil Madrasah</h1>
   {error?<p className="alert">{error}</p>:null}
   <div className="school-settings-grid">
    <form className="school-panel form-grid" onSubmit={e=>void save(e)}>
