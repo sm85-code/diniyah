@@ -33,7 +33,7 @@ function Navigation(){
      <span><strong>Madrasah Diniyah</strong><small>Bani Husen · Pangandaran</small></span></Link>
     <div className="school-account">{!loading&&user?<><span className="school-user">{user.displayName} <small>· {ROLE_LABEL[user.role]??user.role}</small></span>
      <button className="btn outline sm" type="button" onClick={()=>void logout()}>Keluar</button></>:!loading?<Link className="btn sm" href="/masuk">Masuk</Link>:null}
-     {user?<button className="school-menu-toggle" type="button" aria-label="Buka navigasi" aria-expanded={open} onClick={()=>setOpen(v=>!v)}><Icon name="menu"/> Menu</button>:null}
+     {user?<button className="school-menu-toggle" type="button" aria-label="Buka navigasi" aria-expanded={open} onClick={()=>setOpen(v=>!v)}><span aria-hidden="true">☰</span> Menu</button>:null}
     </div>
    </div>
    {user?<nav className={"school-nav"+(open?" open":"")} aria-label="Navigasi utama">
