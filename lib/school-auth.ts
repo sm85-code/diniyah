@@ -30,7 +30,7 @@ export async function getActor(cookieHeader:string):Promise<Actor|null> {
   if(!row || !SCHOOL_ROLES.includes(row.role as SchoolRole)) return null;
   return {id:row.id,username:row.username,displayName:row.display_name,role:row.role as SchoolRole};
 }
-export async function requireSchoolAccess(roles:SchoolRole[]=SCHOOL_ROLES.filter(role=>role!=="wali")):Promise<Actor> {
+export async function requireSchoolAccess(roles:SchoolRole[]=[...SCHOOL_ROLES]):Promise<Actor> {
   const h=(await cookies()).toString();
   const actor=await getActor(h);
   if(!actor) redirect("/masuk");

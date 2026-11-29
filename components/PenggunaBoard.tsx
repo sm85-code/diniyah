@@ -141,7 +141,7 @@ function UserDialog({
   const [displayName, setDisplayName] = useState(pengguna?.displayName ?? "");
   const [username, setUsername] = useState(pengguna?.username ?? "");
   const [password, setPassword] = useState("");
-  const [role, setRole] = useState<Role>(pengguna?.role ?? "bendahara_khataman");
+  const [role, setRole] = useState<Role>(pengguna?.role ?? "operator");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
 
@@ -183,7 +183,7 @@ function UserDialog({
         </label>
         <label htmlFor="user-role">Peran
           <select id="user-role" value={role} onChange={(event) => setRole(event.target.value as Role)}>
-            {ROLES.map((item) => <option key={item} value={item}>{ROLE_LABEL[item]}</option>)}
+            {ROLES.filter(item => !item.startsWith("bendahara_")).map((item) => <option key={item} value={item}>{ROLE_LABEL[item]}</option>)}
           </select>
         </label>
         <div className="dialog-actions">

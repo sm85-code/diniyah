@@ -75,7 +75,7 @@ function validateField(field:Field,raw:unknown):unknown {
  }
  if(field.kind==="date")return validDate(raw);
  if(field.kind==="uuid") {
-   if(typeof raw!=="string"||!/^([0-9a-f]{8}-){4}[0-9a-f]{12}$/i.test(raw))error(400,field.label+" belum dipilih.");
+   if(typeof raw!=="string"||!/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(raw))error(400,field.label+" belum dipilih.");
    return raw;
  }
  if(field.kind==="choice") {
@@ -85,7 +85,7 @@ function validateField(field:Field,raw:unknown):unknown {
  }
  const s=text(raw,field.max??120,field.required);
  if(field.kind==="email" && s && !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(s))error(400,"Format email tidak valid.");
- return field.name==="nama" && s && ["santri","wali","asatidz"].some(k=>true)?s.toLocaleUpperCase("id-ID"):s;
+ return s;
 }
 function normalize(resource:string,data:Record<string,unknown>,creating:boolean):Record<string,unknown> {
  const out:Record<string,unknown>={};

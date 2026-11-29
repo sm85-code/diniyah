@@ -85,8 +85,7 @@ async function handleApi(request: Request, env: Env, url: URL): Promise<Response
   if (method === "GET" && path === "/api/saya") return json({ user: await publicUser(request, env) });
   if (method === "POST" && path === "/api/masuk") return login(request, env);
   if (method === "POST" && path === "/api/keluar") return logout(request, env);
-  if (method === "GET" && path === "/api/santri") return json({ items: await listSantri(env) });
-  if (method === "GET" && path === "/api/non-khataman") return json({ items: await listNonKhataman(env) });
+  if (/^\/api\/(santri|non-khataman|cicilan)(\/|$)/.test(path)) return json({error:"Fitur iuran lama telah dipensiunkan. Gunakan modul Diniyah."},410);
 
   if (path.startsWith("/api/santri") || path.startsWith("/api/cicilan") || path.startsWith("/api/pengguna") || path.startsWith("/api/non-khataman")) {
     // Bearer service tokens are not sent automatically by browsers, so CSRF origin checks do not apply.
@@ -487,6 +486,10 @@ async function login(request: Request, env: Env): Promise<Response> {
         .first<UserRow>()
     : null;
   const valid = user?.password_hash ? await verifyPassword(password, user.password_hash) : await burnHash(password);
+  if (valid && user) {
+    const status = await env.DB.prepare("SELECT active FROM users WHERE id = ?").bind(user.id).first<{active:boolean}>();
+    if (!status?.active) throw new HttpError(403,"Akun ini tidak aktif.");
+  }
   if (!user || !valid) {
     if (username) {
       await env.DB.prepare("INSERT INTO login_attempts (username, ip, created_at) VALUES (?, ?, ?)")
@@ -592,7 +595,7 @@ async function currentUser(request: Request, env: Env): Promise<UserRow | null> 
   const row = await env.DB.prepare(
     `SELECT u.id, u.username, u.display_name, u.role
      FROM sessions s JOIN users u ON u.id = s.user_id
-     WHERE s.token_hash = ? AND s.expires_at > ?`,
+     WHERE s.token_hash = ? AND s.expires_at > ? AND u.active = true`,
   )
     .bind(await sha256Hex(token), now())
     .first<UserRow>();
