@@ -16,7 +16,6 @@ function stringify(v:unknown,kind:ExamField["kind"]):string{
  if(v==null||v==="")return "—";
  if(kind==="date")return String(v).slice(0,10);
  if(kind==="time")return String(v).slice(0,5);
- if(kind==="json")return typeof v==="string"?v:JSON.stringify(v);
  return String(v);
 }
 const lookupLabel=(key:string,r:RecordRow)=>{
