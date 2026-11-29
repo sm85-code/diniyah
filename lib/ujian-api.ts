@@ -128,9 +128,27 @@ async function approve(db:DB,a:Actor,b:any){allow(a,roles.lead);const perId=uuid
 async function cancel(db:DB,a:Actor,b:any){allow(a,roles.lead);const perId=uuid(b.periode_id),studentId=uuid(b.peserta_id),reason=label(b.alasan,1000);await unlocked(db,perId);
  const x=await db.query("UPDATE rapor_pengesahan SET status='Dibatalkan',batal_oleh=$3,batal_pada=now(),alasan_batal=$4 WHERE periode_id=$1 AND peserta_id=$2 AND status='Disahkan' RETURNING id",[perId,studentId,a.id,reason]);if(!x.rowCount)bad(404,"Tidak ada rapor disahkan");await log(db,a,"batalkan","rapor",x.rows[0].id,{reason});return J({ok:true})}
 async function book(db:DB,a:Actor,perId:string){allow(a,roles.read);const p=await period(db,perId);
- const r=(await db.query("SELECT pe.id,pe.nomor,pe.kelas_id,s.nama AS santri,c.nama AS kelas,pe.status,rc.keputusan,rv.id AS rapor_id FROM ujian_peserta pe JOIN santri_master s ON s.id=pe.santri_id JOIN kelas c ON c.id=pe.kelas_id LEFT JOIN rapor_catatan rc ON rc.periode_id=pe.periode_id AND rc.peserta_id=pe.id LEFT JOIN rapor_pengesahan rv ON rv.periode_id=pe.periode_id AND rv.peserta_id=pe.id AND rv.status='Disahkan' WHERE pe.periode_id=$1 ORDER BY c.urutan,s.nama",[perId])).rows;
+ const students=(await db.query("SELECT pe.id,pe.nomor,pe.kelas_id,s.nama AS santri,c.nama AS kelas,pe.status,rc.keputusan,rv.id AS rapor_id FROM ujian_peserta pe JOIN santri_master s ON s.id=pe.santri_id JOIN kelas c ON c.id=pe.kelas_id LEFT JOIN rapor_catatan rc ON rc.periode_id=pe.periode_id AND rc.peserta_id=pe.id LEFT JOIN rapor_pengesahan rv ON rv.periode_id=pe.periode_id AND rv.peserta_id=pe.id AND rv.status='Disahkan' WHERE pe.periode_id=$1 ORDER BY c.urutan,s.nama",[perId])).rows;
  const components=(await db.query("SELECT id,nama,bobot FROM penilaian_komponen WHERE periode_id=$1 AND aktif ORDER BY nama",[perId])).rows;
- return J({periode:p,komponen:components,peserta:r})}
+ const subjects=(await db.query("SELECT DISTINCT j.kelas_id,m.id,m.nama,m.urutan FROM ujian_jadwal j JOIN mata_pelajaran m ON m.id=j.mata_pelajaran_id WHERE j.periode_id=$1 ORDER BY m.urutan,m.nama",[perId])).rows;
+ const grades=(await db.query("SELECT peserta_id,mata_pelajaran_id,komponen_id,nilai FROM penilaian_nilai WHERE periode_id=$1",[perId])).rows;
+ const keyed=new Map<string,number>();for(const n of grades)keyed.set(n.peserta_id+":"+n.mata_pelajaran_id+":"+n.komponen_id,Number(n.nilai));
+ const weight=components.reduce((n:number,c:any)=>n+Number(c.bobot),0);
+ const mapped=students.map(s=>{
+   const matpel=subjects.filter(sub=>sub.kelas_id===s.kelas_id).map(sub=>{
+     const present=components.every((c:any)=>keyed.has(s.id+":"+sub.id+":"+c.id));
+     const score=components.length&&Math.abs(weight-100)<0.001&&present?
+       Math.round(components.reduce((n:number,c:any)=>n+(keyed.get(s.id+":"+sub.id+":"+c.id)??0)*Number(c.bobot)/100,0)*100)/100:null;
+     return {id:sub.id,nama:sub.nama,akhir:score};
+   });
+   const lengkap=matpel.length>0&&matpel.every(m=>m.akhir!==null);
+   const rerata=lengkap?Math.round(matpel.reduce((n,m)=>n+Number(m.akhir),0)/matpel.length*100)/100:null;
+   return {...s,mapel:matpel,rerata,lengkap,peringkat:null as number|null};
+ });
+ for(const item of mapped){if(item.rerata===null)continue;
+   item.peringkat=1+mapped.filter(other=>other.kelas_id===item.kelas_id&&other.rerata!==null&&other.rerata>item.rerata!).length;
+ }
+ return J({periode:p,komponen:components,total_bobot:weight,mapel:[...new Map(subjects.map(s=>[s.id,{id:s.id,nama:s.nama}])).values()],peserta:mapped})}
 export async function handleExamsApi(r:Request):Promise<Response>{
  const parts=new URL(r.url).pathname.replace(/^\/api\/ujian\/?/,"").split("/").filter(Boolean),method=r.method.toUpperCase();
  try{
