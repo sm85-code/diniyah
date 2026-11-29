@@ -35,6 +35,7 @@ type UserRow = {
   display_name: string;
   role: Role;
   password_hash?: string;
+  active?: boolean;
 };
 
 class HttpError extends Error {
@@ -354,7 +355,7 @@ async function assertCicilan(env: Env, id: string): Promise<void> {
 async function listUsers(request: Request, env: Env): Promise<Response> {
   await requireAdmin(request, env);
   const rows = await env.DB.prepare(
-    "SELECT id, username, display_name, role FROM users ORDER BY LOWER(display_name), username",
+    "SELECT id, username, display_name, role, active FROM users ORDER BY LOWER(display_name), username",
   ).all<UserRow>();
   return json({
     items: rows.results.map((row) => ({
@@ -362,32 +363,34 @@ async function listUsers(request: Request, env: Env): Promise<Response> {
       username: row.username,
       displayName: row.display_name,
       role: row.role,
+      active: row.active !== false,
     })),
   });
 }
 
 async function createUser(request: Request, env: Env): Promise<Response> {
-  await requireAdmin(request, env);
+  const actor = await requireAdmin(request, env);
   const input = await userInput(await readJson(request), true);
   if (!input.password) throw new HttpError(400, "Kata sandi minimal 8 karakter.");
   const id = crypto.randomUUID();
   try {
     await env.DB.prepare(
-      "INSERT INTO users (id, username, password_hash, display_name, role, created_at) VALUES (?, ?, ?, ?, ?, ?)",
+      "INSERT INTO users (id, username, password_hash, display_name, role, active, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
     )
-      .bind(id, input.username, await hashPassword(input.password), input.displayName, input.role, now())
+      .bind(id, input.username, await hashPassword(input.password), input.displayName, input.role, input.active, now())
       .run();
   } catch (error) {
     if (isUniqueError(error)) throw new HttpError(409, "Nama pengguna sudah dipakai.");
     throw error;
   }
+  await env.DB.prepare("INSERT INTO aktivitas_log(actor_id,aksi,entitas,entitas_id,rincian) VALUES(?, 'tambah', 'pengguna', ?, ?::jsonb)").bind(actor.id,id,JSON.stringify({username:input.username,role:input.role})).run();
   return json({ ok: true, id }, 201);
 }
 
 async function updateUser(request: Request, env: Env, id: string): Promise<Response> {
   const actor = await requireAdmin(request, env);
   const existing = await env.DB.prepare(
-    "SELECT id, username, display_name, role FROM users WHERE id = ?",
+    "SELECT id, username, display_name, role, active FROM users WHERE id = ?",
   )
     .bind(id)
     .first<UserRow>();
@@ -711,7 +714,7 @@ async function handleSetup(request: Request, env: Env): Promise<Response> {
     .run();
   if (Number(inserted.meta.changes ?? 0) === 0) return Response.redirect(new URL("/masuk/", request.url), 302);
   const user = await env.DB.prepare(
-    "SELECT id, username, display_name, role FROM users WHERE id = ?",
+    "SELECT id, username, display_name, role, active FROM users WHERE id = ?",
   )
     .bind(id)
     .first<UserRow>();
