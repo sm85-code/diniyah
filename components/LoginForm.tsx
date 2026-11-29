@@ -17,7 +17,7 @@ export function LoginForm(){
   }catch(e){setError(e instanceof ApiError?e.message:"Tidak dapat masuk.");setBusy(false);}
  }
  return <div className="page"><div className="login-wrap"><form className="login-card form-grid" onSubmit={e=>void submit(e)}>
-  <div><p className="school-eyebrow">MADRASAH DINIYAH BANI HUSEN</p><h1>Masuk</h1><p className="lede">Gunakan akun administrasi madrasah Anda. Data santri hanya dapat diakses setelah masuk.</p></div>
+  <div><img className="school-login-logo" src="/api/madrasah/logo" alt="Logo Madrasah Diniyah Bani Husen" /><p className="school-eyebrow">MADRASAH DINIYAH BANI HUSEN</p><h1>Masuk</h1><p className="lede">Gunakan akun administrasi madrasah Anda. Data santri hanya dapat diakses setelah masuk.</p></div>
   {error?<p className="alert">{error}</p>:null}
   <label>Nama pengguna<input autoComplete="username" value={username} required onChange={e=>setUsername(e.target.value)}/></label>
   <label>Kata sandi<input type="password" autoComplete="current-password" value={password} required onChange={e=>setPassword(e.target.value)}/></label>

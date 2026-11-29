@@ -33,7 +33,7 @@ export function SchoolSettings(){
    </form>
    <div className="school-panel"><h2>Logo madrasah</h2>
     <div className="school-logo-preview"><img key={logoVersion} src={"/api/madrasah/logo?version="+logoVersion} alt="Pratinjau logo madrasah" onError={e=>{e.currentTarget.style.display="none";}}/></div>
-    <p>Unggah PNG, JPEG atau WebP maksimal 2 MB. Logo diterapkan pada header dan dapat diganti kapan saja.</p>
+    <p>Logo resmi digunakan secara konsisten pada header HP dan desktop, halaman masuk, ikon situs, kop dokumen ujian, serta rapor. Anda dapat menggantinya melalui PNG, JPEG, atau WebP maksimal 2 MB.</p>
     <label className="btn" style={{cursor:"pointer",display:"inline-flex"}}>Pilih logo<input hidden type="file" accept="image/png,image/jpeg,image/webp" onChange={e=>{const file=e.target.files?.[0];if(file)void upload(file);e.target.value="";}}/></label>
    </div>
   </div>
