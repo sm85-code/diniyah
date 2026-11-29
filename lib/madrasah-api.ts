@@ -306,7 +306,7 @@ async function excel(request:Request,actor:Actor,key:string):Promise<Response>{
  if(!(file instanceof File)||file.size>5_000_000||file.size<1)error(400,"Unggah berkas .xlsx maksimal 5 MB.");
  if(!file.name.toLowerCase().endsWith(".xlsx"))error(400,"Hanya format Excel .xlsx.");
  const wb=new ExcelJS.Workbook();
- await wb.xlsx.load(Buffer.from(await file.arrayBuffer()) as Parameters<typeof wb.xlsx.load>[0]);
+ await wb.xlsx.load(Buffer.from(await file.arrayBuffer()) as unknown as Parameters<typeof wb.xlsx.load>[0]);
  const sheet=wb.worksheets[0];
  if(!sheet)error(400,"Lembar Excel kosong.");
  const headers=(sheet.getRow(1).values as unknown[]).slice(1).map(v=>String(v??"").trim().toLowerCase());
