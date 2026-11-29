@@ -5,6 +5,7 @@ import Link from "next/link";
 import {api,ApiError} from "@/lib/api";
 import {EXAM_CONFIG,type ExamField} from "@/lib/ujian-ui";
 import {Dialog} from "./Dialog";
+import {AttendanceSheet} from "./AttendanceSheet";
 import {useAuth,useConfirm,useToast} from "./Providers";
 type RecordRow={id:string;[key:string]:unknown};
 type Lookup={value:string;label:string};
@@ -103,6 +104,7 @@ export function ExamBoard({resource}:{resource:string}){
   </div>
   {edit?<Editor key={edit==="new"?"new":edit.id} resource={resource} item={edit==="new"?null:edit} selected={selected} fields={fields} lookups={lookups}
     onClose={()=>setEdit(null)} onSaved={()=>{setEdit(null);notify("Data berhasil disimpan");setRevision(x=>x+1)}}/>:null}
+  {resource==="absensi"&&selected?<AttendanceSheet periodeId={selected}/>:null}
   {resource==="naskah"&&selected?<NaskahAttachment naskah={items} notify={notify} onSaved={()=>setRevision(x=>x+1)}/>:null}
  </section>;
 }
