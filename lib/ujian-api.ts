@@ -102,7 +102,7 @@ async function remove(db:DB,a:Actor,k:K,key:string){allow(a,spec[k].write);const
   if(signed.rowCount)bad(409,"Periode memiliki rapor yang sudah disahkan");
  }
  if(k==="absensi"){
-  const student=await one(db,"SELECT periode_id FROM ujian_peserta WHERE id=$1",[r.peserta_id],"Peserta");
+  const student=await row(db,"SELECT periode_id FROM ujian_peserta WHERE id=$1",[r.peserta_id],"Peserta");
   const locked=await db.query("SELECT 1 FROM rapor_pengesahan WHERE periode_id=$1 AND peserta_id=$2 AND status='Disahkan'",[student.periode_id,r.peserta_id]);
   if(locked.rowCount)bad(409,"Absensi pada rapor yang disahkan tidak boleh dihapus");
  }
