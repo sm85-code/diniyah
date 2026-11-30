@@ -151,7 +151,7 @@ async function meta(db:DB,a:Actor){
  const classes=tid?(await db.query("SELECT DISTINCT c.id,c.nama,c.jenjang_id FROM kelas c WHERE EXISTS(SELECT 1 FROM asatidz_penugasan p WHERE p.kelas_id=c.id AND p.asatidz_id=$1 AND p.aktif) OR EXISTS(SELECT 1 FROM jadwal_pelajaran j WHERE j.kelas_id=c.id AND j.asatidz_id=$1 AND j.aktif) ORDER BY c.jenjang_id,c.nama",[tid])).rows:(await db.query("SELECT id,nama,jenjang_id FROM kelas WHERE aktif ORDER BY jenjang_id,urutan,nama")).rows;
  const query="SELECT j.id,j.kelas_id,j.semester_id,j.asatidz_id,j.hari,j.mulai,j.selesai,c.nama AS kelas,m.nama AS mapel FROM jadwal_pelajaran j JOIN kelas c ON c.id=j.kelas_id JOIN mata_pelajaran m ON m.id=j.mata_pelajaran_id WHERE j.aktif";
  const schedules=(await db.query(query+(tid?" AND j.asatidz_id=$1":"")+" ORDER BY j.hari,j.mulai LIMIT 3000",tid?[tid]:[])).rows;
- const people=isLearningEditor(a.role)?(await db.query("SELECT id,nama,nis FROM santri_master WHERE aktif ORDER BY nama LIMIT 5000")).rows:[];
+ const people=isLearningEditor(a.role)?(await db.query("SELECT id,nama,nis FROM santri_master WHERE aktif ORDER BY nama LIMIT 5000")).rows:tid?(await db.query("SELECT DISTINCT st.id,st.nama,st.nis FROM santri_master st JOIN riwayat_pendidikan r ON r.santri_id=st.id WHERE EXISTS(SELECT 1 FROM asatidz_penugasan p JOIN semester s ON s.id=p.semester_id WHERE p.asatidz_id=$1 AND p.kelas_id=r.kelas_id AND s.tahun_ajaran_id=r.tahun_ajaran_id AND p.aktif) OR EXISTS(SELECT 1 FROM jadwal_pelajaran j JOIN semester s ON s.id=j.semester_id WHERE j.asatidz_id=$1 AND j.kelas_id=r.kelas_id AND s.tahun_ajaran_id=r.tahun_ajaran_id AND j.aktif) ORDER BY st.nama LIMIT 5000",[tid])).rows:[];
  const teachers=isLearningEditor(a.role)?(await db.query("SELECT id,nama FROM asatidz WHERE aktif ORDER BY nama LIMIT 3000")).rows:[];
  const guardians=a.role==="admin"?(await db.query("SELECT id,nama FROM wali_santri WHERE aktif ORDER BY nama LIMIT 3000")).rows:[];
  const accounts=a.role==="admin"?(await db.query("SELECT id,username,display_name,role,active FROM users WHERE role IN ('asatidz','wali') ORDER BY display_name LIMIT 500")).rows:[];
@@ -185,12 +185,30 @@ async function recap(db:DB,a:Actor,u:URL){
  const end=to?dt(to):dateVal(s.selesai)??dateVal(s.tahun_selesai)??"2099-12-31";
  if(start>end)invalid(400,"Rentang tanggal terbalik");
  const classInfo=(await db.query("SELECT nama,jenjang_id FROM kelas WHERE id=$1",[kelas])).rows[0];
- const people=(await db.query("SELECT p.santri_id,s.nama,s.nis,count(*)::integer AS dicatat,count(*) FILTER(WHERE p.status='Hadir')::integer AS hadir,count(*) FILTER(WHERE p.status='Sakit')::integer AS sakit,count(*) FILTER(WHERE p.status='Izin')::integer AS izin,count(*) FILTER(WHERE p.status='Alpa')::integer AS alpa FROM presensi_harian p JOIN santri_master s ON s.id=p.santri_id WHERE p.kelas_id=$1 AND p.semester_id=$2 AND p.tanggal BETWEEN $3 AND $4 GROUP BY p.santri_id,s.nama,s.nis ORDER BY s.nama",[kelas,semId,start,end])).rows;
+ const people=(await db.query("SELECT st.id AS santri_id,st.nama,st.nis,count(p.id)::integer AS dicatat,count(p.id) FILTER(WHERE p.status='Hadir')::integer AS hadir,count(p.id) FILTER(WHERE p.status='Sakit')::integer AS sakit,count(p.id) FILTER(WHERE p.status='Izin')::integer AS izin,count(p.id) FILTER(WHERE p.status='Alpa')::integer AS alpa FROM (SELECT DISTINCT santri_id FROM riwayat_pendidikan WHERE kelas_id=$1 AND tahun_ajaran_id=$5) r JOIN santri_master st ON st.id=r.santri_id LEFT JOIN presensi_harian p ON p.santri_id=st.id AND p.kelas_id=$1 AND p.semester_id=$2 AND p.tanggal BETWEEN $3 AND $4 GROUP BY st.id,st.nama,st.nis ORDER BY st.nama",[kelas,semId,start,end,s.tahun_ajaran_id])).rows;
  const days=(await db.query("SELECT count(DISTINCT tanggal)::integer AS n FROM presensi_harian WHERE kelas_id=$1 AND semester_id=$2 AND tanggal BETWEEN $3 AND $4",[kelas,semId,start,end])).rows[0].n;
  const journals=(await db.query("SELECT count(*)::integer AS n FROM jurnal_pembelajaran p JOIN jadwal_pelajaran j ON j.id=p.jadwal_id WHERE j.kelas_id=$1 AND j.semester_id=$2 AND p.tanggal BETWEEN $3 AND $4",[kelas,semId,start,end])).rows[0].n;
  const outcomes=(await db.query("SELECT bidang,count(*)::integer AS n FROM capaian_santri WHERE kelas_id=$1 AND semester_id=$2 AND tanggal BETWEEN $3 AND $4 GROUP BY bidang",[kelas,semId,start,end])).rows;
  const guidance=(await db.query("SELECT kategori,count(*)::integer AS n FROM catatan_kesiswaan WHERE kelas_id=$1 AND semester_id=$2 AND tanggal BETWEEN $3 AND $4 GROUP BY kategori",[kelas,semId,start,end])).rows;
  return respond({kelas:classInfo,semester:s,mulai:start,selesai:end,hari_tercatat:days,jumlah_jurnal:journals,peserta:people,capaian:outcomes,catatan:guidance});
+}
+async function excelRecap(db:DB,a:Actor,u:URL):Promise<Response>{
+ const res=await recap(db,a,u),data=await res.json() as {kelas:{nama:string;jenjang_id:string};semester:{nomor:number;tahun_ajaran:string};mulai:string;selesai:string;hari_tercatat:number;jumlah_jurnal:number;peserta:{nama:string;nis:string|null;dicatat:number;hadir:number;sakit:number;izin:number;alpa:number}[]};
+ const {default:ExcelJS}=await import("exceljs");
+ const book=new ExcelJS.Workbook();book.creator="Madrasah Diniyah Bani Husen";
+ const sheet=book.addWorksheet("Rekap Pembelajaran",{views:[{state:"frozen",ySplit:4}]});
+ sheet.addRow(["REKAP KEHADIRAN DAN PERKEMBANGAN — MADRASAH DINIYAH BANI HUSEN"]);
+ sheet.mergeCells(1,1,1,9);
+ sheet.addRow(["Kelas: "+data.kelas.nama+" ("+data.kelas.jenjang_id+")","Semester "+data.semester.nomor+" · "+data.semester.tahun_ajaran,"Periode: "+data.mulai+" s.d. "+data.selesai]);
+ sheet.addRow(["Hari tercatat: "+data.hari_tercatat,"Jurnal mengajar: "+data.jumlah_jurnal]);
+ sheet.addRow(["No.","Nama Santri","NIS","Hari Dicatat","Hadir","Sakit","Izin","Alpa","Persentase Hadir"]);
+ for(const [i,p] of data.peserta.entries())sheet.addRow([i+1,p.nama,p.nis??"",p.dicatat,p.hadir,p.sakit,p.izin,p.alpa,p.dicatat?Math.round(p.hadir*10000/p.dicatat)/100:0]);
+ sheet.getRow(1).font={bold:true,size:13};sheet.getRow(4).font={bold:true,color:{argb:"FFFFFFFF"}};
+ sheet.getRow(4).fill={type:"pattern",pattern:"solid",fgColor:{argb:"FF18533A"}};
+ sheet.getColumn(2).width=34;for(let c=3;c<=9;c++)sheet.getColumn(c).width=18;
+ for(let r=5;r<=4+data.peserta.length;r++)sheet.getCell(r,9).numFmt='0.00"%"';
+ const buf=await book.xlsx.writeBuffer();
+ return new Response(new Uint8Array(buf),{headers:{"Content-Type":"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet","Content-Disposition":'attachment; filename="rekap-pembelajaran-diniyah.xlsx"',"Cache-Control":"private, no-store"}});
 }
 async function studentReport(db:DB,a:Actor,santri:string,u:URL){
  const key=uuid(santri),kelas=uuid(u.searchParams.get("kelas_id")),semId=uuid(u.searchParams.get("semester_id"));
@@ -210,7 +228,7 @@ export async function handleLearningApi(r:Request):Promise<Response>{
   if(method==="GET"&&parts.length===1&&parts[0]==="meta")return meta(pool as DB,a);
   if(method==="GET"&&parts.length===1&&parts[0]==="daftar-hadir")return roster(pool as DB,a,u);
   if(method==="POST"&&parts.length===1&&parts[0]==="daftar-hadir"){const b=await input(r);return transaction(db=>attendance(db as DB,a,b))}
-  if(method==="GET"&&parts.length===1&&parts[0]==="rekap")return recap(pool as DB,a,u);
+  if(method==="GET"&&parts.length===1&&parts[0]==="rekap")return u.searchParams.get("xlsx")==="1"?excelRecap(pool as DB,a,u):recap(pool as DB,a,u);
   if(method==="GET"&&parts.length===2&&parts[0]==="profil")return studentReport(pool as DB,a,parts[1],u);
   if(["akun-asatidz","akun-wali"].includes(parts[0])&&parts.length<=2){
    const k=parts[0] as "akun-asatidz"|"akun-wali";
