@@ -38,6 +38,23 @@ const groups:{label:string;items:NavigationItem[]}[]=[
   {label:"Pembinaan & Prestasi",href:"/pembelajaran/catatan",roles:["admin","kepala_madrasah","operator","asatidz"],glyph:"history"},
   {label:"Rekap Perkembangan",href:"/pembelajaran/rekap",roles:["admin","kepala_madrasah","operator","asatidz"],glyph:"grid"}
  ]},
+ {label:"KEUANGAN",items:[
+  {label:"Ringkasan Keuangan",href:"/keuangan",roles:["admin","kepala_madrasah","bendahara"],glyph:"dashboard"},
+  {label:"Buku Kas & Bank",href:"/keuangan/transaksi",roles:["admin","kepala_madrasah","bendahara"],glyph:"report"},
+  {label:"Tagihan & Iuran",href:"/keuangan/tagihan",roles:["admin","kepala_madrasah","bendahara"],glyph:"report"},
+  {label:"Bisyarah Asatidz",href:"/keuangan/bisyarah",roles:["admin","kepala_madrasah","bendahara"],glyph:"users"},
+  {label:"Anggaran",href:"/keuangan/anggaran",roles:["admin","kepala_madrasah","bendahara"],glyph:"grid"},
+  {label:"Bagan Akun",href:"/keuangan/akun",roles:["admin","kepala_madrasah","bendahara"],glyph:"book"}
+ ]},
+ {label:"ADMINISTRASI",items:[
+  {label:"Ringkasan Administrasi",href:"/administrasi",roles:["admin","kepala_madrasah","operator"],glyph:"dashboard"},
+  {label:"PPDB & Pendaftaran",href:"/administrasi/pendaftaran",roles:["admin","kepala_madrasah","operator"],glyph:"users"},
+  {label:"Surat Madrasah",href:"/administrasi/surat",roles:["admin","kepala_madrasah","operator"],glyph:"report"},
+  {label:"Arsip",href:"/administrasi/arsip",roles:["admin","kepala_madrasah","operator"],glyph:"history"}
+ ]},
+ {label:"PORTAL WALI",items:[
+  {label:"Portal Wali Santri",href:"/portal",roles:["wali"],glyph:"users"}
+ ]},
  {label:"PENGATURAN",items:[
   {label:"Jenjang Ula & Wustho",href:"/pengaturan/jenjang",roles:["admin","kepala_madrasah","operator","bendahara","asatidz"],glyph:"settings"},
   {label:"Profil Madrasah",href:"/pengaturan/profil",roles:["admin","kepala_madrasah"],glyph:"settings"},
@@ -73,7 +90,7 @@ function Navigation({children}:{children:ReactNode}){
  useEffect(()=>{const handler=(event:KeyboardEvent)=>{if(event.key==="Escape")setOpen(false)};window.addEventListener("keydown",handler);return()=>window.removeEventListener("keydown",handler)},[]);
  const visible=groups.map(group=>({...group,items:group.items.filter(item=>user&&item.roles.includes(user.role))})).filter(group=>group.items.length);
  const quickNavigation=[
-  {label:"Beranda",href:"/",glyph:"dashboard",roles:["admin","kepala_madrasah","operator","bendahara","asatidz"]},
+  {label:"Beranda",href:"/",glyph:"dashboard",roles:["admin","kepala_madrasah","operator","bendahara","asatidz","wali"]},
   {label:"Santri",href:"/master/santri",glyph:"users",roles:["admin","kepala_madrasah","operator","bendahara"]},
   {label:"Akademik",href:"/akademik/mata-pelajaran",glyph:"book",roles:["admin","kepala_madrasah","operator","bendahara","asatidz"]},
   {label:"Ujian",href:"/ujian",glyph:"exam",roles:["admin","kepala_madrasah","operator"]}

@@ -142,6 +142,21 @@ body .page{width:min(1260px,100%);margin:0 auto;padding:1.4rem clamp(.8rem,2.6vw
  .learning-report .school-table td,.learning-report .school-table th{border:1px solid #888!important;padding:.25rem!important}
 }
 
+
+/* Plans 6-8: mobile tables stay tables, including receipts, school letters, and portal. */
+.finance-home .learning-summary{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem;margin:1rem 0}
+.finance-home .school-kpi strong{font-size:clamp(1.05rem,2vw,1.65rem);overflow-wrap:anywhere}
+.finance-home .finance-quicklinks,.guardian-portal .school-panel{margin-top:1rem}
+.guardian-portal .guardian-rapor{border-top:1px solid #dce6de;padding-top:1rem;margin-top:1.2rem}
+.guardian-portal .guardian-rapor h3{margin:0}
+.school-page .school-filter select,.school-page .school-filter input{max-width:100%;width:100%;border-radius:8px;border:1px solid #c8d8c9;background:#fff;color:#16442f;min-height:40px;padding:.45rem .6rem}
+.school-page .table-shell{max-width:100%;overflow-x:auto;overscroll-behavior-x:contain}
+.school-page .school-table{width:100%;min-width:max-content}
+.school-page .school-table th:first-child,.school-page .school-table td:first-child{min-width:46px;max-width:46px;width:46px;text-align:center;white-space:nowrap}
+.school-page .school-table .actions{display:flex;flex-wrap:nowrap;gap:.3rem}
+@media(max-width:730px){.finance-home .learning-summary{grid-template-columns:1fr}.school-page .school-table{font-size:.82rem}}
+@media print{.guardian-portal .school-toolbar,.guardian-portal .school-footer,.school-page .actions{display:none!important}.guardian-portal .school-panel{break-inside:avoid}.guardian-portal .table-shell{overflow:visible!important}}
+
 @media(max-width:780px){
  .school-user{display:none}
  .school-menu-toggle{display:inline-flex;align-items:center;gap:.3rem}
