@@ -7,7 +7,7 @@ import {Dialog} from "./Dialog";
 import {MONEY_CONFIG,type MoneyField} from "@/lib/keuangan-ui";
 import {rupiah} from "@/lib/plan6-8-core";
 type Row={id:string;[key:string]:any};
-type Meta={akun:Row[];tahun:Row[];santri:Row[];asatidz:Row[]};
+type Meta={akun:Row[];tahun:Row[];santri:Row[];asatidz:Row[];kalender:Row[];kegiatan:Row[]};
 type List={items:Row[];total:number};
 function today(){return new Date().toLocaleDateString("sv-SE",{timeZone:"Asia/Jakarta"})}
 const money=(x:any)=>rupiah(Number(x??0));

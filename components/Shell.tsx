@@ -44,7 +44,8 @@ const groups:{label:string;items:NavigationItem[]}[]=[
   {label:"Tagihan & Iuran",href:"/keuangan/tagihan",roles:["admin","kepala_madrasah","bendahara"],glyph:"report"},
   {label:"Bisyarah Asatidz",href:"/keuangan/bisyarah",roles:["admin","kepala_madrasah","bendahara"],glyph:"users"},
   {label:"Anggaran",href:"/keuangan/anggaran",roles:["admin","kepala_madrasah","bendahara"],glyph:"grid"},
-  {label:"Bagan Akun",href:"/keuangan/akun",roles:["admin","kepala_madrasah","bendahara"],glyph:"book"}
+  {label:"Bagan Akun",href:"/keuangan/akun",roles:["admin","kepala_madrasah","bendahara"],glyph:"book"},
+  {label:"Anggaran Kegiatan",href:"/keuangan/kegiatan",roles:["admin","kepala_madrasah","bendahara"],glyph:"calendar"}
  ]},
  {label:"ADMINISTRASI",items:[
   {label:"Ringkasan Administrasi",href:"/administrasi",roles:["admin","kepala_madrasah","operator"],glyph:"dashboard"},
