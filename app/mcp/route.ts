@@ -219,18 +219,21 @@ async function dispatch(message:unknown):Promise<unknown>{
  }
 }
 let rateAt=Date.now(),rateCount=0;
-function auth(req:NextRequest):boolean{
+async function auth(req:NextRequest):Promise<boolean>{
  const token=req.headers.get("authorization")||"";
- if(!token.startsWith("Bearer ")||!constantHashMatch(token.slice(7),process.env.DINIYAH_MCP_TOKEN_SHA256||""))return false;
+ if(!token.startsWith("Bearer "))return false;
  const origin=req.headers.get("origin");
  if(origin&&!["https://chatgpt.com","https://chat.openai.com","https://diniyah.banihusen.web.id"].includes(origin))return false;
+ const row=await pool.query<{token_sha256:string}>("SELECT token_sha256 FROM ai_agent_connection WHERE id='owner'");
+ const hash=row.rows[0]?.token_sha256??process.env.DINIYAH_MCP_TOKEN_SHA256??"";
+ if(!constantHashMatch(token.slice(7),hash))return false;
  const now=Date.now();
  if(now-rateAt>60000){rateAt=now;rateCount=0}
  rateCount++;
  return rateCount<=180;
 }
 export async function POST(req:NextRequest):Promise<Response>{
- if(!auth(req))return new Response("Unauthorized",{status:401,headers:{"WWW-Authenticate":"Bearer","Cache-Control":"no-store"}});
+ if(!await auth(req))return new Response("Unauthorized",{status:401,headers:{"WWW-Authenticate":"Bearer","Cache-Control":"no-store"}});
  if(req.headers.get("content-type")?.split(";")[0]!=="application/json")return Response.json({error:"JSON required"},{status:415});
  const body=await req.text();
  if(body.length>262144)return Response.json({error:"Request too large"},{status:413});
