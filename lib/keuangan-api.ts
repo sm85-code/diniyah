@@ -129,12 +129,14 @@ async function cancel(db:DB,a:Actor,key:string,b:Record<string,any>){
  return J({ok:true});
 }
 async function meta(db:DB){
- const [akun,tahun,santri,asatidz]=await Promise.all([
+ const [akun,tahun,santri,asatidz,kalender,kegiatan]=await Promise.all([
   db.query("SELECT id,kode,nama,jenis,aktif FROM keuangan_akun ORDER BY kode"),
   db.query("SELECT id,nama,aktif,mulai,selesai FROM tahun_ajaran ORDER BY nama DESC"),
   db.query("SELECT id,nama,nis FROM santri_master WHERE aktif ORDER BY nama LIMIT 5000"),
-  db.query("SELECT id,nama FROM asatidz WHERE aktif ORDER BY nama LIMIT 3000")]);
- return J({akun:akun.rows,tahun:tahun.rows,santri:santri.rows,asatidz:asatidz.rows});
+  db.query("SELECT id,nama FROM asatidz WHERE aktif ORDER BY nama LIMIT 3000"),
+  db.query("SELECT id,judul AS nama,tahun_ajaran_id,mulai FROM kalender_akademik ORDER BY mulai DESC LIMIT 2000"),
+  db.query("SELECT k.id,c.judul AS nama,c.tahun_ajaran_id FROM keuangan_kegiatan k JOIN kalender_akademik c ON c.id=k.kalender_id ORDER BY c.mulai DESC LIMIT 2000")]);
+ return J({akun:akun.rows,tahun:tahun.rows,santri:santri.rows,asatidz:asatidz.rows,kalender:kalender.rows,kegiatan:kegiatan.rows});
 }
 async function dashboard(db:DB,a:Actor,u:URL){
  const year=u.searchParams.get("tahun_ajaran_id");const args=year?[id(year)]:[];
@@ -145,7 +147,8 @@ async function dashboard(db:DB,a:Actor,u:URL){
  const debt=(await db.query("SELECT coalesce(sum(nominal),0)::bigint AS total FROM keuangan_bisyarah WHERE status='Terutang'"+clause,args)).rows[0].total;
  const balance=(await db.query("SELECT a.id,a.kode,a.nama,a.jenis,coalesce(sum(CASE WHEN t.jenis='Masuk' THEN t.jumlah ELSE -t.jumlah END),0)::bigint AS saldo FROM keuangan_akun a LEFT JOIN keuangan_transaksi t ON t.kas_id=a.id AND t.status='Aktif'"+(year?" AND t.tahun_ajaran_id=$1":"")+" WHERE a.jenis IN ('Kas','Bank') GROUP BY a.id,a.kode,a.nama,a.jenis ORDER BY a.kode",args)).rows;
  const budget=(await db.query("SELECT b.akun_id,a.kode,a.nama,a.jenis,b.nilai AS anggaran,coalesce(sum(CASE WHEN t.status='Aktif' THEN t.jumlah ELSE 0 END),0)::bigint AS realisasi FROM keuangan_anggaran b JOIN keuangan_akun a ON a.id=b.akun_id LEFT JOIN keuangan_transaksi t ON t.akun_id=b.akun_id AND t.tahun_ajaran_id=b.tahun_ajaran_id WHERE 1=1"+(year?" AND b.tahun_ajaran_id=$1":"")+" GROUP BY b.id,a.id ORDER BY a.kode",args)).rows;
- return J({pemasukan:sums.find(x=>x.jenis==="Masuk")?.nilai??"0",pengeluaran:sums.find(x=>x.jenis==="Keluar")?.nilai??"0",tagihan,terbayar:paid,sisa_tagihan:String(Number(tagihan)-Number(paid)),bisyarah_terutang:debt,saldo_kas:balance,anggaran:budget});
+ const kegiatan=(await db.query("SELECT k.id,c.judul AS nama,c.mulai,k.nilai AS anggaran,coalesce(sum(CASE WHEN t.status='Aktif' AND t.jenis='Keluar' THEN t.jumlah ELSE 0 END),0)::bigint AS belanja FROM keuangan_kegiatan k JOIN kalender_akademik c ON c.id=k.kalender_id LEFT JOIN keuangan_transaksi t ON t.kegiatan_id=k.id WHERE 1=1"+(year?" AND c.tahun_ajaran_id=$1":"")+" GROUP BY k.id,c.id ORDER BY c.mulai DESC",args)).rows;
+ return J({pemasukan:sums.find(x=>x.jenis==="Masuk")?.nilai??"0",pengeluaran:sums.find(x=>x.jenis==="Keluar")?.nilai??"0",tagihan,terbayar:paid,sisa_tagihan:String(Number(tagihan)-Number(paid)),bisyarah_terutang:debt,saldo_kas:balance,anggaran:budget,kegiatan});
 }
 export async function handleFinanceApi(r:Request):Promise<Response>{
  const url=new URL(r.url),p=url.pathname.replace(/^\/api\/keuangan\/?/,"").split("/").filter(Boolean),method=r.method.toUpperCase();
