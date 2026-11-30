@@ -1,5 +1,6 @@
 import "server-only";
 import {createHash} from "node:crypto";
+import {AsyncLocalStorage} from "node:async_hooks";
 import {cookies} from "next/headers";
 import {redirect} from "next/navigation";
 import {pool} from "./db";
@@ -7,6 +8,13 @@ import {pool} from "./db";
 export const SCHOOL_ROLES = ["admin","kepala_madrasah","operator","bendahara","asatidz","wali"] as const;
 export type SchoolRole = typeof SCHOOL_ROLES[number];
 export type Actor = {id:string;username:string;displayName:string;role:SchoolRole};
+
+const aiAgentContext=new AsyncLocalStorage<Actor>();
+/** Internal MCP-only identity: never exchanged for a browser session or user token. */
+export function runWithAiAgent<T>(actor:Actor,handler:()=>Promise<T>):Promise<T>{
+ if(actor.id!=="ai-agent-service"||actor.role!=="admin")throw new Error("Identitas layanan tidak valid");
+ return aiAgentContext.run(actor,handler);
+}
 
 function tokenFromCookie(raw:string):string|null {
   for (const part of raw.split(";")) {
@@ -19,6 +27,8 @@ function tokenFromCookie(raw:string):string|null {
   return null;
 }
 export async function getActor(cookieHeader:string):Promise<Actor|null> {
+  const internal=aiAgentContext.getStore();
+  if(internal) return internal;
   const token=tokenFromCookie(cookieHeader);
   if(!token || token.length>256) return null;
   const hash=createHash("sha256").update(token).digest("hex");

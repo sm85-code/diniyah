@@ -7,6 +7,7 @@ import {handleLearningApi} from "@/lib/pembelajaran-api";
 import {handleFinanceApi} from "@/lib/keuangan-api";
 import {handleAdminApi} from "@/lib/administrasi-api";
 import {handleExamsApi} from "@/lib/ujian-api";
+import {runWithAiAgent} from "@/lib/school-auth";
 
 export const runtime="nodejs";
 export const dynamic="force-dynamic";
@@ -131,11 +132,14 @@ function constantHashMatch(raw:string,expected:string):boolean{
  return timingSafeEqual(Buffer.from(sha256(raw),"hex"),Buffer.from(expected,"hex"));
 }
 async function callSource(spec:ReturnType<typeof target>):Promise<unknown>{
- const session=process.env.DINIYAH_AGENT_SESSION;
- if(!session||!(/^[a-f0-9]{64}$/i.test(session)))throw Error("Kredensial internal Agent belum dikonfigurasi");
+ const account=await pool.query<{id:string;username:string;display_name:string;role:string}>(
+   "SELECT id,username,display_name,role FROM users WHERE id='ai-agent-service' AND username='ai-diniyah-agent' AND role='admin' AND active=true LIMIT 1"
+ );
+ const row=account.rows[0];
+ if(!row)throw Error("Identitas layanan AI Diniyah Agent tidak tersedia");
  const origin=process.env.APP_ORIGIN||"https://diniyah.banihusen.web.id";
- const request=new Request(origin+spec.path,{method:spec.method,headers:{"Cookie":"diniyah_session="+session,"Origin":origin,"Content-Type":"application/json","Sec-Fetch-Site":"same-origin"},body:spec.body?JSON.stringify(spec.body):undefined});
- const res=await handlers[spec.modul](request);
+ const request=new Request(origin+spec.path,{method:spec.method,headers:{"Origin":origin,"Content-Type":"application/json","Sec-Fetch-Site":"same-origin"},body:spec.body?JSON.stringify(spec.body):undefined});
+ const res=await runWithAiAgent({id:row.id,username:row.username,displayName:row.display_name,role:"admin"},()=>handlers[spec.modul](request));
  const raw=await res.text();
  if(raw.length>200000)throw Error("Hasil terlalu besar, gunakan filter yang lebih sempit");
  let data:unknown;
@@ -232,7 +236,13 @@ export async function POST(req:NextRequest):Promise<Response>{
  if(body.length>262144)return Response.json({error:"Request too large"},{status:413});
  let message:unknown;
  try{message=JSON.parse(body)}catch{return Response.json(error(null,-32700,"Invalid JSON"),{status:400})}
- const response=Array.isArray(message)?await Promise.all(message.slice(0,20).map(dispatch)):await dispatch(message);
+ if(Array.isArray(message)&&(!message.length||message.length>20))return Response.json(error(null,-32600,"Batch harus berisi 1 sampai 20 permintaan"),{status:400});
+ let response:unknown;
+ if(Array.isArray(message)){
+  const outputs:unknown[]=[];
+  for(const entry of message){const one=await dispatch(entry);if(one!==null)outputs.push(one)}
+  response=outputs;
+ }else response=await dispatch(message);
  return Response.json(response??{}, {status:200,headers:{"Cache-Control":"no-store","X-Content-Type-Options":"nosniff"}});
 }
 export async function GET(){return new Response("Method not allowed",{status:405,headers:{"Cache-Control":"no-store"}})}

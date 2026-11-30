@@ -45,7 +45,7 @@ Buka halaman **Santri**, **Wali**, atau **Asatidz** lalu **Ekspor Excel** untuk 
 
 Endpoint MCP khusus owner tersedia di \`/mcp\` melalui Streamable HTTP JSON-RPC (2025-03-26).
 Identitas administrator sekolah untuk panggilan API MCP adalah **akun layanan khusus**; ia tidak memakai akun/kata sandi manusia dan seluruh perubahan diaudit dengan ID layanan.
-Kredensial MCP disimpan sebagai SHA-256 di environment, sedangkan token sesi akun layanan hanya di environment server (tidak di Git/URL).
+Kredensial MCP disimpan sebagai SHA-256 di environment. Identitas layanan dijalankan melalui konteks internal aplikasi, tanpa cookie sesi admin dan tanpa token administrator di environment.
 Tidak ada akses MCP untuk Kepala Madrasah, Operator, Bendahara, Asatidz, Wali, atau publik.
 Alat yang tersedia: \`diniyah_baca\`, \`diniyah_tambah\`, \`diniyah_ubah\`, \`diniyah_keuangan_catat\`, \`diniyah_ujian_simpan\`, \`diniyah_tindakan\`, \`diniyah_hapus\`.
 Semua akses data melewati handler API Diniyah dan validasi aturan bisnis; tidak ada tool SQL bebas.
