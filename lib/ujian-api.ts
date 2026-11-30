@@ -74,12 +74,18 @@ async function validate(db:DB,a:Actor,k:K,v:any,old?:any){
  }
 }
 async function getList(db:DB,a:Actor,k:K,u:URL,key?:string){allow(a,roles.read);const q=spec[k];const page=Math.min(10000,Math.max(1,Number(u.searchParams.get("page"))||1)),size=Math.min(100,Math.max(1,Number(u.searchParams.get("size"))||50));const where:string[]=[],args:any[]=[];if(key){args.push(uuid(key));where.push("id=$"+args.length)}const per=u.searchParams.get("periode_id");if(per&&k!=="periode"&&k!=="soal"){args.push(uuid(per));where.push(["ruang","jadwal","peserta","komponen","nilai","catatan"].includes(k)?"periode_id=$"+args.length:"jadwal_id IN (SELECT id FROM ujian_jadwal WHERE periode_id=$"+args.length+")")}
+ if(["catatan","nilai"].includes(k)&&u.searchParams.get("peserta_id")){args.push(uuid(u.searchParams.get("peserta_id")));where.push("peserta_id=$"+args.length)}
  const clause=where.length?" WHERE "+where.join(" AND "):"";const total=(await db.query("SELECT count(*)::integer AS n FROM "+q.table+clause,args)).rows[0].n;
  const rows=(await db.query("SELECT * FROM "+q.table+clause+" ORDER BY "+q.order+" LIMIT "+size+" OFFSET "+((page-1)*size),args)).rows;
  if(k==="soal"&&a.role==="asatidz")for(const r of rows)delete r.kunci_jawaban;
  if(key){if(!rows.length)bad(404,"Data tidak ditemukan");return J({item:rows[0]})}return J({items:rows,total,page,size});
 }
-async function save(db:DB,a:Actor,k:K,b:any,key?:string){allow(a,spec[k].write);const q=spec[k];const v=parse(k,b);const old=key?await row(db,"SELECT * FROM "+q.table+" WHERE id=$1",[uuid(key)]):null;await validate(db,a,k,v,old);
+async function save(db:DB,a:Actor,k:K,b:any,key?:string){allow(a,spec[k].write);const q=spec[k];const v=parse(k,b);const old=key?await row(db,"SELECT * FROM "+q.table+" WHERE id=$1",[uuid(key)]):null;
+ if(old&&(k==="nilai"||k==="catatan")){
+  const signed=await db.query("SELECT 1 FROM rapor_pengesahan WHERE periode_id=$1 AND peserta_id=$2 AND status='Disahkan'",[old.periode_id,old.peserta_id]);
+  if(signed.rowCount)bad(409,"Data lama telah masuk rapor yang disahkan; batalkan terlebih dahulu");
+ }
+ await validate(db,a,k,v,old);
  const cols=Object.keys(v),vals=Object.values(v);
  if(k==="nilai"){cols.push("diinput_oleh");vals.push(a.id)}if(["soal","berita-acara"].includes(k)){cols.push(k==="soal"?"dibuat_oleh":"dibuat_oleh");vals.push(a.id)}
  if(k==="nilai"||k==="catatan"){cols.push("diubah");vals.push(new Date())}
@@ -90,6 +96,16 @@ async function remove(db:DB,a:Actor,k:K,key:string){allow(a,spec[k].write);const
  else if(r.periode_id)await unlocked(db,r.periode_id);
  else if(r.jadwal_id){const j=await row(db,"SELECT periode_id FROM ujian_jadwal WHERE id=$1",[r.jadwal_id]);await unlocked(db,j.periode_id)}
  if(k==="nilai"||k==="catatan"){const locked=await db.query("SELECT 1 FROM rapor_pengesahan WHERE periode_id=$1 AND peserta_id=$2 AND status='Disahkan'",[r.periode_id,r.peserta_id]);if(locked.rowCount)bad(409,"Rapor sudah disahkan")}
+ if(["jadwal","peserta","komponen","periode"].includes(k)){
+  const periode=k==="periode"?key:r.periode_id;
+  const signed=await db.query("SELECT 1 FROM rapor_pengesahan WHERE periode_id=$1 AND status='Disahkan' LIMIT 1",[periode]);
+  if(signed.rowCount)bad(409,"Periode memiliki rapor yang sudah disahkan");
+ }
+ if(k==="absensi"){
+  const student=await one(db,"SELECT periode_id FROM ujian_peserta WHERE id=$1",[r.peserta_id],"Peserta");
+  const locked=await db.query("SELECT 1 FROM rapor_pengesahan WHERE periode_id=$1 AND peserta_id=$2 AND status='Disahkan'",[student.periode_id,r.peserta_id]);
+  if(locked.rowCount)bad(409,"Absensi pada rapor yang disahkan tidak boleh dihapus");
+ }
  await db.query("DELETE FROM "+spec[k].table+" WHERE id=$1",[key]);await log(db,a,"hapus",k,key);return J({ok:true})}
 async function register(db:DB,a:Actor,b:any){allow(a,roles.write);const key=uuid(b.periode_id),p=await unlocked(db,key);
  const rs=await db.query("SELECT count(*)::integer AS n FROM riwayat_pendidikan r JOIN kelas c ON c.id=r.kelas_id JOIN santri_master s ON s.id=r.santri_id WHERE r.tahun_ajaran_id=$1 AND c.jenjang_id=$2 AND r.status='Aktif' AND s.aktif",[p.tahun_ajaran_id,p.jenjang_id]);if(!rs.rows[0].n)bad(409,"Belum ada santri aktif dalam jenjang/periode");
