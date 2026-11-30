@@ -89,6 +89,14 @@ Aturan data:
 
 Panduan lengkap: [SOP Ujian dan Rapor](docs/sop-ujian-rapor.md). Pelaksanaan ujian terintegrasi dengan data master dan akademik, mencakup kartu, presensi, soal, nilai, leger, pengesahan dan cetak rapor. Data ujian dan peserta tidak diisi otomatis sebelum daftar resmi tersedia.
 
-## Fitur lanjutan di luar Plan #1–#4
+## Stabilisasi Plan #1–#4
 
-Ujian, rapor, pengelolaan bisyarah, tagihan santri, kegiatan, portal wali, dan integrasi AI baru akan dibangun pada plan selanjutnya. Jangan menganggap modul-modul tersebut telah aktif.
+Impor Excel kini menjaga nama santri, wali dan asatidz dalam format kapital. Catatan rapor bisa difilter per peserta; sumber data rapor yang sudah disahkan dilindungi dari perubahan dan penghapusan.
+
+## Plan #5 — Pembelajaran dan Kesantrian
+
+Tersedia Presensi Harian, Jurnal Mengajar, Capaian Santri (hafalan, bacaan, adab, keterampilan), Pembinaan & Prestasi, Rekap Perkembangan (cetak dan ekspor Excel), Penugasan Asatidz dan Pemetaan Akun asatidz/wali. Data terintegrasi dengan kelas, semester, jadwal dan Riwayat Pendidikan dari Plan #1–#4. Baca [SOP Pembelajaran dan Kesantrian](docs/sop-pembelajaran-kesiswaan.md).
+
+## Fitur lanjutan di luar Plan #1–#5
+
+Keuangan madrasah (iuran, bisyarah, anggaran, kas), portal wali santri, PPDB, administrasi dokumen lanjutan dan integrasi AI Business Tools khusus Diniyah belum dibangun. Pemetaan akun wali tidak otomatis memberikan akses portal.
