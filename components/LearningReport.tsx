@@ -64,7 +64,7 @@ export function LearningReport(){
   </div>
   <section className="school-panel"><h2>Presensi Harian · {data.kelas.nama}</h2><p className="learning-hint">Jumlah kehadiran dihitung dari tanggal yang sudah dicatat, bukan seluruh hari kalender.</p>
    <div className="table-shell" role="region" tabIndex={0} aria-label="Rekap kehadiran">
-    <table className="data school-table"><thead><tr><th>No.</th><th>Nama Santri</th><th>Hari Dicatat</th><th>Hadir</th><th>Sakit</th><th>Izin</th><th>Alpa</th><th>Persentase Hadir</th><th>Aksi</th></tr></thead><tbody>
+    <table className="data school-table"><thead><tr><th className="col-no">No.</th><th>Nama Santri</th><th>Hari Dicatat</th><th>Hadir</th><th>Sakit</th><th>Izin</th><th>Alpa</th><th>Persentase Hadir</th><th>Aksi</th></tr></thead><tbody>
     {data.peserta.map((p,i)=><tr key={p.santri_id}><td>{i+1}</td><td>{p.nama}</td><td>{p.dicatat}</td><td>{p.hadir}</td><td>{p.sakit}</td><td>{p.izin}</td><td>{p.alpa}</td>
      <td>{p.dicatat?Math.round(10000*p.hadir/p.dicatat)/100+"%":"—"}</td>
      <td><button className="btn outline sm learning-no-print" type="button" onClick={()=>setStudent(p.santri_id)}>Perkembangan</button></td></tr>)}

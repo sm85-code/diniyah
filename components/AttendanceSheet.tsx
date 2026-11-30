@@ -39,7 +39,7 @@ export function AttendanceSheet({periodeId}:{periodeId:string}){
     <button type="button" className="btn outline sm" onClick={()=>setValues(s=>Object.fromEntries(sheet.peserta.map(p=>[p.id,{status:"Hadir",catatan:s[p.id]?.catatan??""}])))}>Tandai Semua Hadir</button>
    </div>
    <div className="table-shell" role="region" tabIndex={0} aria-label="Presensi massal">
-    <table className="data school-table"><thead><tr><th>No.</th><th>Nomor Ujian</th><th>Santri</th><th>Status</th><th>Catatan</th></tr></thead><tbody>
+    <table className="data school-table"><thead><tr><th className="col-no">No.</th><th>Nomor Ujian</th><th>Santri</th><th>Status</th><th>Catatan</th></tr></thead><tbody>
     {sheet.peserta.map((p,i)=><tr key={p.id}><td>{i+1}</td><td>{p.nomor}</td><td>{p.nama}</td><td>
       <select aria-label={"Kehadiran "+p.nama} value={values[p.id]?.status??""} onChange={e=>setValues(s=>({...s,[p.id]:{status:e.target.value,catatan:s[p.id]?.catatan??""}}))}>
        <option value="">Belum dicatat</option>{["Hadir","Sakit","Izin","Alpa"].map(x=><option key={x}>{x}</option>)}</select>

@@ -42,12 +42,12 @@ export function ExamPrint({kind}:{kind:"kartu"|"rekap"|"leger"|"naskah"}){
   </>:null}
   {data&&kind==="rekap"?<article className="exam-sheet"><Letterhead/><h1>Rekap Pelaksanaan Ujian</h1>
    <p>{data.periode?.nama} · {String(data.periode?.jenjang_id).toUpperCase()}</p>
-   <table className="data"><thead><tr><th>No.</th><th>Tanggal</th><th>Jam</th><th>Kelas</th><th>Mapel</th><th>Peserta</th><th>Hadir</th><th>Belum Absen</th></tr></thead>
+   <table className="data"><thead><tr><th className="col-no">No.</th><th>Tanggal</th><th>Jam</th><th>Kelas</th><th>Mapel</th><th>Peserta</th><th>Hadir</th><th>Belum Absen</th></tr></thead>
     <tbody>{(data.jadwal??[]).map((r:Obj,i:number)=><tr key={r.id}><td>{i+1}</td><td>{date(r.tanggal)}</td><td>{hour(r.mulai)}–{hour(r.selesai)}</td><td>{r.kelas}</td><td>{r.mapel}</td><td>{r.peserta}</td><td>{r.hadir}</td><td>{r.peserta-r.tercatat}</td></tr>)}</tbody></table>
    <div className="exam-signature">Panitia Ujian<br/><br/><br/>________________________</div></article>:null}
   {data&&kind==="leger"?<article className="exam-sheet exam-wide"><Letterhead/><h1>Leger Nilai Semester</h1>
    <p>{data.periode?.nama} · {String(data.periode?.jenjang_id).toUpperCase()} · Bobot: {score(data.total_bobot)}%</p>
-   <div className="table-shell"><table className="data"><thead><tr><th>No.</th><th>Nama Santri</th><th>Kelas</th>{(data.mapel??[]).map((m:Obj)=><th key={m.id}>{m.nama}</th>)}<th>Rerata</th><th>Peringkat</th><th>Keputusan</th></tr></thead>
+   <div className="table-shell"><table className="data"><thead><tr><th className="col-no">No.</th><th>Nama Santri</th><th>Kelas</th>{(data.mapel??[]).map((m:Obj)=><th key={m.id}>{m.nama}</th>)}<th>Rerata</th><th>Peringkat</th><th>Keputusan</th></tr></thead>
     <tbody>{(data.peserta??[]).map((p:Obj,i:number)=><tr key={p.id}><td>{i+1}</td><td>{p.santri}</td><td>{p.kelas}</td>
      {(data.mapel??[]).map((m:Obj)=><td key={m.id}>{score((p.mapel??[]).find((x:Obj)=>x.id===m.id)?.akhir)}</td>)}
      <td>{score(p.rerata)}</td><td>{p.peringkat??"—"}</td><td>{p.keputusan??"—"}</td></tr>)}</tbody></table></div>
@@ -87,7 +87,7 @@ export function RaporPrint(){
     <tr><th>Periode</th><td colSpan={3}>{r.periode?.nama} · {String(r.periode?.jenjang_id).toUpperCase()}</td></tr>
    </tbody></table>
    <h2>Hasil Penilaian</h2>
-   <table className="data"><thead><tr><th>No.</th><th>Mata Pelajaran</th>{(r.komponen??[]).map((c:Obj)=><th key={c.id}>{c.nama} ({score(c.bobot)}%)</th>)}<th>Nilai Akhir</th><th>KKM</th></tr></thead>
+   <table className="data"><thead><tr><th className="col-no">No.</th><th>Mata Pelajaran</th>{(r.komponen??[]).map((c:Obj)=><th key={c.id}>{c.nama} ({score(c.bobot)}%)</th>)}<th>Nilai Akhir</th><th>KKM</th></tr></thead>
     <tbody>{(r.mata_pelajaran??[]).map((m:Obj,i:number)=><tr key={m.id}><td>{i+1}</td><td>{m.nama}</td>
      {(r.komponen??[]).map((c:Obj)=><td key={c.id}>{score(m.nilai?.[c.id])}</td>)}
      <td><strong>{score(m.nilai_akhir??m.akhir)}</strong></td><td>{score(r.kkm)}</td></tr>)}

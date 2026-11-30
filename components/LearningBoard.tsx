@@ -74,7 +74,7 @@ export function LearningBoard({resource}:{resource:string}){
   </div>
   {error?<p role="alert" className="alert">{error}</p>:null}
   <div className="card"><div className="table-shell" role="region" aria-label={conf.title} tabIndex={0}>
-   <table className="data school-table"><thead><tr><th>No.</th>{columns.map(f=><th key={f.name}>{f.label}</th>)}{canEdit?<th>Aksi</th>:null}</tr></thead><tbody>
+   <table className="data school-table"><thead><tr><th className="col-no">No.</th>{columns.map(f=><th key={f.name}>{f.label}</th>)}{canEdit?<th>Aksi</th>:null}</tr></thead><tbody>
     {busy?<tr><td colSpan={columns.length+2}>Memuat…</td></tr>:items.length===0?<tr><td colSpan={columns.length+2}>Belum ada data.</td></tr>:
      items.map((item,i)=><tr key={item.id}><td>{(page-1)*50+i+1}</td>{columns.map(f=><td key={f.name}>{view(item,f)}</td>)}
       {canEdit?<td><div className="actions"><button type="button" className="btn outline sm" onClick={()=>setEdit(item)}>Ubah</button><button type="button" className="btn outline sm" onClick={()=>void remove(item)}>Hapus</button></div></td>:null}</tr>)}

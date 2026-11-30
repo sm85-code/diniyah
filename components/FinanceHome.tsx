@@ -41,7 +41,7 @@ export function FinanceHome(){
     </tbody></table></div></section>
   </div>
   <section className="school-panel"><h2>Anggaran & Realisasi Kegiatan</h2><div className="table-shell" role="region" aria-label="Realisasi kegiatan" tabIndex={0}>
-   <table className="data school-table"><thead><tr><th>No.</th><th>Kegiatan</th><th>Tanggal</th><th>Anggaran (Rp)</th><th>Belanja (Rp)</th><th>Sisa (Rp)</th></tr></thead><tbody>
+   <table className="data school-table"><thead><tr><th className="col-no">No.</th><th>Kegiatan</th><th>Tanggal</th><th>Anggaran (Rp)</th><th>Belanja (Rp)</th><th>Sisa (Rp)</th></tr></thead><tbody>
     {data?.kegiatan.map((x,i)=><tr key={x.id}><td>{i+1}</td><td>{x.nama}</td><td>{String(x.mulai).slice(0,10)}</td><td>{Rp(x.anggaran)}</td><td>{Rp(x.belanja)}</td><td>{Rp(Number(x.anggaran)-Number(x.belanja))}</td></tr>)}
     {!data?.kegiatan.length?<tr><td colSpan={6}>Belum ada anggaran kegiatan.</td></tr>:null}
    </tbody></table></div></section>
