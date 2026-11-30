@@ -30,8 +30,8 @@ export function AccountMapping(){
  if(user?.role!=="admin")return <section className="page"><h1>Akses ditolak</h1></section>;
  return <section className="page school-page">
   <div className="section-head"><div><h1>Pemetaan Akun</h1></div></div>
-  <div className="school-toolbar"><button className={"btn "+(kind==="akun-asatidz"?"":"outline")+" sm")} type="button" onClick={()=>setKind("akun-asatidz")}>Akun Asatidz</button>
-   <button className={"btn "+(kind==="akun-wali"?"":"outline")+" sm")} type="button" onClick={()=>setKind("akun-wali")}>Akun Wali</button></div>
+  <div className="school-toolbar"><button className={"btn "+(kind==="akun-asatidz"?"":"outline")+" sm"} type="button" onClick={()=>setKind("akun-asatidz")}>Akun Asatidz</button>
+   <button className={"btn "+(kind==="akun-wali"?"":"outline")+" sm"} type="button" onClick={()=>setKind("akun-wali")}>Akun Wali</button></div>
   {error?<p className="alert" role="alert">{error}</p>:null}
   <form className="school-panel" onSubmit={e=>void submit(e)}>
    <h2>Hubungkan Akun dengan Identitas {role==="asatidz"?"Asatidz":"Wali Santri"}</h2>
