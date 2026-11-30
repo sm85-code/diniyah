@@ -1,0 +1,70 @@
+/* Mobile polish: restore hero greeting contrast and quiet backdrop details.
+ * Loaded after royal-mobile.css; no changes to table geometry or functionality. */
+.diniyah-layout.is-authenticated .diniyah-main .school-welcome h1{
+  color:#fff9ec;
+  -webkit-text-fill-color:#fff9ec;
+  text-shadow:none;
+  opacity:1;
+}
+.diniyah-layout.is-authenticated .diniyah-main .school-welcome h1 span{
+  color:#efd19a;
+  -webkit-text-fill-color:#efd19a;
+  text-shadow:none;
+  opacity:1;
+}
+.diniyah-layout.is-authenticated .diniyah-main .school-welcome .school-welcome-copy{
+  z-index:2;
+}
+.diniyah-layout.is-authenticated .diniyah-main .school-welcome::before{
+  opacity:.10;
+}
+.diniyah-layout.is-authenticated .diniyah-main .school-welcome::after{
+  opacity:.35;
+}
+.diniyah-layout.is-authenticated .diniyah-main .school-kpi-head>span:first-child,
+.diniyah-layout.is-authenticated .diniyah-main .school-kpi>span:first-child{
+  color:#486451;
+}
+.diniyah-layout.is-authenticated .diniyah-main .school-kpi-foot small,
+.diniyah-layout.is-authenticated .diniyah-main .school-kpi>small{
+  color:#64786a;
+}
+@media screen and (max-width:920px){
+  .diniyah-layout.is-authenticated .diniyah-main::before{
+    opacity:.32;
+  }
+  .diniyah-layout.is-authenticated .diniyah-main::after{
+    opacity:.045;
+  }
+  .diniyah-layout.is-authenticated .diniyah-main .school-welcome{
+    background:linear-gradient(120deg,#10382d 0%,#124a37 64%,#1c5a42 100%);
+  }
+  .diniyah-layout.is-authenticated .diniyah-main .school-welcome::before{
+    opacity:.09;
+  }
+  .diniyah-layout.is-authenticated .diniyah-main .school-welcome::after{
+    opacity:.32;
+  }
+  .diniyah-bottom-nav{
+    background:#fffdf6;
+    -webkit-backdrop-filter:none;
+    backdrop-filter:none;
+    border-top-color:#cfb784;
+    box-shadow:0 -7px 25px rgba(16,53,36,.13);
+    opacity:1;
+  }
+  .diniyah-bottom-item{
+    opacity:1;
+  }
+  .diniyah-layout.is-authenticated .diniyah-main .school-kpi-head>span:first-child{
+    color:#4c6554;
+  }
+  .diniyah-layout.is-authenticated .diniyah-main .school-kpi-foot small{
+    color:#627666;
+  }
+}
+@media screen and (max-width:490px){
+  .diniyah-layout.is-authenticated .diniyah-main::before{
+    opacity:.30;
+  }
+}
