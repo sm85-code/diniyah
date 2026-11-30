@@ -115,3 +115,16 @@ CREATE TABLE IF NOT EXISTS administrasi_arsip (
  dibuat_oleh text NOT NULL REFERENCES users(id) ON DELETE RESTRICT,
  dibuat timestamptz NOT NULL DEFAULT now()
 );
+
+
+-- Plan #6: anggaran kegiatan terhubung dengan kalender akademik yang sudah ada.
+CREATE TABLE IF NOT EXISTS keuangan_kegiatan (
+ id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+ kalender_id uuid NOT NULL UNIQUE REFERENCES kalender_akademik(id) ON DELETE RESTRICT,
+ nilai bigint NOT NULL DEFAULT 0 CHECK(nilai>=0 AND nilai<=1000000000000),
+ catatan varchar(500) NOT NULL DEFAULT '',
+ dibuat_oleh text NOT NULL REFERENCES users(id) ON DELETE RESTRICT,
+ dibuat timestamptz NOT NULL DEFAULT now()
+);
+ALTER TABLE keuangan_transaksi ADD COLUMN IF NOT EXISTS kegiatan_id uuid REFERENCES keuangan_kegiatan(id) ON DELETE RESTRICT;
+CREATE INDEX IF NOT EXISTS keuangan_transaksi_kegiatan_idx ON keuangan_transaksi(kegiatan_id) WHERE kegiatan_id IS NOT NULL;
