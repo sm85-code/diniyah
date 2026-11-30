@@ -119,6 +119,29 @@ body .page{width:min(1260px,100%);margin:0 auto;padding:1.4rem clamp(.8rem,2.6vw
  a{color:inherit!important;text-decoration:none!important}
 }
 
+
+/* Pembelajaran dan kesantrian: tabel desktop tetap tabel pada layar kecil */
+.learning-panel{margin-top:1rem}
+.learning-report .school-panel{margin-top:1rem}
+.learning-hint{color:#637368;font-size:.8rem;margin:.25rem 0 .75rem}
+.learning-report .learning-summary{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem;margin-top:1rem}
+.learning-report .learning-profile{margin-top:1rem}
+.learning-report .learning-profile h3{margin:1rem 0 .5rem;font-size:.95rem}
+.learning-report .school-kpis{margin-top:1rem}
+.school-filter input[type=date]{min-height:40px;width:100%;min-width:140px;padding:.5rem;border:1px solid #cbdacb;border-radius:8px;background:#fff;color:#173b2a}
+.school-table select,.school-table input{min-height:36px;border:1px solid #cbdacb;border-radius:7px;padding:.35rem .45rem;max-width:240px;background:#fff;color:#173b2a}
+.school-table th:first-child,.school-table td:first-child{width:48px;min-width:48px;max-width:48px;text-align:center;white-space:nowrap}
+.learning-panel .exam-nav-grid a{min-height:50px;display:flex;align-items:center;justify-content:center}
+@media(max-width:720px){.learning-report .learning-summary{grid-template-columns:1fr}.learning-report .school-filter{min-width:130px}}
+@media print{
+ .diniyah-sidebar,.diniyah-topbar,.diniyah-bottom-nav,.school-footer,.learning-print-filters,.learning-no-print,.school-toolbar-actions{display:none!important}
+ .learning-report{background:#fff!important;padding:0!important}
+ .learning-report .school-panel{box-shadow:none!important;border:0!important;break-inside:avoid}
+ .learning-report .table-shell{overflow:visible!important}
+ .learning-report .school-table{font-size:.7rem!important}
+ .learning-report .school-table td,.learning-report .school-table th{border:1px solid #888!important;padding:.25rem!important}
+}
+
 @media(max-width:780px){
  .school-user{display:none}
  .school-menu-toggle{display:inline-flex;align-items:center;gap:.3rem}

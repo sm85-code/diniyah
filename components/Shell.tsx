@@ -31,11 +31,20 @@ const groups:{label:string;items:NavigationItem[]}[]=[
   {label:"Ujian",href:"/ujian",roles:["admin","kepala_madrasah","operator"],glyph:"exam"},
   {label:"Leger & Rapor",href:"/rapor",roles:["admin","kepala_madrasah","operator"],glyph:"report"}
  ]},
+ {label:"PEMBELAJARAN",items:[
+  {label:"Presensi Harian",href:"/pembelajaran/presensi",roles:["admin","kepala_madrasah","operator","asatidz"],glyph:"calendar"},
+  {label:"Jurnal Mengajar",href:"/pembelajaran/jurnal",roles:["admin","kepala_madrasah","operator","asatidz"],glyph:"book"},
+  {label:"Capaian Santri",href:"/pembelajaran/capaian",roles:["admin","kepala_madrasah","operator","asatidz"],glyph:"report"},
+  {label:"Pembinaan & Prestasi",href:"/pembelajaran/catatan",roles:["admin","kepala_madrasah","operator","asatidz"],glyph:"history"},
+  {label:"Rekap Perkembangan",href:"/pembelajaran/rekap",roles:["admin","kepala_madrasah","operator","asatidz"],glyph:"grid"}
+ ]},
  {label:"PENGATURAN",items:[
   {label:"Jenjang Ula & Wustho",href:"/pengaturan/jenjang",roles:["admin","kepala_madrasah","operator","bendahara","asatidz"],glyph:"settings"},
   {label:"Profil Madrasah",href:"/pengaturan/profil",roles:["admin","kepala_madrasah"],glyph:"settings"},
   {label:"Pengguna",href:"/pengguna",roles:["admin"],glyph:"users"},
-  {label:"Log Aktivitas",href:"/aktivitas",roles:["admin","kepala_madrasah"],glyph:"history"}
+  {label:"Log Aktivitas",href:"/aktivitas",roles:["admin","kepala_madrasah"],glyph:"history"},
+  {label:"Penugasan Asatidz",href:"/pembelajaran/penugasan",roles:["admin","kepala_madrasah"],glyph:"calendar"},
+  {label:"Pemetaan Akun",href:"/pembelajaran/akun",roles:["admin"],glyph:"users"}
  ]}
 ];
 function NavGlyph({name}:{name:string}){

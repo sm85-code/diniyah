@@ -388,7 +388,7 @@ async function excel(request:Request,actor:Actor,key:string):Promise<Response>{
      if(value!==""&&value!==null)empty=false;
    }
    if(empty)continue;
-   try{records.push(normalize(key,record,true));}
+   try{const normalized=normalize(key,record,true);if(["santri","wali","asatidz"].includes(key)&&typeof normalized.nama==="string")normalized.nama=(normalized.nama as string).toLocaleUpperCase("id-ID");records.push(normalized);}
    catch(e){if(e instanceof ApiError)error(400,"Baris "+n+": "+e.message);throw e;}
  }
  if(!records.length)error(400,"Tidak ada baris data yang bisa diimpor.");
