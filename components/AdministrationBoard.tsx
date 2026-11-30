@@ -51,7 +51,8 @@ export function AdministrationBoard({resource}:{resource:string}){
   catch(e){setAcceptError(e instanceof Error?e.message:"Penerimaan gagal")}
  }
  function printLetter(row:Row){
-  const win=window.open("","_blank","noopener,noreferrer,width=800,height=1000");
+  const win=window.open("","_blank","width=800,height=1000");
+  if(win)win.opener=null;
   if(!win){toast("Pop-up cetak diblokir; izinkan jendela baru");return}
   const escape=(v:unknown)=>String(v??"").replace(/[&<>"']/g,x=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[x]??x));
   const content='<!DOCTYPE html><html lang="id"><head><meta charset="UTF-8"><title>Surat '+escape(row.nomor)+'</title><style>body{font:15px Georgia,serif;max-width:760px;margin:45px auto;line-height:1.6;padding:25px;color:#111}header{text-align:center;border-bottom:3px double #333;margin-bottom:32px}h1{font-size:19px;margin:0}.subtitle{font-size:13px}.metadata{margin:22px 0}article{white-space:pre-wrap}footer{margin-top:60px;text-align:right}@media print{body{margin:0;padding:8mm}}</style></head><body><header><h1>MADRASAH DINIYAH BANI HUSEN</h1><div class="subtitle">Pangandaran</div></header><div class="metadata">Nomor: '+escape(row.nomor)+'<br>Tanggal: '+escape(dateVal(row.tanggal))+'<br>Jenis: '+escape(row.jenis)+'<br>Perihal: '+escape(row.perihal)+'<br>Kepada: '+escape(row.tujuan)+'</div><article>'+escape(row.isi)+'</article><footer>Madrasah Diniyah Bani Husen<br><small>Dokumen '+(row.status==="Terbit"?"Diterbitkan":"Draf (belum disahkan)")+'</small></footer><script>window.addEventListener("load",()=>window.print())<\/script></body></html>';

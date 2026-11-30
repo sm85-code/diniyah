@@ -35,9 +35,9 @@ export function FinanceHome(){
      {!data?.saldo_kas.length?<tr><td colSpan={3}>Belum ada akun kas atau bank.</td></tr>:null}
     </tbody></table></div></section>
    <section className="school-panel"><h2>Anggaran vs Realisasi</h2><div className="table-shell" role="region" aria-label="Anggaran dan realisasi" tabIndex={0}>
-    <table className="data school-table"><thead><tr><th>Akun</th><th>Anggaran (Rp)</th><th>Realisasi (Rp)</th><th>Selisih (Rp)</th></tr></thead><tbody>
-     {data?.anggaran.map(row=><tr key={row.akun_id}><td>{row.kode} · {row.nama}</td><td>{Rp(row.anggaran)}</td><td>{Rp(row.realisasi)}</td><td>{Rp(Number(row.anggaran)-Number(row.realisasi))}</td></tr>)}
-     {!data?.anggaran.length?<tr><td colSpan={4}>Belum ada anggaran.</td></tr>:null}
+    <table className="data school-table"><thead><tr><th>Tahun</th><th>Akun</th><th>Anggaran (Rp)</th><th>Realisasi (Rp)</th><th>Selisih (Rp)</th></tr></thead><tbody>
+     {data?.anggaran.map(row=><tr key={row.akun_id+"-"+row.tahun_ajaran_id}><td>{meta?.tahun.find(y=>y.id===row.tahun_ajaran_id)?.nama??"—"}</td><td>{row.kode} · {row.nama}</td><td>{Rp(row.anggaran)}</td><td>{Rp(row.realisasi)}</td><td>{Rp(Number(row.anggaran)-Number(row.realisasi))}</td></tr>)}
+     {!data?.anggaran.length?<tr><td colSpan={5}>Belum ada anggaran.</td></tr>:null}
     </tbody></table></div></section>
   </div>
   <section className="school-panel"><h2>Anggaran & Realisasi Kegiatan</h2><div className="table-shell" role="region" aria-label="Realisasi kegiatan" tabIndex={0}>
