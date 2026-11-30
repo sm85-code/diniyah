@@ -1,0 +1,120 @@
+/* Diniyah Heritage: restrained mihrab silhouettes and engraved geometric motifs.
+   The ornamental layer never intercepts events or covers content. */
+:root{
+  --heritage-forest:#153f32;
+  --heritage-brass:#ad8c57;
+  --heritage-ivory:#faf8f1;
+}
+.diniyah-layout.is-authenticated .diniyah-main{
+  position:relative;isolation:isolate;
+  background:
+    radial-gradient(ellipse at 92% 9%,rgba(186,147,78,.12),transparent 36%),
+    radial-gradient(ellipse at 4% 70%,rgba(45,102,70,.085),transparent 42%),
+    linear-gradient(165deg,#faf9f5 0%,#f4f3ec 55%,#f9f8f3 100%);
+}
+.diniyah-layout.is-authenticated .diniyah-main::before{
+  content:"";position:absolute;inset:0;z-index:-1;
+  pointer-events:none;
+  background-image:url("/islamic-geometry.svg");
+  background-size:310px 310px;
+  background-position:20px 25px;
+  background-repeat:repeat;
+  opacity:.105;
+  -webkit-mask-image:linear-gradient(120deg,#000 0%,rgba(0,0,0,.52) 54%,#000 100%);
+  mask-image:linear-gradient(120deg,#000 0%,rgba(0,0,0,.52) 54%,#000 100%);
+}
+.diniyah-layout.is-authenticated .diniyah-main::after{
+  content:"";position:absolute;inset:0;z-index:-1;
+  pointer-events:none;
+  background-image:url("/islamic-arch.svg");
+  background-size:clamp(250px,34vw,465px) auto;
+  background-position:right -94px top 80px;
+  background-repeat:no-repeat;
+  opacity:.095;
+}
+.diniyah-layout.is-authenticated .diniyah-main .page,
+.diniyah-layout.is-authenticated .diniyah-main .school-page{
+  position:relative;isolation:isolate;
+}
+.diniyah-layout.is-authenticated .diniyah-main :is(.school-panel,.card,.exam-panel){
+  position:relative;isolation:isolate;
+  background-color:#fffefb;
+  box-shadow:0 12px 34px rgba(31,64,47,.065),0 1px 0 rgba(173,140,87,.045);
+  border-color:#e8e6dc;
+}
+.diniyah-layout.is-authenticated .diniyah-main :is(.school-panel,.card,.exam-panel):not(:has(> .table-shell))::before{
+  content:"";position:absolute;right:12px;top:8px;
+  width:clamp(80px,18%,170px);height:clamp(80px,18vw,160px);
+  pointer-events:none;z-index:-1;
+  background:url("/islamic-geometry.svg") center/contain no-repeat;
+  opacity:.085;
+}
+.diniyah-layout.is-authenticated .diniyah-main :is(.school-panel,.card,.exam-panel):not(:has(> .table-shell))::after{
+  content:"";position:absolute;inset:0;pointer-events:none;z-index:-1;
+  border-radius:inherit;
+  box-shadow:inset 0 1px 0 rgba(184,145,81,.13);
+}
+.diniyah-layout.is-authenticated .diniyah-main .school-kpi{
+  background:linear-gradient(145deg,#fffefa,#faf9f3);
+  border-color:#e7e3d6;
+  box-shadow:0 10px 28px rgba(25,63,42,.065);
+}
+.diniyah-layout.is-authenticated .diniyah-main .school-kpi::before{
+  content:""!important;position:absolute!important;
+  inset:auto -28px -32px auto!important;
+  width:150px!important;height:165px!important;
+  pointer-events:none!important;opacity:.11!important;
+  background:url("/islamic-arch.svg") center/contain no-repeat!important;
+  display:block!important;
+}
+.diniyah-layout.is-authenticated .diniyah-main .school-kpi>*{
+  position:relative;z-index:1;
+}
+.diniyah-layout.is-authenticated .diniyah-main .section-head h1{
+  text-shadow:0 1px 0 rgba(255,255,255,.6);
+}
+.diniyah-layout.is-authenticated .diniyah-main .school-panel h2{
+  position:relative;
+  padding-bottom:.3rem;
+  border-bottom:1px solid rgba(173,140,87,.14);
+}
+.diniyah-layout.is-authenticated .diniyah-topbar{
+  border-bottom-color:#e9e0d0;
+  background:linear-gradient(110deg,rgba(255,255,252,.97),rgba(251,248,240,.96));
+}
+.diniyah-layout.is-authenticated .diniyah-sidebar{
+  background-image:
+    url("/islamic-geometry.svg"),
+    linear-gradient(172deg,#0d322a,#123f33 51%,#0a2d26);
+  background-size:290px auto,auto;
+  background-position:center top,center;
+  background-blend-mode:soft-light,normal;
+}
+@media(max-width:920px){
+ .diniyah-layout.is-authenticated .diniyah-main::before{
+   background-size:235px 235px;opacity:.085;
+ }
+ .diniyah-layout.is-authenticated .diniyah-main::after{
+   background-size:280px auto;
+   background-position:right -112px top 25px;
+   opacity:.085;
+ }
+ .diniyah-layout.is-authenticated .diniyah-main :is(.school-panel,.card,.exam-panel):not(:has(> .table-shell))::before{
+   width:100px;height:100px;opacity:.065;
+ }
+ .diniyah-layout.is-authenticated .diniyah-main .school-kpi::before{
+   width:105px!important;height:125px!important;opacity:.09!important;
+ }
+}
+@media(prefers-reduced-transparency:reduce){
+ .diniyah-layout.is-authenticated .diniyah-main::before,
+ .diniyah-layout.is-authenticated .diniyah-main::after{opacity:.055}
+}
+@media print{
+ .diniyah-layout.is-authenticated .diniyah-main{background:#fff!important}
+ .diniyah-layout.is-authenticated .diniyah-main::before,
+ .diniyah-layout.is-authenticated .diniyah-main::after,
+ .diniyah-layout.is-authenticated .diniyah-main :is(.school-panel,.card,.exam-panel)::before,
+ .diniyah-layout.is-authenticated .diniyah-main :is(.school-panel,.card,.exam-panel)::after,
+ .diniyah-layout.is-authenticated .diniyah-main .school-kpi::before{display:none!important}
+}
