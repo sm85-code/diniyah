@@ -1,0 +1,27 @@
+/* Compact UI typography; printed exam documents retain their existing sizes. */
+@media screen {
+ body{font-size:13px;line-height:1.5;letter-spacing:0}
+ .diniyah-main h1,.diniyah-layout.is-authenticated .diniyah-main .section-head h1{font-size:26px;line-height:1.25;letter-spacing:-.025em;font-weight:700}
+ .diniyah-main .school-welcome h1,.diniyah-main .login-card h1{font-size:26px}
+ .diniyah-main h2,.diniyah-main .school-panel h2,.diniyah-main .school-section-title h2,.diniyah-main .dialog h2{font-size:17px;letter-spacing:-.015em;font-weight:700}
+ .diniyah-main .school-kpi strong{font-size:28px;font-weight:700;font-variant-numeric:tabular-nums}
+ .diniyah-main .school-kpi-head>span:first-child,.diniyah-main .school-kpi>span:first-child,.diniyah-main .school-panel p,.diniyah-main .lede,.diniyah-main .login-card .lede{font-size:13px}
+ .diniyah-main .school-kpi-foot small,.diniyah-main .school-kpi>small,.diniyah-main .school-pagination,.diniyah-layout .school-footer,.diniyah-main .school-eyebrow{font-size:11px}
+ .diniyah-main table.data:not(.exam-sheet table),.diniyah-main table.data:not(.exam-sheet table) tbody td,.diniyah-main .school-table{font-size:13px;line-height:1.5}
+ .diniyah-main table.data:not(.exam-sheet table) thead th{font-size:12px;font-weight:700}
+ .diniyah-main .btn,.diniyah-main .btn.sm,.diniyah-main label,.diniyah-main .school-quicklinks a,.diniyah-main .login-card label{font-size:12px}
+ .diniyah-main input,.diniyah-main select,.diniyah-main textarea,.diniyah-main .login-card input{font-size:13px}
+ .diniyah-nav-link,.diniyah-page-location strong{font-size:13px}
+ .diniyah-nav-group h2,.diniyah-brand small,.diniyah-side-user small{font-size:11px}
+ .diniyah-bottom-label{font-size:11px;letter-spacing:-.01em}
+ @media(max-width:767px){
+ body{font-size:12px}
+ .diniyah-main h1,.diniyah-layout.is-authenticated .diniyah-main .section-head h1,.diniyah-main .school-welcome h1,.diniyah-main .login-card h1{font-size:22px}
+ .diniyah-main h2,.diniyah-main .school-panel h2,.diniyah-main .school-section-title h2,.diniyah-main .dialog h2{font-size:16px}
+ .diniyah-main .school-kpi strong{font-size:24px}
+ .diniyah-main .school-kpi-head>span:first-child,.diniyah-main .school-kpi>span:first-child,.diniyah-main .school-panel p,.diniyah-main .lede,.diniyah-main .login-card .lede{font-size:12px}
+ .diniyah-main table.data:not(.exam-sheet table),.diniyah-main table.data:not(.exam-sheet table) tbody td,.diniyah-main .school-table{font-size:12px}
+ .diniyah-main table.data:not(.exam-sheet table) thead th{font-size:11px}
+ .diniyah-nav-link,.diniyah-bottom-label{font-size:11px}
+ }
+}
