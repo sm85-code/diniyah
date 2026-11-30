@@ -7,7 +7,7 @@ const J=(v:unknown,s=200)=>Response.json(v,{status:s,headers:{"Cache-Control":"p
 const uuid=(v:unknown):string=>{if(typeof v!=="string"||!/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(v))bad(400,"ID tidak valid");return v as string};
 async function guardian(r:Request):Promise<{actor:Actor;waliId:string}>{
  const a=await getActor(r.headers.get("cookie")??"");
- if(!a)bad(401,"Silakan masuk");
+ if(!a)throw new PortalError(401,"Silakan masuk");
  if(a.role!=="wali")bad(403,"Portal ini hanya untuk Wali Santri");
  const result=await pool.query("SELECT w.id FROM wali_akun m JOIN wali_santri w ON w.id=m.wali_id AND w.aktif WHERE m.user_id=$1",[a.id]);
  if(!result.rowCount)bad(403,"Akun wali belum dipetakan oleh administrator");
@@ -51,7 +51,7 @@ export async function handlePortalApi(r:Request):Promise<Response>{
    const a=await pool.query("SELECT w.nama,w.telepon,w.alamat,w.pekerjaan FROM wali_santri w WHERE w.id=$1",[waliId]);
    return J({item:a.rows[0],username:actor.username});
   }
-  bad(404,"Layanan portal tidak ditemukan");
+  return bad(404,"Layanan portal tidak ditemukan");
  }catch(e){
   if(e instanceof PortalError)return J({error:e.message},e.status);
   console.error("portal wali",e instanceof Error?e.message:String(e));

@@ -11,15 +11,15 @@ const J=(v:unknown,s=200)=>Response.json(v,{status:s,headers:{"Cache-Control":"p
 function id(v:unknown):string{if(typeof v!=="string"||!/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(v))bad(400,"ID tidak valid");return v as string}
 function text(v:unknown,name:string,max=500,required=true):string{
  if(v==null||v===""){if(required)bad(400,name+" wajib diisi");return ""}
- if(typeof v!=="string"||v.trim().length>max||(required&&!v.trim()))bad(400,name+" tidak valid");return v.trim()
+ if(typeof v!=="string"||v.trim().length>max||(required&&!v.trim()))bad(400,name+" tidak valid");return (v as string).trim()
 }
 function money(v:unknown,zero=false):number{const n=zero?nonnegativeRupiah(v):positiveRupiah(v);if(n===null)bad(400,"Nominal rupiah tidak valid");return n as number}
 function date(v:unknown):string{if(!validISODate(v))bad(400,"Tanggal tidak valid");return v as string}
 function optDate(v:unknown):string|null{return v==null||v===""?null:date(v)}
 function choose(v:unknown,options:readonly string[],name:string){if(typeof v!=="string"||!options.includes(v))bad(400,name+" tidak valid");return v}
-function bool(v:unknown,def=true):boolean{if(v===undefined)return def;if(v===true||v===false)return v;bad(400,"Nilai aktif tidak valid")}
+function bool(v:unknown,def=true):boolean{if(v===undefined)return def;if(v===true||v===false)return v;return bad(400,"Nilai aktif tidak valid")}
 async function auth(r:Request):Promise<Actor>{
- const a=await getActor(r.headers.get("cookie")??"");if(!a)bad(401,"Silakan login");
+ const a=await getActor(r.headers.get("cookie")??"");if(!a)throw new FinanceError(401,"Silakan login");
  if(!isFinanceReader(a.role))bad(403,"Keuangan hanya untuk bendahara, administrator dan kepala madrasah");
  return a as Actor;
 }
@@ -156,7 +156,7 @@ export async function handleFinanceApi(r:Request):Promise<Response>{
   if(method==="GET")return list(pool as DB,a,kind,url,p[1]);
   if(method==="POST"&&p.length===1){const b=await input(r);return tx(db=>save(db as DB,a,kind,b))}
   if(method==="PATCH"&&p.length===2){const b=await input(r);return tx(db=>save(db as DB,a,kind,b,p[1]))}
-  bad(405,"Metode tidak didukung");
+  return bad(405,"Metode tidak didukung");
  }catch(e){
   if(e instanceof FinanceError)return J({error:e.message},e.status);
   const code=(e as {code?:string}).code;
