@@ -32,7 +32,7 @@ export function AgentConnection(){
  }
  return <section className="panel" style={{padding:"1.25rem",marginTop:"1rem"}}>
   <h2 style={{margin:"0 0 .4rem"}}>Koneksi Privat ChatGPT</h2>
-  <p style={{margin:0}}>Buka plugin <a href="https://chatgpt.com/plugins/plugins_6b0d5b09596c8191907f3ba3e558cd14" target="_blank" rel="noopener noreferrer">AI Diniyah Agent</a> di akun ChatGPT Anda. Hubungkan MCP menggunakan API Key / Bearer di pengaturan plugin. Kunci hanya dapat dibuat oleh Administrator.</p>
+  <p style={{margin:0}}>Buka plugin <a href="https://chatgpt.com/plugins/plugins_6b0d393e36988191a0c067cdaf633172" target="_blank" rel="noopener noreferrer">AI Diniyah Agent</a> di akun ChatGPT Anda. Hubungkan MCP menggunakan API Key / Bearer di pengaturan plugin. Kunci hanya dapat dibuat oleh Administrator.</p>
   <p style={{marginTop:".75rem"}}>Status: {state===null?"Memuat…":state.owner_key_generated?"Kunci koneksi admin aktif":state.configured?"Koneksi lama tersedia; buat kunci baru untuk ChatGPT":"Belum dikonfigurasi"}{state?.rotated_at?" · Dibuat "+new Date(state.rotated_at*1000).toLocaleString("id-ID"):""}</p>
   <button type="button" className="btn sm" disabled={busy} onClick={()=>void rotate()}>{busy?"Memproses…":"Buat / Ganti Kunci Koneksi"}</button>
   {token?<div style={{marginTop:"1rem",padding:".85rem",border:"1px solid var(--border, #cad4ce)",borderRadius:".6rem"}}>
