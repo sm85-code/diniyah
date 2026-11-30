@@ -1,0 +1,3 @@
+import {describe,it,expect} from "vitest";import {ADMIN_SCHEMA,ADMIN_LINKS} from "./administrasi-ui";
+describe("Plan8 school administrative UI",()=>{it("has PPDB/letters/archive menus",()=>{expect(ADMIN_LINKS).toHaveLength(4);for(const k of ["pendaftaran","surat","arsip"])expect(ADMIN_SCHEMA[k]).toBeDefined()});
+ it("makes applicant parent name explicit",()=>{expect(ADMIN_SCHEMA.pendaftaran.fields.map(x=>x.name)).toEqual(expect.arrayContaining(["nama","nama_wali","jenjang_id","tahun_ajaran_id"]))});});

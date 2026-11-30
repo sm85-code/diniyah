@@ -97,6 +97,20 @@ Impor Excel kini menjaga nama santri, wali dan asatidz dalam format kapital. Cat
 
 Tersedia Presensi Harian, Jurnal Mengajar, Capaian Santri (hafalan, bacaan, adab, keterampilan), Pembinaan & Prestasi, Rekap Perkembangan (cetak dan ekspor Excel), Penugasan Asatidz dan Pemetaan Akun asatidz/wali. Data terintegrasi dengan kelas, semester, jadwal dan Riwayat Pendidikan dari Plan #1–#4. Baca [SOP Pembelajaran dan Kesantrian](docs/sop-pembelajaran-kesiswaan.md).
 
-## Fitur lanjutan di luar Plan #1–#5
+## Plan #6 — Keuangan & Kegiatan Madrasah
 
-Keuangan madrasah (iuran, bisyarah, anggaran, kas), portal wali santri, PPDB, administrasi dokumen lanjutan dan integrasi AI Business Tools khusus Diniyah belum dibangun. Pemetaan akun wali tidak otomatis memberikan akses portal.
+Bagan akun Kas/Bank/Pendapatan/Beban/Kewajiban, anggaran per tahun ajaran dan kegiatan kalender, buku kas Masuk/Keluar, tagihan/iuran santri, pembayaran sebagian, bisyarah asatidz, pembatalan transaksi dengan alasan yang diaudit, saldo, anggaran vs realisasi dan rekap kegiatan. Akses: Admin/Bendahara tulis, Kepala Madrasah baca. Transaksi keuangan aktif tidak dapat diubah/dihapus.
+
+## Plan #7 — Portal Wali Santri
+
+Wali login dengan akun yang sudah dipetakan ke wali_santri, dan hanya dapat membaca santri yang benar-benar terhubung melalui santri_wali. Ditampilkan riwayat kelas, jadwal aktif, presensi, iuran, kalender dan rapor yang telah disahkan. Data lain tidak dibuka.
+
+## Plan #8 — Administrasi & PPDB
+
+PPDB internal (Diajukan → Diverifikasi → Diterima/Ditolak), penerimaan atomik menjadi santri+wali+riwayat, surat draf/terbit dan cetak, metadata arsip. Sistem menolak duplikasi identitas calon. Arsip belum menerima unggah berkas dan PPDB belum terbuka publik.
+
+Panduan operasional: [SOP Plan #6–#8](docs/sop-plans6-8.md).
+
+## Fitur lanjutan di luar Plan #8
+
+Pembayaran online, portal komunikasi guru-wali, PPDB publik dan unggah berkas arsip, serta integrasi AI Business Tools khusus Diniyah belum dibangun. Aplikasi Rajaban terpisah, tidak tersentuh.
