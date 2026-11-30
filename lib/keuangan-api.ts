@@ -75,10 +75,10 @@ async function save(db:DB,a:Actor,k:K,b:Record<string,any>,key?:string){
  let old:any=null;
  if(key){
   old=await one(db,"SELECT * FROM "+tables[k]+" WHERE id=$1 FOR UPDATE",[id(key)],"Data");
-  if(k==="tagihan"){const paid=Number((await db.query("SELECT coalesce(sum(t.jumlah),0)::bigint AS n FROM keuangan_pembayaran p JOIN keuangan_transaksi t ON t.id=p.transaksi_id AND t.status='Aktif' WHERE p.tagihan_id=$1",[key])).rows[0].n);if(v.nominal<paid)bad(409,"Nominal tagihan tidak boleh lebih kecil dari jumlah yang telah dibayar")}
+  if(k==="tagihan"){const paid=Number((await db.query("SELECT coalesce(sum(t.jumlah),0)::bigint AS n FROM keuangan_pembayaran p JOIN keuangan_transaksi t ON t.id=p.transaksi_id AND t.status='Aktif' WHERE p.tagihan_id=$1",[key])).rows[0].n);if(paid>0)bad(409,"Tagihan yang telah memiliki pembayaran tidak boleh diubah. Gunakan transaksi koreksi/pembatalan beralasan.")}
   if(k==="bisyarah"&&old.status==="Dibayar")bad(409,"Bisyarah yang telah dibayar tidak boleh diubah");
   if(k==="akun"&&((v.kode!==old.kode)||(v.jenis!==old.jenis))){
-   const used=await db.query("SELECT 1 FROM keuangan_transaksi WHERE akun_id=$1 OR kas_id=$1 LIMIT 1",[key]);
+   const used=await db.query("SELECT 1 FROM keuangan_transaksi WHERE akun_id=$1 OR kas_id=$1 UNION ALL SELECT 1 FROM keuangan_anggaran WHERE akun_id=$1 LIMIT 1",[key]);
    if(used.rowCount)bad(409,"Kode/jenis akun tidak dapat diubah setelah dipakai transaksi");
   }
  }

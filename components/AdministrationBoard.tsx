@@ -72,9 +72,9 @@ export function AdministrationBoard({resource}:{resource:string}){
      items.map((item,i)=><tr key={item.id}><td>{(page-1)*50+i+1}</td>{cols.map(f=><td key={f.name}>{getLabel(item,f,meta)}</td>)}
       {resource!=="arsip"?<td>{item.status}</td>:null}
       <td><div className="actions">
-       {(resource==="arsip"||resource==="surat"&&item.status==="Draf"||resource==="pendaftaran"&&["Diajukan","Diverifikasi"].includes(item.status))?<button className="btn outline sm" type="button" onClick={()=>setEdit(item)}>Ubah</button>:null}
+       {(resource==="arsip"||resource==="surat"&&item.status==="Draf"||resource==="pendaftaran"&&item.status==="Diajukan")?<button className="btn outline sm" type="button" onClick={()=>setEdit(item)}>Ubah</button>:null}
        {resource==="pendaftaran"&&item.status==="Diajukan"?<button className="btn sm" type="button" onClick={()=>void transition(item,"Diverifikasi")}>Verifikasi</button>:null}
-       {resource==="pendaftaran"&&item.status==="Diverifikasi"?<button className="btn sm" type="button" onClick={()=>{setAccept(item);setKelas("");setWali("");setAcceptError("")}}>Terima</button>:null}
+       {resource==="pendaftaran"&&item.status==="Diverifikasi"?<><button className="btn sm" type="button" onClick={()=>{setAccept(item);setKelas("");setWali("");setAcceptError("")}}>Terima</button><button className="btn outline sm" type="button" onClick={()=>void transition(item,"Diajukan")}>Revisi Data</button></>:null}
        {resource==="pendaftaran"&&["Diajukan","Diverifikasi"].includes(item.status)?<button className="btn outline sm" type="button" onClick={()=>void transition(item,"Ditolak")}>Tolak</button>:null}
        {resource==="surat"&&item.status==="Draf"?<button className="btn sm" type="button" onClick={()=>void publish(item)}>Terbitkan</button>:null}
        {resource==="surat"?<button className="btn outline sm" type="button" onClick={()=>printLetter(item)}>Cetak</button>:null}

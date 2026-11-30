@@ -60,7 +60,7 @@ async function save(db:DB,a:Actor,k:K,b:Record<string,any>,key?:string){
  let old:any=null;
  if(key){old=await one(db,"SELECT * FROM "+conf.table+" WHERE id=$1 FOR UPDATE",[uuid(key)],"Data");
   if(k==="surat"&&old.status==="Terbit")bad(409,"Surat terbit tidak dapat diubah; buat surat revisi dengan nomor baru");
-  if(k==="pendaftaran"&&["Diterima","Ditolak"].includes(old.status))bad(409,"Pendaftaran berstatus final tidak dapat diubah");
+  if(k==="pendaftaran"&&old.status!=="Diajukan")bad(409,"Ubah data calon santri hanya ketika status Diajukan. Kembalikan status Diverifikasi ke Diajukan sebelum mengedit.");
   if(k==="pendaftaran"&&v.jenjang_id!==old.jenjang_id){const exists=await db.query("SELECT 1 FROM administrasi_pendaftaran WHERE id=$1 AND santri_id IS NOT NULL",[key]);if(exists.rowCount)bad(409,"Santri diterima tidak boleh pindah jenjang via pendaftaran")}
  }
  await validate(db,k,v);
@@ -87,6 +87,9 @@ async function accept(db:DB,a:Actor,key:string,b:Record<string,any>){
  if(record.status!=="Diverifikasi")bad(409,"Verifikasi data calon santri sebelum penerimaan");
  if(record.santri_id)bad(409,"Calon santri sudah dikonversi");
  const kelas=await one(db,"SELECT * FROM kelas WHERE id=$1 AND aktif",[uuid(b.kelas_id)],"Kelas aktif");
+ const schoolYear=await one(db,"SELECT mulai,selesai FROM tahun_ajaran WHERE id=$1",[record.tahun_ajaran_id],"Tahun ajaran");
+ const entered=b.tanggal_masuk?date(b.tanggal_masuk):null;
+ if(entered&&((schoolYear.mulai&&entered<String(schoolYear.mulai).slice(0,10))||(schoolYear.selesai&&entered>String(schoolYear.selesai).slice(0,10))))bad(400,"Tanggal masuk di luar tahun ajaran pendaftaran");
  if(kelas.jenjang_id!==record.jenjang_id)bad(400,"Kelas tidak sesuai jenjang pendaftaran");
  const duplicate=await db.query("SELECT id FROM santri_master WHERE nama=$1 AND jenis_kelamin=$2 AND tanggal_lahir IS NOT DISTINCT FROM $3::date LIMIT 1",[record.nama,record.jenis_kelamin,record.tanggal_lahir]);
  if(duplicate.rowCount)bad(409,"Ada santri beridentitas sama. Periksa data master sebelum menerima");
@@ -100,7 +103,7 @@ async function accept(db:DB,a:Actor,key:string,b:Record<string,any>){
   else guardianId=(await db.query("INSERT INTO wali_santri(nama,telepon,alamat) VALUES($1,$2,$3) RETURNING id",[record.nama_wali,record.telepon_wali,record.alamat])).rows[0].id;
  }
  await db.query("INSERT INTO santri_wali(santri_id,wali_id,hubungan,utama) VALUES($1,$2,'Wali',true)",[sid,guardianId]);
- await db.query("INSERT INTO riwayat_pendidikan(santri_id,kelas_id,tahun_ajaran_id,status,tanggal_masuk) VALUES($1,$2,$3,'Aktif',$4)",[sid,kelas.id,record.tahun_ajaran_id,b.tanggal_masuk?date(b.tanggal_masuk):null]);
+ await db.query("INSERT INTO riwayat_pendidikan(santri_id,kelas_id,tahun_ajaran_id,status,tanggal_masuk) VALUES($1,$2,$3,'Aktif',$4)",[sid,kelas.id,record.tahun_ajaran_id,entered]);
  await db.query("UPDATE administrasi_pendaftaran SET status='Diterima',santri_id=$1,diubah=now() WHERE id=$2",[sid,key]);
  await audit(db,a,"terima-ppdb","administrasi-pendaftaran",key,{santri_id:sid,kelas_id:kelas.id,wali_id:guardianId});
  return J({ok:true,santri_id:sid,wali_id:guardianId},201);
