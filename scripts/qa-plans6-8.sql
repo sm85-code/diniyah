@@ -23,6 +23,8 @@ DECLARE
  register_id uuid;
  letter_id uuid;
  pupil2 uuid;
+ event_id uuid;
+ event_budget uuid;
  n bigint;
 BEGIN
  SELECT id INTO actor FROM users WHERE role='admin' AND active LIMIT 1;
@@ -67,6 +69,11 @@ BEGIN
  INSERT INTO keuangan_transaksi(tanggal,nomor,uraian,jenis,akun_id,kas_id,tahun_ajaran_id,jumlah,dibuat_oleh)
  VALUES('2026-11-30','QA-B-001','Bisyarah','Keluar',beban,kas,year_id,80000,actor) RETURNING id INTO expense;
  UPDATE keuangan_bisyarah SET status='Dibayar',transaksi_id=expense WHERE id=bis;
+ INSERT INTO kalender_akademik(tahun_ajaran_id,judul,kategori,mulai,selesai) VALUES(year_id,'QA KEGIATAN','Kegiatan','2026-11-30','2026-11-30') RETURNING id INTO event_id;
+ INSERT INTO keuangan_kegiatan(kalender_id,nilai,dibuat_oleh) VALUES(event_id,100000,actor) RETURNING id INTO event_budget;
+ UPDATE keuangan_transaksi SET kegiatan_id=event_budget WHERE id=expense;
+ SELECT sum(jumlah) INTO n FROM keuangan_transaksi WHERE kegiatan_id=event_budget AND status='Aktif' AND jenis='Keluar';
+ IF n<>80000 THEN RAISE EXCEPTION 'Activity spending link invalid %',n; END IF;
  BEGIN
   UPDATE keuangan_bisyarah SET status='Dibayar',transaksi_id=NULL WHERE id=bis;
   RAISE EXCEPTION 'Expected paid bisyarah needs transaction';
@@ -92,6 +99,6 @@ BEGIN
   UPDATE administrasi_surat SET status='Terbit',diterbitkan=NULL WHERE id=letter_id;
   RAISE EXCEPTION 'Expected issued letter needs date';
  EXCEPTION WHEN check_violation THEN NULL; END;
- RAISE NOTICE 'QA PASS Plan 6-8: guardian scope, tuition partial payments, cancellation, bisyarah, PPDB conversion, letter issuance, archive';
+ RAISE NOTICE 'QA PASS Plan 6-8: guardian scope, activity budgets, tuition partial payments, cancellation, bisyarah, PPDB conversion, letter issuance, archive';
 END $$;
 ROLLBACK;
