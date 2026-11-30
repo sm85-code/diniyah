@@ -41,7 +41,7 @@ export function GuardianPortal(){
     <thead><tr><th>Hari</th><th>Mulai</th><th>Selesai</th><th>Mapel</th><th>Asatidz</th></tr></thead><tbody>{detail.jadwal.map((x,i)=><tr key={i}><td>{["","Senin","Selasa","Rabu","Kamis","Jumat","Sabtu","Ahad"][x.hari]??x.hari}</td><td>{String(x.mulai).slice(0,5)}</td><td>{String(x.selesai).slice(0,5)}</td><td>{x.mapel}</td><td>{x.pengajar}</td></tr>)}
     {!detail.jadwal.length?<tr><td colSpan={5}>Belum ada jadwal aktif.</td></tr>:null}</tbody></table></div></section>
    <section className="school-panel"><h2>Kehadiran Harian Terbaru</h2><div className="table-shell" role="region" aria-label="Presensi anak" tabIndex={0}><table className="data school-table">
-    <thead><tr><th>No.</th><th>Tanggal</th><th>Kehadiran</th></tr></thead><tbody>{detail.presensi.map((r,i)=><tr key={i}><td>{i+1}</td><td>{dt(r.tanggal)}</td><td>{r.status}</td></tr>)}
+    <thead><tr><th className="col-no">No.</th><th>Tanggal</th><th>Kehadiran</th></tr></thead><tbody>{detail.presensi.map((r,i)=><tr key={i}><td>{i+1}</td><td>{dt(r.tanggal)}</td><td>{r.status}</td></tr>)}
     {!detail.presensi.length?<tr><td colSpan={3}>Belum ada presensi.</td></tr>:null}</tbody></table></div></section>
    <section className="school-panel"><h2>Tagihan & Pembayaran</h2><div className="table-shell" role="region" aria-label="Tagihan santri" tabIndex={0}><table className="data school-table">
     <thead><tr><th>Tagihan</th><th>Tahun</th><th>Jatuh Tempo</th><th>Nominal</th><th>Terbayar</th><th>Sisa</th></tr></thead><tbody>{detail.tagihan.map(x=><tr key={x.id}><td>{x.nama}</td><td>{x.tahun_ajaran}</td><td>{dt(x.jatuh_tempo)}</td><td>{rupiah(Number(x.nominal))}</td><td>{rupiah(Number(x.terbayar))}</td><td>{rupiah(Number(x.nominal)-Number(x.terbayar))}</td></tr>)}
@@ -49,7 +49,7 @@ export function GuardianPortal(){
    <section className="school-panel"><h2>Rapor yang Sudah Disahkan</h2>
     {detail.rapor.map((r,i)=>{const snap=r.snapshot as {mata_pelajaran?:{nama:string;akhir:number|null}[];catatan?:{keputusan:string;saran:string};absensi?:{Hadir?:number;Alpa?:number;Sakit?:number;Izin?:number}}|null;
      return <div className="guardian-rapor" key={i}><div className="section-head"><div><h3>{r.ujian} · Versi {r.versi}</h3><p className="learning-hint">Disahkan {dt(r.disahkan_pada)} · Rata-rata {r.nilai_akhir??"—"}</p></div></div>
-      <div className="table-shell" role="region" tabIndex={0} aria-label={"Rapor "+r.ujian}><table className="data school-table"><thead><tr><th>No.</th><th>Mata Pelajaran</th><th>Nilai Akhir</th></tr></thead><tbody>{(snap?.mata_pelajaran??[]).map((m,j)=><tr key={j}><td>{j+1}</td><td>{m.nama}</td><td>{m.akhir??"—"}</td></tr>)}
+      <div className="table-shell" role="region" tabIndex={0} aria-label={"Rapor "+r.ujian}><table className="data school-table"><thead><tr><th className="col-no">No.</th><th>Mata Pelajaran</th><th>Nilai Akhir</th></tr></thead><tbody>{(snap?.mata_pelajaran??[]).map((m,j)=><tr key={j}><td>{j+1}</td><td>{m.nama}</td><td>{m.akhir??"—"}</td></tr>)}
        {!snap?.mata_pelajaran?.length?<tr><td colSpan={3}>Rincian tidak tersedia pada snapshot.</td></tr>:null}</tbody></table></div>
       <p><strong>Keputusan:</strong> {snap?.catatan?.keputusan??"—"}</p><p><strong>Saran:</strong> {snap?.catatan?.saran??"—"}</p>
      </div>})}

@@ -45,7 +45,7 @@ export function AccountMapping(){
   </form>
   <section className="school-panel"><h2>Daftar Pemetaan</h2>
    <div className="table-shell" role="region" aria-label="Daftar pemetaan akun" tabIndex={0}>
-    <table className="data school-table"><thead><tr><th>No.</th><th>Akun</th><th>Pengguna</th><th>Identitas Asli</th><th>Aksi</th></tr></thead><tbody>
+    <table className="data school-table"><thead><tr><th className="col-no">No.</th><th>Akun</th><th>Pengguna</th><th>Identitas Asli</th><th>Aksi</th></tr></thead><tbody>
      {rows.map((r,i)=><tr key={r.user_id}><td>{i+1}</td><td>{r.username}</td><td>{r.display_name}</td><td>{r.nama}</td>
        <td><button type="button" className="btn outline sm" onClick={()=>void remove(r)}>Lepas</button></td></tr>)}
      {!rows.length?<tr><td colSpan={5}>Belum ada akun yang dipetakan.</td></tr>:null}

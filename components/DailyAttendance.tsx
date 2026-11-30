@@ -54,7 +54,7 @@ export function DailyAttendance(){
      <button type="button" className="btn outline sm" disabled={!rows.length||busy} onClick={()=>setEntry(v=>Object.fromEntries(rows.map(p=>[p.id,{status:"Hadir",catatan:v[p.id]?.catatan??""}])))}>Tandai Semua Hadir</button>
     </div>
     <div className="table-shell" tabIndex={0} role="region" aria-label="Presensi harian">
-     <table className="data school-table"><thead><tr><th>No.</th><th>NIS</th><th>Nama Santri</th><th>Kehadiran</th><th>Catatan</th></tr></thead><tbody>
+     <table className="data school-table"><thead><tr><th className="col-no">No.</th><th>NIS</th><th>Nama Santri</th><th>Kehadiran</th><th>Catatan</th></tr></thead><tbody>
       {rows.map((p,i)=><tr key={p.id}><td>{i+1}</td><td>{p.nis??"—"}</td><td>{p.nama}</td>
        <td><select aria-label={"Kehadiran "+p.nama} value={entry[p.id]?.status??""} onChange={e=>setEntry(v=>({...v,[p.id]:{status:e.target.value,catatan:v[p.id]?.catatan??""}}))}>
         <option value="">Belum dicatat</option>{STATUSES.map(s=><option key={s}>{s}</option>)}</select></td>

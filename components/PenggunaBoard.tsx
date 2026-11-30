@@ -87,7 +87,7 @@ export function PenggunaBoard() {
           <table className="data">
             <thead>
               <tr>
-                <th className="sticky-no">No.</th>
+                <th className="sticky-no col-no">No.</th>
                 <th className="sticky-nama">Nama</th>
                 <th>Nama pengguna</th>
                 <th>Peran</th>
@@ -98,7 +98,7 @@ export function PenggunaBoard() {
             <tbody>
               {items.map((row, index) => (
                 <tr key={row.id}>
-                  <td className="sticky-no num">{index + 1}</td>
+                  <td className="sticky-no col-no num">{index + 1}</td>
                   <td className="sticky-nama nama">{row.displayName}</td>
                   <td>{row.username}</td>
                   <td>{ROLE_LABEL[row.role]}</td>

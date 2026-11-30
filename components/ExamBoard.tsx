@@ -85,7 +85,7 @@ export function ExamBoard({resource}:{resource:string}){
   </div>
   {error?<p role="alert" className="alert">{error}</p>:null}
   <div className="card"><div className="table-shell" tabIndex={0} role="region" aria-label={config.title}>
-   <table className="data school-table"><thead><tr><th>No.</th>{fields.filter(f=>!["keterangan","catatan","pertanyaan","pilihan","kunci_jawaban","petunjuk","sikap","prestasi","saran","lokasi"].includes(f.name)).map(f=><th key={f.name}>{f.label}</th>)}{writable?<th>Tindakan</th>:null}</tr></thead>
+   <table className="data school-table"><thead><tr><th className="col-no">No.</th>{fields.filter(f=>!["keterangan","catatan","pertanyaan","pilihan","kunci_jawaban","petunjuk","sikap","prestasi","saran","lokasi"].includes(f.name)).map(f=><th key={f.name}>{f.label}</th>)}{writable?<th>Tindakan</th>:null}</tr></thead>
    <tbody>{busy?<tr><td colSpan={fields.length+2}>Memuat…</td></tr>:items.length===0?<tr><td colSpan={fields.length+2}>Belum ada data.</td></tr>:items.map((item,i)=><tr key={item.id}>
     <td>{(page-1)*50+i+1}</td>
     {fields.filter(f=>!["keterangan","catatan","pertanyaan","pilihan","kunci_jawaban","petunjuk","sikap","prestasi","saran","lokasi"].includes(f.name)).map(f=><td key={f.name}>

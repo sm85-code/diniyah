@@ -68,7 +68,7 @@ export function AdministrationBoard({resource}:{resource:string}){
    <option value="">Semua Tahun</option>{meta?.tahun.map(x=><option value={x.id} key={x.id}>{x.nama}</option>)}</select></label></div>:null}
   {error?<p className="alert" role="alert">{error}</p>:null}
   <div className="card"><div className="table-shell" role="region" aria-label={config.title} tabIndex={0}><table className="data school-table">
-   <thead><tr><th>No.</th>{cols.map(x=><th key={x.name}>{x.label}</th>)}{resource!=="arsip"?<th>Status</th>:null}<th>Aksi</th></tr></thead><tbody>
+   <thead><tr><th className="col-no">No.</th>{cols.map(x=><th key={x.name}>{x.label}</th>)}{resource!=="arsip"?<th>Status</th>:null}<th>Aksi</th></tr></thead><tbody>
     {busy?<tr><td colSpan={cols.length+3}>Memuat…</td></tr>:items.length===0?<tr><td colSpan={cols.length+3}>Belum ada data.</td></tr>:
      items.map((item,i)=><tr key={item.id}><td>{(page-1)*50+i+1}</td>{cols.map(f=><td key={f.name}>{getLabel(item,f,meta)}</td>)}
       {resource!=="arsip"?<td>{item.status}</td>:null}

@@ -106,7 +106,7 @@ export function ReportsBoard(){
   {book?<><div className="school-panel"><h2>Leger Nilai · {book.periode.nama}</h2>
     <p>Bobot penilaian: <strong>{num(book.total_bobot)}%</strong> {Math.abs(book.total_bobot-100)>0.001?"· Atur menjadi 100% sebelum pengesahan":""} · {book.peserta.length} peserta</p>
     <div className="table-shell"><table className="data school-table">
-     <thead><tr><th>No.</th><th>Peserta</th><th>Kelas</th>{book.mapel.map(m=><th key={m.id}>{m.nama}</th>)}<th>Rerata</th><th>Peringkat Kelas</th><th>Rapor</th><th>Aksi</th></tr></thead>
+     <thead><tr><th className="col-no">No.</th><th>Peserta</th><th>Kelas</th>{book.mapel.map(m=><th key={m.id}>{m.nama}</th>)}<th>Rerata</th><th>Peringkat Kelas</th><th>Rapor</th><th>Aksi</th></tr></thead>
      <tbody>{book.peserta.map((p,i)=><tr key={p.id}><td>{i+1}</td><td>{p.santri}<small style={{display:"block"}}>{p.nomor}</small></td><td>{p.kelas}</td>
       {book.mapel.map(m=><td key={m.id}>{num(p.mapel.find(x=>x.id===m.id)?.akhir??null)}</td>)}
       <td><strong>{num(p.rerata)}</strong></td><td>{p.peringkat??"—"}</td><td>{p.rapor_id?"Disahkan":"Belum disahkan"}</td>

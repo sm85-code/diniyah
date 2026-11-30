@@ -52,7 +52,7 @@ export function FinanceBoard({resource}:{resource:string}){
    <select value={year} onChange={e=>{setYear(e.target.value);setPage(1)}}><option value="">Semua Tahun</option>{meta?.tahun.map(y=><option key={y.id} value={y.id}>{y.nama}</option>)}</select></label></div>
   {error?<p role="alert" className="alert">{error}</p>:null}
   <div className="card"><div className="table-shell" role="region" aria-label={conf.title} tabIndex={0}>
-   <table className="data school-table"><thead><tr><th>No.</th>{columns.map(f=><th key={f.name}>{f.label}</th>)}
+   <table className="data school-table"><thead><tr><th className="col-no">No.</th>{columns.map(f=><th key={f.name}>{f.label}</th>)}
     {resource==="tagihan"?<><th>Dibayar</th><th>Sisa</th></>:null}
     {resource==="bisyarah"?<th>Status</th>:null}
     {resource==="transaksi"?<th>Status</th>:null}
