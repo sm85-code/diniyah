@@ -130,7 +130,6 @@ body .page{width:min(1260px,100%);margin:0 auto;padding:1.4rem clamp(.8rem,2.6vw
 .learning-report .school-kpis{margin-top:1rem}
 .school-filter input[type=date]{min-height:40px;width:100%;min-width:140px;padding:.5rem;border:1px solid #cbdacb;border-radius:8px;background:#fff;color:#173b2a}
 .school-table select,.school-table input{min-height:36px;border:1px solid #cbdacb;border-radius:7px;padding:.35rem .45rem;max-width:240px;background:#fff;color:#173b2a}
-.school-table th:first-child,.school-table td:first-child{width:48px;min-width:48px;max-width:48px;text-align:center;white-space:nowrap}
 .learning-panel .exam-nav-grid a{min-height:50px;display:flex;align-items:center;justify-content:center}
 @media(max-width:720px){.learning-report .learning-summary{grid-template-columns:1fr}.learning-report .school-filter{min-width:130px}}
 @media print{
@@ -152,7 +151,6 @@ body .page{width:min(1260px,100%);margin:0 auto;padding:1.4rem clamp(.8rem,2.6vw
 .school-page .school-filter select,.school-page .school-filter input{max-width:100%;width:100%;border-radius:8px;border:1px solid #c8d8c9;background:#fff;color:#16442f;min-height:40px;padding:.45rem .6rem}
 .school-page .table-shell{max-width:100%;overflow-x:auto;overscroll-behavior-x:contain}
 .school-page .school-table{width:100%;min-width:max-content}
-.school-page .school-table th:first-child,.school-page .school-table td:first-child{min-width:46px;max-width:46px;width:46px;text-align:center;white-space:nowrap}
 .school-page .school-table .actions{display:flex;flex-wrap:nowrap;gap:.3rem}
 @media(max-width:730px){.finance-home .learning-summary{grid-template-columns:1fr}.school-page .school-table{font-size:.82rem}}
 @media print{.guardian-portal .school-toolbar,.guardian-portal .school-footer,.school-page .actions{display:none!important}.guardian-portal .school-panel{break-inside:avoid}.guardian-portal .table-shell{overflow:visible!important}}
