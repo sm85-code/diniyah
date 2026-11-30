@@ -10,7 +10,7 @@ const uuid=(v:unknown):string=>{if(typeof v!=="string"||!/^[0-9a-f]{8}-(?:[0-9a-
 const uid=(v:unknown):string=>{if(typeof v!=="string"||!/^[a-zA-Z0-9_-]{1,90}$/.test(v))invalid(400,"ID akun tidak valid");return v as string};
 const txt=(v:unknown,name:string,max=4000,required=true):string=>{if(v==null||v===""){if(required)invalid(400,name+" wajib diisi");return ""}if(typeof v!=="string"||v.trim().length>max||(required&&!v.trim()))invalid(400,name+" tidak valid");return (v as string).trim()};
 const dt=(v:unknown):string=>{const s=isoDate(v);if(!s)invalid(400,"Tanggal tidak valid");return s as string};
-const sel=(v:unknown,list:readonly string[],name:string):string=>{if(typeof v!=="string"||!list.includes(v))invalid(400,name+" tidak valid");return v};
+const sel=(v:unknown,list:readonly string[],name:string):string=>{if(typeof v!=="string"||!list.includes(v))invalid(400,name+" tidak valid");return v as string};
 const dateVal=(v:any):string|null=>v==null?null:v instanceof Date?v.toISOString().slice(0,10):String(v).slice(0,10);
 const respond=(v:unknown,status=200)=>Response.json(v,{status,headers:{"Cache-Control":"private,no-store","X-Content-Type-Options":"nosniff"}});
 const EDITORS=["admin","kepala_madrasah","operator"];
@@ -217,7 +217,7 @@ export async function handleLearningApi(r:Request):Promise<Response>{
    if(method==="GET"&&parts.length===1)return accountList(pool as DB,a,k);
    if(method==="POST"&&parts.length===1){const b=await input(r);return transaction(db=>accountSave(db as DB,a,k,b))}
    if(method==="DELETE"&&parts.length===2)return transaction(db=>accountDelete(db as DB,a,k,parts[1]));
-   invalid(405,"Metode tidak didukung");
+   return invalid(405,"Metode tidak didukung");
   }
   const k=parts[0] as K;
   if(!Object.hasOwn(schema,k)||parts.length>2)invalid(404,"Halaman tidak ditemukan");
@@ -225,7 +225,7 @@ export async function handleLearningApi(r:Request):Promise<Response>{
   if(method==="POST"&&parts.length===1){const b=await input(r);return transaction(db=>save(db as DB,a,k,b))}
   if(method==="PATCH"&&parts.length===2){const b=await input(r);return transaction(db=>save(db as DB,a,k,b,parts[1]))}
   if(method==="DELETE"&&parts.length===2)return transaction(db=>drop(db as DB,a,k,parts[1]));
-  invalid(405,"Metode tidak didukung");
+  return invalid(405,"Metode tidak didukung");
  }catch(e){
   if(e instanceof Err)return respond({error:e.message},e.status);
   const code=(e as {code?:string}).code;
