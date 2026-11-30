@@ -39,6 +39,19 @@ Akun lama dengan role Rajaban tidak diberi akses master Diniyah baru.
 
 Buka halaman **Santri**, **Wali**, atau **Asatidz** lalu **Ekspor Excel** untuk mendapatkan file dengan header siap diisi. Gunakan **Impor Excel** untuk memasukkan kembali file `.xlsx`. Maksimal 1.000 baris per file, 5 MB. Import dilakukan dalam satu transaksi: jika ada kesalahan atau kode/NIS duplikat, semua baris dalam file dibatalkan. Kolom `nama` wajib. Untuk santri, `jenis_kelamin` juga wajib (`L` atau `P`). Impor hanya **menambah** data, bukan menimpa.
 
+
+
+## Plan #9 — AI Diniyah Agent (privat)
+
+Endpoint MCP khusus owner tersedia di \`/mcp\` melalui Streamable HTTP JSON-RPC (2025-03-26).
+Identitas administrator sekolah untuk panggilan API MCP adalah **akun layanan khusus**; ia tidak memakai akun/kata sandi manusia dan seluruh perubahan diaudit dengan ID layanan.
+Kredensial MCP disimpan sebagai SHA-256 di environment, sedangkan token sesi akun layanan hanya di environment server (tidak di Git/URL).
+Tidak ada akses MCP untuk Kepala Madrasah, Operator, Bendahara, Asatidz, Wali, atau publik.
+Alat yang tersedia: \`diniyah_baca\`, \`diniyah_tambah\`, \`diniyah_ubah\`, \`diniyah_keuangan_catat\`, \`diniyah_ujian_simpan\`, \`diniyah_tindakan\`, \`diniyah_hapus\`.
+Semua akses data melewati handler API Diniyah dan validasi aturan bisnis; tidak ada tool SQL bebas.
+WRITE wajib idempotency key, sedangkan operasi SENSITIVE_WRITE perlu approval yang dapat diperiksa oleh Administrator di \`/pengaturan/ai\`.
+Permintaan approval berlaku 15 menit, diikat ke parameter persis dan hanya bisa digunakan sekali. Jika sebuah write memiliki status tidak pasti, jangan ulangi secara otomatis.
+
 ## Infrastruktur
 
 - Next.js 16, React 19, TypeScript, PostgreSQL 18, Node 22, Docker, Caddy HTTPS.

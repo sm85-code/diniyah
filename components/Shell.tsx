@@ -62,7 +62,8 @@ const groups:{label:string;items:NavigationItem[]}[]=[
   {label:"Pengguna",href:"/pengguna",roles:["admin"],glyph:"users"},
   {label:"Log Aktivitas",href:"/aktivitas",roles:["admin","kepala_madrasah"],glyph:"history"},
   {label:"Penugasan Asatidz",href:"/pembelajaran/penugasan",roles:["admin","kepala_madrasah"],glyph:"calendar"},
-  {label:"Pemetaan Akun",href:"/pembelajaran/akun",roles:["admin"],glyph:"users"}
+  {label:"Pemetaan Akun",href:"/pembelajaran/akun",roles:["admin"],glyph:"users"},
+  {label:"AI Diniyah Agent",href:"/pengaturan/ai",roles:["admin"],glyph:"settings"}
  ]}
 ];
 function NavGlyph({name}:{name:string}){
