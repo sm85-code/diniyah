@@ -1,0 +1,12 @@
+/* Global table layout */
+.diniyah-main .table-shell{max-width:100%;overflow-x:auto;overscroll-behavior-x:contain}
+.diniyah-main table.data{width:max-content;min-width:100%;table-layout:auto;border-collapse:separate;border-spacing:0}
+.diniyah-main table.data :is(th,td){box-sizing:border-box;max-width:none;overflow-wrap:anywhere;word-break:normal}
+.diniyah-main table.data tbody td{overflow:hidden;white-space:normal;text-overflow:clip}
+.diniyah-main table.data thead th{white-space:normal;overflow-wrap:anywhere}
+.diniyah-main table.data :is(th,td).col-no{width:3.65rem;min-width:3.65rem;max-width:3.65rem;text-align:center;white-space:nowrap;padding-left:.35rem!important;padding-right:.35rem!important;overflow:hidden}
+.diniyah-main table.data :is(th,td).sticky-no,.diniyah-main table.data :is(th,td).sticky-nama{position:static;left:auto;z-index:auto;width:auto;min-width:0;max-width:none;box-shadow:none}
+.diniyah-main table.data :is(th,td).sticky-no.col-no{width:3.65rem;min-width:3.65rem;max-width:3.65rem}
+.diniyah-main table.data thead :is(th.sticky-no,th.sticky-nama){position:sticky;top:0;z-index:4}
+@media(max-width:700px){.diniyah-main table.data{min-width:max(640px,100%)}.diniyah-main table.data :is(th,td).col-no,.diniyah-main table.data :is(th,td).sticky-no.col-no{width:3.1rem;min-width:3.1rem;max-width:3.1rem;padding-left:.25rem!important;padding-right:.25rem!important}}
+@media print{.diniyah-main table.data{width:100%;min-width:0}.diniyah-main table.data thead th{position:static}}
