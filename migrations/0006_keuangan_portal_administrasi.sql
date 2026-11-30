@@ -27,9 +27,14 @@ CREATE TABLE IF NOT EXISTS keuangan_transaksi (
  tahun_ajaran_id uuid REFERENCES tahun_ajaran(id) ON DELETE RESTRICT,
  jumlah bigint NOT NULL CHECK(jumlah>0 AND jumlah<=1000000000000),
  referensi varchar(120) NOT NULL DEFAULT '',
+ status varchar(10) NOT NULL DEFAULT 'Aktif' CHECK(status IN ('Aktif','Batal')),
+ alasan_batal varchar(500),
+ dibatalkan_oleh text REFERENCES users(id) ON DELETE RESTRICT,
+ dibatalkan_pada timestamptz,
  dibuat_oleh text NOT NULL REFERENCES users(id) ON DELETE RESTRICT,
  dibuat timestamptz NOT NULL DEFAULT now(),
- CHECK(akun_id<>kas_id)
+ CHECK(akun_id<>kas_id),
+ CHECK((status='Batal')=(dibatalkan_pada IS NOT NULL))
 );
 CREATE INDEX IF NOT EXISTS transaksi_kas_tanggal ON keuangan_transaksi(kas_id,tanggal);
 CREATE INDEX IF NOT EXISTS transaksi_akun_tanggal ON keuangan_transaksi(akun_id,tanggal);
