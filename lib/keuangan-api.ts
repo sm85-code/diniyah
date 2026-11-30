@@ -29,19 +29,21 @@ async function input(r:Request):Promise<Record<string,any>>{const raw=await r.te
 async function tx<T>(fn:(db:PoolClient)=>Promise<T>):Promise<T>{const db=await pool.connect();try{await db.query("BEGIN");const result=await fn(db);await db.query("COMMIT");return result}catch(e){await db.query("ROLLBACK");throw e}finally{db.release()}}
 async function one(db:DB,sql:string,args:any[],name="Data"){const row=(await db.query(sql,args)).rows[0];if(!row)bad(404,name+" tidak ditemukan");return row}
 async function audit(db:DB,a:Actor,action:string,subject:string,key:string,fields:unknown){await db.query("INSERT INTO aktivitas_log(actor_id,aksi,entitas,entitas_id,rincian) VALUES($1,$2,$3,$4,$5::jsonb)",[a.id,action,subject,key,JSON.stringify(fields)])}
-const names=["akun","anggaran","tagihan","transaksi","bisyarah"] as const;
+const names=["akun","anggaran","tagihan","transaksi","bisyarah","kegiatan"] as const;
 type K=typeof names[number];
-const tables:Record<K,string>={akun:"keuangan_akun",anggaran:"keuangan_anggaran",tagihan:"keuangan_tagihan",transaksi:"keuangan_transaksi",bisyarah:"keuangan_bisyarah"};
-const order:Record<K,string>={akun:"kode",anggaran:"dibuat DESC",tagihan:"dibuat DESC",transaksi:"tanggal DESC,dibuat DESC",bisyarah:"bulan DESC,dibuat DESC"};
+const tables:Record<K,string>={akun:"keuangan_akun",anggaran:"keuangan_anggaran",tagihan:"keuangan_tagihan",transaksi:"keuangan_transaksi",bisyarah:"keuangan_bisyarah",kegiatan:"keuangan_kegiatan"};
+const order:Record<K,string>={akun:"kode",anggaran:"dibuat DESC",tagihan:"dibuat DESC",transaksi:"tanggal DESC,dibuat DESC",bisyarah:"bulan DESC,dibuat DESC",kegiatan:"dibuat DESC"};
 function parse(k:K,b:Record<string,any>,a:Actor):Record<string,any>{
+ if(k==="kegiatan")return {kalender_id:id(b.kalender_id),nilai:money(b.nilai,true),catatan:text(b.catatan??"","Catatan",500,false),dibuat_oleh:a.id};
  if(k==="akun")return {kode:text(b.kode,"Kode",24).toUpperCase(),nama:text(b.nama,"Nama",120),jenis:choose(b.jenis,FINANCE_ACCOUNT_TYPES,"Jenis"),aktif:bool(b.aktif)};
  if(k==="anggaran")return {tahun_ajaran_id:id(b.tahun_ajaran_id),akun_id:id(b.akun_id),nilai:money(b.nilai,true),catatan:text(b.catatan??"","Catatan",500,false)};
  if(k==="tagihan")return {santri_id:id(b.santri_id),tahun_ajaran_id:id(b.tahun_ajaran_id),nama:text(b.nama,"Nama tagihan",160),jatuh_tempo:optDate(b.jatuh_tempo),nominal:money(b.nominal),keterangan:text(b.keterangan??"","Keterangan",500,false),dibuat_oleh:a.id};
  if(k==="bisyarah")return {asatidz_id:id(b.asatidz_id),tahun_ajaran_id:id(b.tahun_ajaran_id),bulan:text(b.bulan,"Bulan",7),nominal:money(b.nominal),catatan:text(b.catatan??"","Catatan",500,false),dibuat_oleh:a.id};
- return {tanggal:date(b.tanggal),nomor:text(b.nomor??("DIN-"+Date.now()+"-"+randomUUID().slice(0,6)),"Nomor",50),uraian:text(b.uraian,"Uraian",500),jenis:choose(b.jenis,["Masuk","Keluar"],"Jenis"),akun_id:id(b.akun_id),kas_id:id(b.kas_id),tahun_ajaran_id:b.tahun_ajaran_id?id(b.tahun_ajaran_id):null,jumlah:money(b.jumlah),referensi:text(b.referensi??"","Referensi",120,false),dibuat_oleh:a.id};
+ return {tanggal:date(b.tanggal),nomor:text(b.nomor??("DIN-"+Date.now()+"-"+randomUUID().slice(0,6)),"Nomor",50),uraian:text(b.uraian,"Uraian",500),jenis:choose(b.jenis,["Masuk","Keluar"],"Jenis"),akun_id:id(b.akun_id),kas_id:id(b.kas_id),tahun_ajaran_id:b.tahun_ajaran_id?id(b.tahun_ajaran_id):null,jumlah:money(b.jumlah),referensi:text(b.referensi??"","Referensi",120,false),kegiatan_id:b.kegiatan_id?id(b.kegiatan_id):null,dibuat_oleh:a.id};
 }
 async function validate(db:DB,k:K,v:Record<string,any>){
  if(k==="akun")return;
+ if(k==="kegiatan"){await one(db,"SELECT id FROM kalender_akademik WHERE id=$1",[v.kalender_id],"Kegiatan kalender");return}
  if(k==="tagihan"){await one(db,"SELECT id FROM santri_master WHERE id=$1",[v.santri_id],"Santri");await one(db,"SELECT id FROM tahun_ajaran WHERE id=$1",[v.tahun_ajaran_id],"Tahun ajaran");return}
  if(k==="bisyarah"){if(!/^20[0-9]{2}-(0[1-9]|1[0-2])$/.test(v.bulan))bad(400,"Bulan harus YYYY-MM");await one(db,"SELECT id FROM asatidz WHERE id=$1",[v.asatidz_id],"Asatidz");await one(db,"SELECT id FROM tahun_ajaran WHERE id=$1",[v.tahun_ajaran_id],"Tahun ajaran");return}
  if(k==="anggaran"){await one(db,"SELECT id FROM tahun_ajaran WHERE id=$1",[v.tahun_ajaran_id],"Tahun ajaran");await one(db,"SELECT id FROM keuangan_akun WHERE id=$1 AND jenis IN ('Pendapatan','Beban')",[v.akun_id],"Akun pendapatan/beban");return}
@@ -49,6 +51,7 @@ async function validate(db:DB,k:K,v:Record<string,any>){
   if(v.kas_id===v.akun_id)bad(400,"Akun kas dan kategori harus berbeda");
   await one(db,"SELECT id FROM keuangan_akun WHERE id=$1 AND jenis IN ('Kas','Bank') AND aktif",[v.kas_id],"Kas/bank aktif");
   await one(db,"SELECT id FROM keuangan_akun WHERE id=$1 AND jenis=$2 AND aktif",[v.akun_id,v.jenis==="Masuk"?"Pendapatan":"Beban"],"Akun kategori aktif sesuai jenis transaksi");
+  if(v.kegiatan_id){const event=await one(db,"SELECT c.tahun_ajaran_id FROM keuangan_kegiatan k JOIN kalender_akademik c ON c.id=k.kalender_id WHERE k.id=$1",[v.kegiatan_id],"Anggaran kegiatan");if(v.tahun_ajaran_id&&v.tahun_ajaran_id!==event.tahun_ajaran_id)bad(400,"Tahun ajaran transaksi tidak cocok kegiatan");if(!v.tahun_ajaran_id)v.tahun_ajaran_id=event.tahun_ajaran_id}
   if(v.tahun_ajaran_id)await one(db,"SELECT id FROM tahun_ajaran WHERE id=$1",[v.tahun_ajaran_id],"Tahun ajaran");
  }
 }
@@ -56,7 +59,7 @@ async function list(db:DB,a:Actor,k:K,u:URL,key?:string){
  const params:any[]=[],where:string[]=[];
  if(key){params.push(id(key));where.push("x.id=$"+params.length)}
  const year=u.searchParams.get("tahun_ajaran_id");
- if(year&&k!=="akun"){params.push(id(year));where.push("x.tahun_ajaran_id=$"+params.length)}
+ if(year&&k!=="akun"){params.push(id(year));where.push(k==="kegiatan"?"x.kalender_id IN (SELECT id FROM kalender_akademik WHERE tahun_ajaran_id=$"+params.length+")":"x.tahun_ajaran_id=$"+params.length)}
  const student=u.searchParams.get("santri_id");
  if(student&&k==="tagihan"){params.push(id(student));where.push("x.santri_id=$"+params.length)}
  const clause=where.length?" WHERE "+where.join(" AND "):"";
@@ -77,6 +80,7 @@ async function save(db:DB,a:Actor,k:K,b:Record<string,any>,key?:string){
   old=await one(db,"SELECT * FROM "+tables[k]+" WHERE id=$1 FOR UPDATE",[id(key)],"Data");
   if(k==="tagihan"){const paid=Number((await db.query("SELECT coalesce(sum(t.jumlah),0)::bigint AS n FROM keuangan_pembayaran p JOIN keuangan_transaksi t ON t.id=p.transaksi_id AND t.status='Aktif' WHERE p.tagihan_id=$1",[key])).rows[0].n);if(paid>0)bad(409,"Tagihan yang telah memiliki pembayaran tidak boleh diubah. Gunakan transaksi koreksi/pembatalan beralasan.")}
   if(k==="bisyarah"&&old.status==="Dibayar")bad(409,"Bisyarah yang telah dibayar tidak boleh diubah");
+  if(k==="kegiatan"&&old.kalender_id!==v.kalender_id){const inUse=await db.query("SELECT 1 FROM keuangan_transaksi WHERE kegiatan_id=$1 LIMIT 1",[key]);if(inUse.rowCount)bad(409,"Kegiatan sudah terkait transaksi; pilihan kalender tidak boleh dipindahkan")}
   if(k==="akun"&&((v.kode!==old.kode)||(v.jenis!==old.jenis))){
    const used=await db.query("SELECT 1 FROM keuangan_transaksi WHERE akun_id=$1 OR kas_id=$1 UNION ALL SELECT 1 FROM keuangan_anggaran WHERE akun_id=$1 LIMIT 1",[key]);
    if(used.rowCount)bad(409,"Kode/jenis akun tidak dapat diubah setelah dipakai transaksi");
