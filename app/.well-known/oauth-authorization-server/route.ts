@@ -1,0 +1,2 @@
+import {OAUTH_ORIGIN,OAUTH_SCOPES} from "@/lib/diniyah-oauth-rules";
+export function GET(){return Response.json({issuer:OAUTH_ORIGIN,authorization_endpoint:OAUTH_ORIGIN+"/oauth/authorize",token_endpoint:OAUTH_ORIGIN+"/oauth/token",registration_endpoint:OAUTH_ORIGIN+"/oauth/register",token_endpoint_auth_methods_supported:["none"],response_types_supported:["code"],grant_types_supported:["authorization_code","refresh_token"],code_challenge_methods_supported:["S256"],scopes_supported:OAUTH_SCOPES},{headers:{"Cache-Control":"public, max-age=120"}})}
