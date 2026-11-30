@@ -8,6 +8,7 @@ import {handleFinanceApi} from "@/lib/keuangan-api";
 import {handleAdminApi} from "@/lib/administrasi-api";
 import {handleExamsApi} from "@/lib/ujian-api";
 import {runWithAiAgent} from "@/lib/school-auth";
+import {oauthBearerValid,oauthChallenge} from "@/lib/diniyah-oauth";
 
 export const runtime="nodejs";
 export const dynamic="force-dynamic";
@@ -39,15 +40,17 @@ const properties={
  query:{type:"object",additionalProperties:{type:["string","number","boolean"]},maxProperties:12},
  data:{type:"object",maxProperties:60,additionalProperties:true},
  tindakan:{type:"string",maxLength:40},
+ idempotency_key:{type:"string",minLength:12,maxLength:128,pattern:"^[a-zA-Z0-9._:-]+$"},
+ approval_id:{type:"string",pattern:"^[a-fA-F0-9-]{36}$"},
 };
 const definitions:{name:string;level:Level;description:string;inputSchema:ReturnType<typeof shape>}[]=[
  {name:"diniyah_baca",level:"READ",description:"Baca dashboard, santri, wali, asatidz, akademik, presensi, ujian, keuangan, PPDB dan administrasi. Modul dan resource dibatasi daftar resmi.",inputSchema:shape({modul:properties.modul,resource:properties.resource,id:properties.id,query:properties.query},["modul","resource"])},
- {name:"diniyah_tambah",level:"WRITE",description:"Buat data master, jurnal pembelajaran, atau draf administrasi melalui validasi resmi Diniyah. Tidak untuk keuangan atau nilai ujian.",inputSchema:shape({modul:{type:"string",enum:["madrasah","pembelajaran","administrasi"]},resource:properties.resource,data:properties.data},["modul","resource","data"])},
- {name:"diniyah_ubah",level:"WRITE",description:"Perbarui data master, pembelajaran atau draf administrasi; bukan pengesahan, keuangan, atau nilai ujian.",inputSchema:shape({modul:{type:"string",enum:["madrasah","pembelajaran","administrasi"]},resource:properties.resource,id:properties.id,data:properties.data},["modul","resource","id","data"])},
- {name:"diniyah_keuangan_catat",level:"SENSITIVE_WRITE",description:"Ajukan pencatatan keuangan Diniyah, termasuk tagihan, transaksi, bisyarah, anggaran. Wajib persetujuan Administrator melalui halaman AI Diniyah Agent.",inputSchema:shape({resource:{type:"string",enum:sets.keuangan.write},id:properties.id,data:properties.data},["resource","data"])},
- {name:"diniyah_ujian_simpan",level:"SENSITIVE_WRITE",description:"Ajukan pembuatan atau pembaruan data ujian, termasuk nilai, peserta, jadwal dan komponen; memerlukan persetujuan Administrator.",inputSchema:shape({resource:{type:"string",enum:sets.ujian.write},id:properties.id,data:properties.data},["resource","data"])},
- {name:"diniyah_tindakan",level:"SENSITIVE_WRITE",description:"Ajukan aksi penting seperti pembayaran tagihan/bisyarah, pembatalan transaksi, penerimaan PPDB, penerbitan surat, pengesahan rapor, nilai batch, atau presensi ujian. Wajib approval.",inputSchema:shape({modul:{type:"string",enum:["keuangan","administrasi","ujian","pembelajaran"]},tindakan:properties.tindakan,id:properties.id,data:properties.data},["modul","tindakan","data"])},
- {name:"diniyah_hapus",level:"SENSITIVE_WRITE",description:"Ajukan penghapusan data master, pembelajaran, atau ujian. Penghapusan butuh persetujuan dan validasi database.",inputSchema:shape({modul:{type:"string",enum:["madrasah","pembelajaran","ujian"]},resource:properties.resource,id:properties.id},["modul","resource","id"])}
+ {name:"diniyah_tambah",level:"WRITE",description:"Buat data master, jurnal pembelajaran, atau draf administrasi melalui validasi resmi Diniyah. Tidak untuk keuangan atau nilai ujian.",inputSchema:shape({modul:{type:"string",enum:["madrasah","pembelajaran","administrasi"]},resource:properties.resource,data:properties.data,idempotency_key:properties.idempotency_key},["modul","resource","data","idempotency_key"])},
+ {name:"diniyah_ubah",level:"WRITE",description:"Perbarui data master, pembelajaran atau draf administrasi; bukan pengesahan, keuangan, atau nilai ujian.",inputSchema:shape({modul:{type:"string",enum:["madrasah","pembelajaran","administrasi"]},resource:properties.resource,id:properties.id,data:properties.data,idempotency_key:properties.idempotency_key},["modul","resource","id","data","idempotency_key"])},
+ {name:"diniyah_keuangan_catat",level:"SENSITIVE_WRITE",description:"Ajukan pencatatan keuangan Diniyah, termasuk tagihan, transaksi, bisyarah, anggaran. Wajib persetujuan Administrator melalui halaman AI Diniyah Agent.",inputSchema:shape({resource:{type:"string",enum:sets.keuangan.write},id:properties.id,data:properties.data,idempotency_key:properties.idempotency_key,approval_id:properties.approval_id},["resource","data","idempotency_key"])},
+ {name:"diniyah_ujian_simpan",level:"SENSITIVE_WRITE",description:"Ajukan pembuatan atau pembaruan data ujian, termasuk nilai, peserta, jadwal dan komponen; memerlukan persetujuan Administrator.",inputSchema:shape({resource:{type:"string",enum:sets.ujian.write},id:properties.id,data:properties.data,idempotency_key:properties.idempotency_key,approval_id:properties.approval_id},["resource","data","idempotency_key"])},
+ {name:"diniyah_tindakan",level:"SENSITIVE_WRITE",description:"Ajukan aksi penting seperti pembayaran tagihan/bisyarah, pembatalan transaksi, penerimaan PPDB, penerbitan surat, pengesahan rapor, nilai batch, atau presensi ujian. Wajib approval.",inputSchema:shape({modul:{type:"string",enum:["keuangan","administrasi","ujian","pembelajaran"]},tindakan:properties.tindakan,id:properties.id,data:properties.data,idempotency_key:properties.idempotency_key,approval_id:properties.approval_id},["modul","tindakan","data","idempotency_key"])},
+ {name:"diniyah_hapus",level:"SENSITIVE_WRITE",description:"Ajukan penghapusan data master, pembelajaran, atau ujian. Penghapusan butuh persetujuan dan validasi database.",inputSchema:shape({modul:{type:"string",enum:["madrasah","pembelajaran","ujian"]},resource:properties.resource,id:properties.id,idempotency_key:properties.idempotency_key,approval_id:properties.approval_id},["modul","resource","id","idempotency_key"])}
 ];
 const handlers={madrasah:handleSchoolApi,pembelajaran:handleLearningApi,keuangan:handleFinanceApi,administrasi:handleAdminApi,ujian:handleExamsApi};
 function safeModule(raw:unknown):Module{
@@ -187,13 +190,20 @@ async function execute(tool:string,args:Args,level:Level,controls:Record<string,
 async function callTool(name:string,args:Args,controls:Record<string,unknown>){
  const def=definitions.find(t=>t.name===name);
  if(!def)throw Error("Tool tidak tersedia");
- if(def.level==="READ")return callSource(target(args,name));
- return execute(name,args,def.level,controls);
+ const clean={...args},meta={...controls};
+ for(const key of ["idempotency_key","approval_id"]){
+  if(Object.hasOwn(clean,key)){
+   if(meta[key]!==undefined&&meta[key]!==clean[key])throw Error("Kontrol perubahan tidak cocok");
+   meta[key]=clean[key];delete clean[key];
+  }
+ }
+ if(def.level==="READ")return callSource(target(clean,name));
+ return execute(name,clean,def.level,meta);
 }
 const error=(id:unknown,code:number,message:string)=>({jsonrpc:"2.0",id,error:{code,message}});
 const result=(id:unknown,value:unknown)=>({jsonrpc:"2.0",id,result:value});
 const content=(value:unknown,isError=false)=>({content:[{type:"text",text:JSON.stringify(value)}],isError});
-async function dispatch(message:unknown):Promise<unknown>{
+async function dispatch(message:unknown,req:NextRequest):Promise<unknown>{
  if(!message||typeof message!=="object"||Array.isArray(message))return error(null,-32600,"Permintaan JSON-RPC tidak valid");
  const obj=message as Record<string,unknown>,id=obj.id??null;
  if(obj.jsonrpc!=="2.0"||typeof obj.method!=="string"||(!["string","number"].includes(typeof id)&&id!==null))return error(null,-32600,"Permintaan JSON-RPC tidak valid");
@@ -202,11 +212,15 @@ async function dispatch(message:unknown):Promise<unknown>{
   return error(null,-32600,"Notifikasi tidak didukung");
  }
  const params=obj.params&&typeof obj.params==="object"&&!Array.isArray(obj.params)?obj.params as Args:{};
- if(obj.method==="initialize")return result(id,{protocolVersion:"2025-03-26",capabilities:{tools:{listChanged:false}},serverInfo:{name:"AI Diniyah Agent",version:"1.0.0"},instructions:"Agent privat untuk pemilik Madrasah Diniyah Bani Husen. Semua perubahan mengikuti API Diniyah. WRITE memakai _meta.ai-diniyah-agent.idempotency_key unik. SENSITIVE_WRITE meminta persetujuan Administrator di /pengaturan/ai; kemudian gunakan approval_id dengan parameter sama. Jangan masukkan rahasia ke arguments."});
+ if(obj.method==="initialize")return result(id,{protocolVersion:"2025-03-26",capabilities:{tools:{listChanged:false}},serverInfo:{name:"AI Diniyah Agent",version:"1.1.0"},instructions:"Agent privat untuk pemilik Madrasah Diniyah Bani Husen. Autentikasi OAuth wajib untuk tools/call. WRITE memakai argumen idempotency_key unik. SENSITIVE_WRITE meminta persetujuan Administrator di /pengaturan/ai; kemudian gunakan approval_id baru dan idempotency_key baru dengan data sama. Jangan masukkan rahasia ke arguments."});
  if(obj.method==="ping")return result(id,{});
- if(obj.method==="tools/list")return result(id,{tools:definitions.map(t=>({name:t.name,description:t.description,inputSchema:t.inputSchema,annotations:{readOnlyHint:t.level==="READ",destructiveHint:t.level==="SENSITIVE_WRITE"}}))});
+ if(obj.method==="tools/list")return result(id,{tools:definitions.map(t=>({name:t.name,description:t.description,inputSchema:t.inputSchema,securitySchemes:[{type:"oauth2",scopes:[t.level==="READ"?"diniyah:read":"diniyah:write"]}],annotations:{readOnlyHint:t.level==="READ",destructiveHint:t.level==="SENSITIVE_WRITE"}}))});
  if(obj.method!=="tools/call")return error(id,-32601,"Metode tidak ditemukan");
  if(typeof params.name!=="string"||!params.arguments||typeof params.arguments!=="object"||Array.isArray(params.arguments))return error(id,-32602,"Nama alat dan argumen objek diperlukan");
+ const spec=definitions.find(t=>t.name===params.name);
+ if(!spec)return error(id,-32602,"Tool tidak dikenal");
+ const neededScope=spec.level==="READ"?"diniyah:read":"diniyah:write";
+ if(!await auth(req,neededScope))return result(id,{...content({error:"Autentikasi akun administrator diperlukan"},true),_meta:{"mcp/www_authenticate":[oauthChallenge(neededScope)]}});
  const meta=params._meta&&typeof params._meta==="object"&&!Array.isArray(params._meta)?params._meta as Args:{};
  const ctr=meta[ownerMeta]&&typeof meta[ownerMeta]==="object"&&!Array.isArray(meta[ownerMeta])?meta[ownerMeta] as Record<string,unknown>:{};
  if(Object.keys(ctr).some(k=>!["idempotency_key","approval_id"].includes(k)))return error(id,-32602,"Metadata tidak dikenal");
@@ -219,21 +233,24 @@ async function dispatch(message:unknown):Promise<unknown>{
  }
 }
 let rateAt=Date.now(),rateCount=0;
-async function auth(req:NextRequest):Promise<boolean>{
- const token=req.headers.get("authorization")||"";
- if(!token.startsWith("Bearer "))return false;
+async function auth(req:NextRequest,scope:string):Promise<boolean>{
+ const header=req.headers.get("authorization")||"";
+ if(!header.startsWith("Bearer "))return false;
  const origin=req.headers.get("origin");
  if(origin&&!["https://chatgpt.com","https://chat.openai.com","https://diniyah.banihusen.web.id"].includes(origin))return false;
- const row=await pool.query<{token_sha256:string}>("SELECT token_sha256 FROM ai_agent_connection WHERE id='owner'");
- const hash=row.rows[0]?.token_sha256??process.env.DINIYAH_MCP_TOKEN_SHA256??"";
- if(!constantHashMatch(token.slice(7),hash))return false;
+ const token=header.slice(7);
+ let allowed=await oauthBearerValid(token,scope);
+ if(!allowed){
+  const row=await pool.query<{token_sha256:string}>("SELECT token_sha256 FROM ai_agent_connection WHERE id='owner'");
+  allowed=constantHashMatch(token,row.rows[0]?.token_sha256??process.env.DINIYAH_MCP_TOKEN_SHA256??"");
+ }
+ if(!allowed)return false;
  const now=Date.now();
  if(now-rateAt>60000){rateAt=now;rateCount=0}
  rateCount++;
  return rateCount<=180;
 }
 export async function POST(req:NextRequest):Promise<Response>{
- if(!await auth(req))return new Response("Unauthorized",{status:401,headers:{"WWW-Authenticate":"Bearer","Cache-Control":"no-store"}});
  if(req.headers.get("content-type")?.split(";")[0]!=="application/json")return Response.json({error:"JSON required"},{status:415});
  const body=await req.text();
  if(body.length>262144)return Response.json({error:"Request too large"},{status:413});
@@ -243,10 +260,11 @@ export async function POST(req:NextRequest):Promise<Response>{
  let response:unknown;
  if(Array.isArray(message)){
   const outputs:unknown[]=[];
-  for(const entry of message){const one=await dispatch(entry);if(one!==null)outputs.push(one)}
+  for(const entry of message){const one=await dispatch(entry,req);if(one!==null)outputs.push(one)}
   response=outputs;
- }else response=await dispatch(message);
- return Response.json(response??{}, {status:200,headers:{"Cache-Control":"no-store","X-Content-Type-Options":"nosniff"}});
+ }else response=await dispatch(message,req);
+ if(response===null||Array.isArray(response)&&response.length===0)return new Response(null,{status:202,headers:{"Cache-Control":"no-store"}});
+ return Response.json(response, {status:200,headers:{"Cache-Control":"no-store","X-Content-Type-Options":"nosniff"}});
 }
 export async function GET(){return new Response("Method not allowed",{status:405,headers:{"Cache-Control":"no-store"}})}
 export async function DELETE(){return new Response("Method not allowed",{status:405,headers:{"Cache-Control":"no-store"}})}
