@@ -22,7 +22,13 @@ export const MASTER_CONFIG:Record<string,MasterConfig>={
  wali:{title:"Data Wali Santri",subtitle:"Data kontak wali disimpan satu kali dan dapat dihubungkan ke beberapa santri.",excel:true,fields:[
   text("nama","Nama wali",true),text("telepon","Nomor HP"),text("alamat","Alamat"),text("pekerjaan","Pekerjaan"),yes()]},
  asatidz:{title:"Data Asatidz",subtitle:"Daftar tenaga pendidik aktif dan riwayat identitasnya.",excel:true,fields:[
-  text("nama","Nama asatidz",true),text("nomor_induk","Nomor induk"),text("telepon","Nomor HP"),text("alamat","Alamat"),yes()]},
+  text("nama","Nama asatidz",true),text("nomor_induk","Nomor induk"),text("telepon","Nomor HP"),text("alamat","Alamat"),yes(),
+  text("nik","NIK"),optionalSelect("jenis_kelamin","Jenis kelamin",[{value:"L",label:"Laki-laki"},{value:"P",label:"Perempuan"}]),
+  text("tempat_lahir","Tempat lahir"),{name:"tanggal_lahir",label:"Tanggal lahir",kind:"date"},text("agama","Agama"),
+  optionalSelect("status_perkawinan","Status perkawinan",["Belum Kawin","Kawin","Cerai Hidup","Cerai Mati"].map(x=>({value:x,label:x}))),
+  text("email","Email"),text("rt","RT"),text("rw","RW"),text("dusun","Dusun"),text("desa_kelurahan","Desa / kelurahan"),
+  text("kecamatan","Kecamatan"),text("kabupaten_kota","Kabupaten / kota"),text("provinsi","Provinsi"),text("kode_pos","Kode pos"),
+  text("status_kepegawaian","Status kepegawaian"),{name:"tmt",label:"TMT mengabdi",kind:"date"},text("nomor_sk","Nomor SK pengangkatan")]},
  kelas:{title:"Kelas & Rombel",subtitle:"Kelas dikelola per jenjang tanpa mengunci jumlah atau pola kelas.",fields:[
   select("jenjang_id","Jenjang",jenjang),text("nama","Nama kelas",true),{name:"urutan",label:"Urutan",kind:"integer"},yes()]},
  riwayat:{title:"Riwayat Pendidikan",subtitle:"Penempatan santri pada kelas dan tahun ajaran; riwayat pindah atau lulus tetap tersimpan.",fields:[

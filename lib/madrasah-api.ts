@@ -3,6 +3,7 @@ import {pool} from "./db";
 import {getActor,canWriteMaster,canManageSettings,scopedJenjang,type Actor,type SchoolRole} from "./school-auth";
 import type {PoolClient} from "pg";
 import {normalizeIdentifier,maskIdentifier,completeness,validateImportHeaders,SANTRI_DOCUMENT_CATEGORIES,SANTRI_DOCUMENT_MIMES} from "./santri-plan1";
+import {normalizeTeacherNIK,maskTeacherNIK,teacherCompleteness,TEACHER_DOCUMENT_CATEGORIES,TEACHER_MIMES,EDUCATION_TYPES,ADDITIONAL_TASKS,validateTeacherImportHeaders} from "./asatidz-plan2";
 
 type Kind = "text"|"date"|"bool"|"integer"|"choice"|"uuid"|"email"|"time";
 type Field = {name:string;label:string;kind:Kind;required?:boolean;max?:number;options?:string[]};
@@ -43,7 +44,16 @@ export const RESOURCES:Record<string,Resource>={
    f("aktif","Aktif","bool",true)]},
  "asatidz":{table:"asatidz",order:"nama",read:staff,write:staff,exportable:true,fields:[
    f("nama","Nama asatidz","text",true,120),f("nomor_induk","Nomor induk","text",false,50),
-   f("telepon","No. HP","text",false,30),f("alamat","Alamat","text",false,500),f("aktif","Aktif","bool",true)]},
+   f("telepon","No. HP","text",false,30),f("alamat","Alamat","text",false,500),f("aktif","Aktif","bool",true),
+   f("nik","NIK","text",false,16),f("jenis_kelamin","Jenis kelamin","choice",false,undefined,["L","P"]),
+   f("tempat_lahir","Tempat lahir","text",false,100),f("tanggal_lahir","Tanggal lahir","date"),
+   f("agama","Agama","text",false,40),f("status_perkawinan","Status perkawinan","choice",false,undefined,["Belum Kawin","Kawin","Cerai Hidup","Cerai Mati"]),
+   f("email","Email","email",false,160),f("rt","RT","text",false,5),f("rw","RW","text",false,5),
+   f("dusun","Dusun","text",false,100),f("desa_kelurahan","Desa / kelurahan","text",false,120),
+   f("kecamatan","Kecamatan","text",false,120),f("kabupaten_kota","Kabupaten / kota","text",false,120),
+   f("provinsi","Provinsi","text",false,120),f("kode_pos","Kode pos","text",false,6),
+   f("status_kepegawaian","Status kepegawaian","text",false,100),f("tmt","TMT mengabdi","date"),
+   f("nomor_sk","Nomor SK pengangkatan","text",false,140)]},
  "mata-pelajaran":{table:"mata_pelajaran",order:"jenjang_id,urutan,nama",read:academics,write:staff,fields:[
    f("kode","Kode mapel","text",true,24),f("nama","Nama mata pelajaran","text",true,120),
    f("jenjang_id","Jenjang","choice",true,undefined,["ula","wustho"]),
