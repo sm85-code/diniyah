@@ -385,7 +385,7 @@ async function profile(request:Request,actor:Actor):Promise<Response>{
    const result=await pool.query("SELECT * FROM madrasah_profile WHERE id='primary'");
    return json({item:result.rows[0]});
  }
- authorize(actor,managers);
+ authorize(actor,["admin"]);
  const input=await readBody(request);
  const keys=["nama","alamat","telepon","email","kepala_madrasah","nomor_statistik","npsn","nomor_izin","tanggal_izin","instansi_penerbit","nomor_sk_pendirian","tanggal_pendirian","nama_yayasan","nama_pimpinan"];
  for(const k of Object.keys(input))if(!keys.includes(k))error(400,"Kolom tidak dikenal.");
@@ -415,7 +415,7 @@ async function organisation(request:Request,actor:Actor):Promise<Response>{
  if(id&&!uuid(id))error(400,"ID tidak valid.");
  if(request.method==="DELETE"){
   if(!id)error(400,"ID wajib diisi.");
-  await transaction(async db=>{const r=await db.query("UPDATE madrasah_organisasi SET aktif=false,tanggal_selesai=coalesce(tanggal_selesai,current_date) WHERE id=$1 AND aktif RETURNING id",[id]);if(!r.rowCount)error(404,"Penugasan tidak ditemukan.");await audit(db,actor,"akhiri","organisasi",id);});return json({ok:true});
+  await transaction(async db=>{const r=await db.query("UPDATE madrasah_organisasi SET aktif=false,tanggal_selesai=coalesce(tanggal_selesai,greatest(current_date,tanggal_mulai)) WHERE id=$1 AND aktif RETURNING id",[id]);if(!r.rowCount)error(404,"Penugasan tidak ditemukan.");await audit(db,actor,"akhiri","organisasi",id);});return json({ok:true});
  }
  const body=await readBody(request);
  if(Object.keys(body).some(k=>!["jenjang_id","jabatan","asatidz_id","tanggal_mulai","tanggal_selesai"].includes(k)))error(400,"Kolom organisasi tidak dikenali.");
@@ -502,7 +502,7 @@ async function logo(request:Request,actor:Actor|null):Promise<Response>{
    if(!r.rowCount)return new Response(null,{status:404,headers:{"Cache-Control":"no-store"}});
    const row=r.rows[0];return new Response(new Uint8Array(row.data),{headers:{"Content-Type":row.mime,"Cache-Control":"no-store","X-Content-Type-Options":"nosniff"}});
  }
- if(!actor)error(401,"Silakan masuk.");authorize(actor,managers);
+ if(!actor)error(401,"Silakan masuk.");authorize(actor,["admin"]);
  const form=await request.formData();
  const file=form.get("file");
  if(!(file instanceof File))error(400,"Pilih file gambar.");

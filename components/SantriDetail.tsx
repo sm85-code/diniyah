@@ -28,8 +28,9 @@ export function SantriDetail({student,onClose,onEdit,onGuardians,canManage}:{stu
  const [tab,setTab]=useState("identitas"),[busy,setBusy]=useState(false),[category,setCategory]=useState<string>(SANTRI_DOCUMENT_CATEGORIES[0]);
  const [photoVersion,setPhotoVersion]=useState(0);
  const load=useCallback(async()=>{
-  const [d,parents,history]=await Promise.all([api<{item:Row;kelengkapan:Completion}>("/api/madrasah/santri/"+student.id),api<{items:Guardian[]}>("/api/madrasah/santri/"+student.id+"/wali"),api<{items:Education[]}>("/api/madrasah/santri/"+student.id+"/pendidikan")]);
-  setRow(d.item);setCompletion(d.kelengkapan);setGuardians(parents.items);setEducation(history.items);
+  const [d,parents,history]=await Promise.allSettled([api<{item:Row;kelengkapan:Completion}>("/api/madrasah/santri/"+student.id),api<{items:Guardian[]}>("/api/madrasah/santri/"+student.id+"/wali"),api<{items:Education[]}>("/api/madrasah/santri/"+student.id+"/pendidikan")]);
+  if(d.status==="rejected")throw d.reason;
+  setRow(d.value.item);setCompletion(d.value.kelengkapan);setGuardians(parents.status==="fulfilled"?parents.value.items:[]);setEducation(history.status==="fulfilled"?history.value.items:[]);
   if(canManage){const docs=await api<{items:Document[]}>("/api/madrasah/santri/"+student.id+"/dokumen");setDocuments(docs.items);}
  },[student.id,canManage]);
  useEffect(()=>{void load().catch(e=>notify(e instanceof Error?e.message:"Detail gagal dibuka."));},[load,notify]);

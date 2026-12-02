@@ -23,8 +23,9 @@ export function AsatidzDetail({teacher,onClose,onEdit,canManage}:{teacher:Row;on
  const [category,setCategory]=useState<string>(TEACHER_DOCUMENT_CATEGORIES[0]);
  const base="/api/madrasah/asatidz/"+teacher.id;
  const refresh=useCallback(async()=>{
-  const [a,b,c,d]=await Promise.all([api<{item:Row;kelengkapan:Completion}>(base),api<{items:Education[]}>(base+"/pendidikan"),api<{items:Task[];kepala_jenjang:Head[]}>(base+"/tugas"),api<{items:Assignment[]}>(base+"/mengajar")]);
-  setRow(a.item);setCompletion(a.kelengkapan);setEducation(b.items);setTasks(c.items);setHeads(c.kepala_jenjang);setAssignments(d.items);
+  const [a,b,c,d]=await Promise.allSettled([api<{item:Row;kelengkapan:Completion}>(base),api<{items:Education[]}>(base+"/pendidikan"),api<{items:Task[];kepala_jenjang:Head[]}>(base+"/tugas"),api<{items:Assignment[]}>(base+"/mengajar")]);
+  if(a.status==="rejected")throw a.reason;
+  setRow(a.value.item);setCompletion(a.value.kelengkapan);setEducation(b.status==="fulfilled"?b.value.items:[]);setTasks(c.status==="fulfilled"?c.value.items:[]);setHeads(c.status==="fulfilled"?c.value.kepala_jenjang:[]);setAssignments(d.status==="fulfilled"?d.value.items:[]);
   if(canManage){const files=await api<{items:Document[]}>(base+"/dokumen");setDocuments(files.items);}
  },[base,canManage]);
  useEffect(()=>{void refresh().catch(e=>notify(e instanceof Error?e.message:"Detail guru gagal dimuat."));},[refresh,notify]);

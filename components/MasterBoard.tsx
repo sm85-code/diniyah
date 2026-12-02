@@ -43,7 +43,8 @@ function canWrite(role:string|undefined,key:string):boolean{
 }
 function canRead(role:string|undefined,key:string):boolean{
  if(!role)return false;
- if(["admin","kepala_madrasah","operator","wali"].includes(role))return true;
+ if(["admin","kepala_madrasah","operator"].includes(role))return true;
+ if(role==="wali")return ["santri","wali","asatidz"].includes(key);
  if(role==="bendahara")return ["santri","wali","asatidz","kelas","tahun-ajaran","semester","jenjang","mata-pelajaran","alokasi-mapel","jadwal","kalender"].includes(key);
  if(role==="asatidz")return ["santri","wali","asatidz","kelas","tahun-ajaran","semester","jenjang","mata-pelajaran","kurikulum","alokasi-mapel","jadwal","kalender"].includes(key);
  return false;
