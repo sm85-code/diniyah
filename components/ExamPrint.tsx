@@ -44,14 +44,14 @@ export function ExamPrint({kind}:{kind:"kartu"|"rekap"|"leger"|"naskah"}){
    <p>{data.periode?.nama} · {String(data.periode?.jenjang_id).toUpperCase()}</p>
    <table className="data"><thead><tr><th className="col-no">No.</th><th>Tanggal</th><th>Jam</th><th>Kelas</th><th>Mapel</th><th>Peserta</th><th>Hadir</th><th>Belum Absen</th></tr></thead>
     <tbody>{(data.jadwal??[]).map((r:Obj,i:number)=><tr key={r.id}><td>{i+1}</td><td>{date(r.tanggal)}</td><td>{hour(r.mulai)}–{hour(r.selesai)}</td><td>{r.kelas}</td><td>{r.mapel}</td><td>{r.peserta}</td><td>{r.hadir}</td><td>{r.peserta-r.tercatat}</td></tr>)}</tbody></table>
-   <div className="exam-signature">Panitia Ujian<br/><br/><br/>________________________</div></article>:null}
+   <div className="exam-signature">Kepala Madrasah {String(data.periode?.jenjang_id??"").toUpperCase()}<br/><br/><br/>{data.kepala_madrasah||"________________________"}</div></article>:null}
   {data&&kind==="leger"?<article className="exam-sheet exam-wide"><Letterhead/><h1>Leger Nilai Semester</h1>
    <p>{data.periode?.nama} · {String(data.periode?.jenjang_id).toUpperCase()} · Bobot: {score(data.total_bobot)}%</p>
    <div className="table-shell"><table className="data"><thead><tr><th className="col-no">No.</th><th>Nama Santri</th><th>Kelas</th>{(data.mapel??[]).map((m:Obj)=><th key={m.id}>{m.nama}</th>)}<th>Rerata</th><th>Peringkat</th><th>Keputusan</th></tr></thead>
     <tbody>{(data.peserta??[]).map((p:Obj,i:number)=><tr key={p.id}><td>{i+1}</td><td>{p.santri}</td><td>{p.kelas}</td>
      {(data.mapel??[]).map((m:Obj)=><td key={m.id}>{score((p.mapel??[]).find((x:Obj)=>x.id===m.id)?.akhir)}</td>)}
      <td>{score(p.rerata)}</td><td>{p.peringkat??"—"}</td><td>{p.keputusan??"—"}</td></tr>)}</tbody></table></div>
-   <div className="exam-signature">Kepala Madrasah<br/><br/><br/>________________________</div></article>:null}
+   <div className="exam-signature">Kepala Madrasah {String(data.periode?.jenjang_id??"").toUpperCase()}<br/><br/><br/>{data.kepala_madrasah??"________________________"}</div></article>:null}
   {data&&kind==="naskah"?<article className="exam-sheet"><Letterhead/><h1>{data.naskah?.judul}</h1>
    <p>Waktu: {data.naskah?.waktu_menit} menit · Status: {data.naskah?.status}</p>
    <p>Nama: _______________________ &nbsp; Kelas: __________ &nbsp; Nomor: __________</p>
@@ -99,7 +99,7 @@ export function RaporPrint(){
     <p><strong>Kehadiran Ujian:</strong> Hadir {r.absensi?.Hadir??0}, Sakit {r.absensi?.Sakit??0}, Izin {r.absensi?.Izin??0}, Alpa {r.absensi?.Alpa??0} dari {r.absensi?.terjadwal??0} jadwal.</p>
     <p><strong>Keputusan:</strong> {r.catatan?.keputusan??"Belum Ditetapkan"}</p>
    </div>
-   <div className="exam-signatures"><div>Wali Santri<br/><br/><br/>________________________</div><div>Kepala Madrasah<br/><br/><br/>{r.profil?.kepala_madrasah||"________________________"}</div></div>
+   <div className="exam-signatures"><div>Wali Santri<br/><br/><br/>________________________</div><div>Kepala Madrasah {String(r.periode?.jenjang_id??"").toUpperCase()}<br/><br/><br/>{r.profil?.kepala_madrasah||"________________________"}</div></div>
   </article>:null}
  </section>;
 }

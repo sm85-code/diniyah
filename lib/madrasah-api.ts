@@ -1,6 +1,6 @@
 import "server-only";
 import {pool} from "./db";
-import {getActor,canWriteMaster,canManageSettings,type Actor,type SchoolRole} from "./school-auth";
+import {getActor,canWriteMaster,canManageSettings,scopedJenjang,type Actor,type SchoolRole} from "./school-auth";
 import type {PoolClient} from "pg";
 
 type Kind = "text"|"date"|"bool"|"integer"|"choice"|"uuid"|"email"|"time";
@@ -148,6 +148,39 @@ async function actorFor(request:Request):Promise<Actor> {
  return user;
 }
 function authorize(actor:Actor,roles:SchoolRole[]) {if(!roles.includes(actor.role))error(403,"Anda tidak memiliki izin.");}
+function scopePredicate(key:string,scope:string,alias="t"):string {
+ const c=alias+".";
+ const v="'"+scope+"'";
+ switch(key){
+ case "jenjang":return c+"id="+v;
+ case "kelas":case "mata-pelajaran":case "kurikulum":return c+"jenjang_id="+v;
+ case "santri":return "EXISTS(SELECT 1 FROM riwayat_pendidikan r JOIN kelas cl ON cl.id=r.kelas_id WHERE r.santri_id="+c+"id AND r.status='Aktif' AND cl.jenjang_id="+v+")";
+ case "wali":return "EXISTS(SELECT 1 FROM santri_wali sw JOIN riwayat_pendidikan r ON r.santri_id=sw.santri_id JOIN kelas cl ON cl.id=r.kelas_id WHERE sw.wali_id="+c+"id AND r.status='Aktif' AND cl.jenjang_id="+v+")";
+ case "asatidz":return "(EXISTS(SELECT 1 FROM asatidz_penugasan p JOIN kelas cl ON cl.id=p.kelas_id WHERE p.asatidz_id="+c+"id AND cl.jenjang_id="+v+") OR EXISTS(SELECT 1 FROM kepala_jenjang kj WHERE kj.asatidz_id="+c+"id AND kj.aktif AND kj.jenjang_id="+v+"))";
+ case "alokasi-mapel":case "jadwal":case "riwayat":return "EXISTS(SELECT 1 FROM kelas cl WHERE cl.id="+c+"kelas_id AND cl.jenjang_id="+v+")";
+ case "kalender":return "("+c+"jenjang_id="+v+" OR "+c+"jenjang_id IS NULL)";
+ case "tahun-ajaran":case "semester":return "true";
+ default:error(403,"Sumber data belum mendukung pembatasan jenjang.");
+ }
+}
+async function scopeRecord(client:PoolClient,actor:Actor,key:string,id:string):Promise<void>{
+ const scope=scopedJenjang(actor);if(!scope)return;
+ const c=RESOURCES[key];const match=await client.query("SELECT 1 FROM "+c.table+" t WHERE t.id=$1 AND ("+scopePredicate(key,scope)+")",[id]);
+ if(!match.rowCount)error(403,"Data di luar jenjang Anda.");
+}
+async function scopeWrite(client:PoolClient,actor:Actor,key:string,record:Record<string,unknown>):Promise<void>{
+ const scope=scopedJenjang(actor);if(!scope)return;
+ if(["jenjang","tahun-ajaran","semester","wali","asatidz","riwayat"].includes(key))error(403,"Pengaturan global hanya untuk Admin.");
+ if(key==="santri"){if(!record.id)error(403,"Pendaftaran santri baru melalui Admin.");return;}
+ let jenjang:string|null=null;
+ if(["kelas","mata-pelajaran","kurikulum","kalender"].includes(key))jenjang=String(record.jenjang_id??"");
+ else if(["alokasi-mapel","jadwal","riwayat"].includes(key)){
+ const x=await client.query("SELECT jenjang_id FROM kelas WHERE id=$1",[record.kelas_id]);
+ jenjang=x.rows[0]?.jenjang_id??null;
+ }
+ if(jenjang!==scope)error(403,"Perubahan di luar jenjang Anda.");
+}
+
 async function audit(client:PoolClient,actor:Actor,aksi:string,entitas:string,id:string|null,details:unknown={}) {
  await client.query("INSERT INTO aktivitas_log(actor_id,aksi,entitas,entitas_id,rincian) VALUES ($1,$2,$3,$4,$5)",[actor.id,aksi,entitas,id,JSON.stringify(details)]);
 }
@@ -176,15 +209,18 @@ async function getResource(request:Request,actor:Actor,key:string,id?:string):Pr
  const page=Math.max(1,Math.min(100000,Number(new URL(request.url).searchParams.get("page"))||1));
  const size=Math.min(100,Math.max(1,Number(new URL(request.url).searchParams.get("size"))||50));
  const q=new URL(request.url).searchParams.get("q")?.trim()??"";
- const filter=q&&["santri","wali","asatidz","kelas"].includes(key)?" WHERE nama ILIKE $1":"";
+ const filter=q&&["santri","wali","asatidz","kelas"].includes(key)?"t.nama ILIKE $1":"";
  const params=filter?["%"+q.slice(0,100)+"%"]:[];
+ const scope=scopedJenjang(actor);
+ const conditions=[...(filter?[filter]:[]),...(scope?["("+scopePredicate(key,scope)+")"]:[])];
+ const where=conditions.length?" WHERE "+conditions.join(" AND "):"";
  if(id) {
-   const row=await pool.query("SELECT * FROM "+config.table+" WHERE id=$1",[id]);
+   const row=await pool.query("SELECT * FROM "+config.table+" t WHERE id=$1"+(scope?" AND ("+scopePredicate(key,scope)+")":""),[id]);
    if(!row.rowCount)error(404,"Data tidak ditemukan.");
    return json({item:row.rows[0]});
  }
- const count=await pool.query<{n:string}>("SELECT COUNT(*)::text AS n FROM "+config.table+filter,params);
- const rows=await pool.query("SELECT * FROM "+config.table+filter+" ORDER BY "+config.order+" LIMIT "+size+" OFFSET "+((page-1)*size),params);
+ const count=await pool.query<{n:string}>("SELECT COUNT(*)::text AS n FROM "+config.table+" t"+where,params);
+ const rows=await pool.query("SELECT * FROM "+config.table+" t"+where+" ORDER BY "+config.order+" LIMIT "+size+" OFFSET "+((page-1)*size),params);
  return json({items:rows.rows,total:Number(count.rows[0]?.n??0),page,size});
 }
 async function saveResource(request:Request,actor:Actor,key:string,id?:string):Promise<Response> {
@@ -199,6 +235,11 @@ async function saveResource(request:Request,actor:Actor,key:string,id?:string):P
  if(key==="asatidz"&&typeof data.nama==="string")data.nama=(data.nama as string).toLocaleUpperCase("id-ID");
  const updatedValues=Object.values(data);
  const result=await transaction(async client=>{
+   if(id)await scopeRecord(client,actor,key,id);
+   if(scopedJenjang(actor)){
+    const existing=id?(await client.query("SELECT * FROM "+config.table+" WHERE id=$1",[id])).rows[0]??{}:{};
+    await scopeWrite(client,actor,key,{...existing,...data,id});
+   }
    if((key==="tahun-ajaran"||key==="semester") && data.aktif===true) {
      await client.query("UPDATE "+config.table+" SET aktif=false WHERE aktif=true"+(id?" AND id<>$1":""),id?[id]:[]);
    }
@@ -254,6 +295,11 @@ async function removeResource(actor:Actor,key:string,id:string):Promise<Response
  if(key==="jenjang")error(403,"Jenjang pokok tidak dapat dihapus.");
  if(!uuid(id))error(400,"ID tidak valid.");
  await transaction(async client=>{
+   await scopeRecord(client,actor,key,id);
+   if(scopedJenjang(actor)){
+    const current=(await client.query("SELECT * FROM "+config.table+" WHERE id=$1",[id])).rows[0];
+    await scopeWrite(client,actor,key,{...current,id});
+   }
    const row=await client.query("DELETE FROM "+config.table+" WHERE id=$1 RETURNING id",[id]);
    if(!row.rowCount)error(404,"Data tidak ditemukan.");
    await audit(client,actor,"hapus",key,id);
@@ -279,6 +325,37 @@ async function profile(request:Request,actor:Actor):Promise<Response>{
    await audit(client,actor,"ubah","profil","primary",{fields:cols});
  });
  return json({ok:true});
+}
+async function kepalaJenjang(request:Request,actor:Actor):Promise<Response>{
+ if(request.method==="GET"){
+  const scope=scopedJenjang(actor),args=scope?[scope]:[];
+  const r=await pool.query("SELECT k.id,k.jenjang_id,k.asatidz_id,a.nama AS kepala,k.user_id,k.tanggal_mulai,k.tanggal_selesai,k.aktif,k.dibuat FROM kepala_jenjang k JOIN asatidz a ON a.id=k.asatidz_id WHERE k.aktif"+(scope?" AND k.jenjang_id=$1":"")+" ORDER BY k.jenjang_id",args);
+  const teachers=actor.role==="admin"?(await pool.query("SELECT id,nama FROM asatidz WHERE aktif ORDER BY nama")).rows:[];
+  const accounts=actor.role==="admin"?(await pool.query("SELECT id,display_name FROM users WHERE active AND role='kepala_madrasah' ORDER BY display_name")).rows:[];
+  return json({items:r.rows,asatidz:teachers,akun:accounts});
+ }
+ if(actor.role!=="admin")error(403,"Penetapan kepala jenjang hanya untuk Admin.");
+ const input=await readBody(request),jenjang=input.jenjang_id,asatidz=input.asatidz_id;
+ if(!["ula","wustho"].includes(String(jenjang))||typeof asatidz!=="string"||!uuid(asatidz))error(400,"Jenjang atau guru tidak valid.");
+ const user=input.user_id===undefined||input.user_id===null||input.user_id===""?null:input.user_id;
+ if(user!==null&&(typeof user!=="string"||!/^[A-Za-z0-9_-]{1,90}$/.test(user)))error(400,"Akun tidak valid.");
+ const mulai=input.tanggal_mulai===undefined||input.tanggal_mulai===null||input.tanggal_mulai===""?null:validDate(input.tanggal_mulai);
+ const result=await transaction(async db=>{
+  const v=await db.query("SELECT id,nama FROM asatidz WHERE id=$1 AND aktif",[asatidz]);
+  if(!v.rowCount)error(400,"Guru aktif tidak ditemukan.");
+  if(user){const x=await db.query("SELECT id FROM users WHERE id=$1 AND role='kepala_madrasah' AND active",[user]);if(!x.rowCount)error(400,"Akun bukan kepala madrasah aktif.");}
+  const old=await db.query("SELECT * FROM kepala_jenjang WHERE jenjang_id=$1 AND aktif FOR UPDATE",[jenjang]);
+  const prev=old.rows[0];
+  if(prev&&prev.asatidz_id===asatidz&&prev.user_id===user){
+   if(mulai!==null)await db.query("UPDATE kepala_jenjang SET tanggal_mulai=$2 WHERE id=$1",[prev.id,mulai]);
+   return prev.id;
+  }
+  if(prev)await db.query("UPDATE kepala_jenjang SET aktif=false,tanggal_selesai=coalesce($2::date,tanggal_selesai) WHERE id=$1",[prev.id,mulai]);
+  const row=await db.query("INSERT INTO kepala_jenjang(jenjang_id,asatidz_id,user_id,tanggal_mulai) VALUES($1,$2,$3,$4) RETURNING id",[jenjang,asatidz,user,mulai]);
+  await audit(db,actor,"tetapkan","kepala-jenjang",row.rows[0].id,{jenjang,asatidz_id:asatidz,user_id:user});
+  return row.rows[0].id;
+ });
+ return json({ok:true,id:result});
 }
 function hasSignature(bytes:Uint8Array,mime:string):boolean {
  if(mime==="image/png")return bytes.length>=8 && [137,80,78,71,13,10,26,10].every((b,i)=>bytes[i]===b);
@@ -341,6 +418,18 @@ async function activity(actor:Actor):Promise<Response>{
 }
 async function dashboard(actor:Actor):Promise<Response>{
  authorize(actor,academics);
+ const scope=scopedJenjang(actor);
+ if(scope){
+ const scoped=await pool.query(
+ "SELECT (SELECT count(DISTINCT s.id)::integer FROM santri_master s JOIN riwayat_pendidikan r ON r.santri_id=s.id JOIN kelas c ON c.id=r.kelas_id WHERE s.aktif AND c.jenjang_id=$1) santri, "+
+ "(SELECT count(DISTINCT p.asatidz_id)::integer FROM asatidz_penugasan p JOIN kelas c ON c.id=p.kelas_id WHERE c.jenjang_id=$1 AND p.aktif) asatidz, "+
+ "(SELECT count(DISTINCT sw.wali_id)::integer FROM santri_wali sw JOIN riwayat_pendidikan r ON r.santri_id=sw.santri_id JOIN kelas c ON c.id=r.kelas_id WHERE c.jenjang_id=$1) wali, "+
+ "(SELECT count(*)::integer FROM kelas WHERE aktif AND jenjang_id=$1) kelas, "+
+ "(SELECT count(*)::integer FROM riwayat_pendidikan r JOIN kelas c ON c.id=r.kelas_id WHERE r.status='Aktif' AND c.jenjang_id=$1) terdaftar, "+
+ "(SELECT nama FROM tahun_ajaran WHERE aktif LIMIT 1) tahun_ajaran, "+
+ "(SELECT nomor FROM semester WHERE aktif LIMIT 1) semester",[scope]);
+ return json({summary:scoped.rows[0]});
+ }
  const r=await pool.query(`SELECT
   (SELECT COUNT(*)::integer FROM santri_master WHERE aktif) AS santri,
   (SELECT COUNT(*)::integer FROM asatidz WHERE aktif) AS asatidz,
@@ -410,6 +499,7 @@ export async function handleSchoolApi(request:Request):Promise<Response>{
    if(!["GET","HEAD"].includes(method))sameOrigin(request);
    if(path==="dashboard"&&method==="GET")return await dashboard(actor);
    if(path==="aktivitas"&&method==="GET")return await activity(actor);
+   if(path==="kepala-jenjang"&&["GET","PATCH"].includes(method))return await kepalaJenjang(request,actor);
    if(path==="profil"&&["GET","PATCH"].includes(method))return await profile(request,actor);
    if(path==="logo"&&method==="POST")return await logo(request,actor);
    const parts=path.split("/");
@@ -424,6 +514,7 @@ export async function handleSchoolApi(request:Request):Promise<Response>{
    error(405,"Metode tidak didukung.");
  }catch(e){
    if(e instanceof ApiError)return json({error:e.message},e.status);
+   if(e instanceof Error&&e.message==="JENJANG_FORBIDDEN")return json({error:"Akun kepala madrasah belum terhubung ke jenjang."},403);
    try{sqlError(e);}catch(mapped){
      if(mapped instanceof ApiError)return json({error:mapped.message},mapped.status);
      console.error("school API error:",path,mapped instanceof Error?mapped.message:String(mapped));
