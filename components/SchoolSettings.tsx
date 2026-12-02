@@ -3,11 +3,14 @@ import {useEffect,useState,type FormEvent} from "react";
 import {api,ApiError} from "@/lib/api";
 import {useAuth} from "./Providers";
 import {useToast} from "./Providers";
-type Profile={nama:string;alamat:string;telepon:string;email:string};
+import {InstitutionManagement} from "./InstitutionManagement";
+type Profile={nama:string;alamat:string;telepon:string;email:string;nomor_statistik:string;npsn:string;nomor_izin:string;tanggal_izin:string;instansi_penerbit:string;nomor_sk_pendirian:string;tanggal_pendirian:string;nama_yayasan:string;nama_pimpinan:string};
+const emptyProfile:Profile={nama:"Madrasah Diniyah Bani Husen",alamat:"",telepon:"",email:"",nomor_statistik:"",npsn:"",nomor_izin:"",tanggal_izin:"",instansi_penerbit:"",nomor_sk_pendirian:"",tanggal_pendirian:"",nama_yayasan:"",nama_pimpinan:""};
+const legalFields:[keyof Profile,string,string][]= [["nomor_statistik","Nomor Statistik Madrasah (NSM)","text"],["npsn","NPSN","text"],["nomor_izin","Nomor izin operasional","text"],["tanggal_izin","Tanggal izin operasional","date"],["instansi_penerbit","Instansi penerbit izin","text"],["nomor_sk_pendirian","Nomor SK pendirian","text"],["tanggal_pendirian","Tanggal pendirian","date"],["nama_yayasan","Yayasan / penyelenggara","text"],["nama_pimpinan","Pimpinan / penanggung jawab lembaga","text"]];
 type Head={id:string;jenjang_id:string;asatidz_id:string;kepala:string;user_id:string|null;tanggal_mulai:string|null;tanggal_selesai:string|null;aktif:boolean};
 type HeadsResponse={items:Head[];asatidz:{id:string;nama:string}[];akun:{id:string;display_name:string}[]};
 export function SchoolSettings(){
- const [profile,setProfile]=useState<Profile>({nama:"Madrasah Diniyah Bani Husen",alamat:"",telepon:"",email:""});
+ const [profile,setProfile]=useState<Profile>(emptyProfile);
  const [logoVersion,setLogoVersion]=useState(0),[busy,setBusy]=useState(false),[error,setError]=useState("");
  const notify=useToast(),{user}=useAuth();
  const [heads,setHeads]=useState<HeadsResponse>({items:[],asatidz:[],akun:[]});
@@ -20,7 +23,7 @@ export function SchoolSettings(){
   try{await api("/api/madrasah/kepala-jenjang",{method:"PATCH",body:JSON.stringify({jenjang_id,asatidz_id:input.asatidz_id,user_id:input.user_id||null,tanggal_mulai:input.tanggal_mulai||null})});await loadHeads();notify("Kepala jenjang "+jenjang_id.toUpperCase()+" berhasil disimpan.");}
   catch(e){setError(e instanceof Error?e.message:"Gagal menyimpan kepala jenjang.");}finally{setBusy(false);}
  }
- useEffect(()=>{void api<{item:Profile}>("/api/madrasah/profil").then(r=>setProfile({nama:r.item.nama,alamat:r.item.alamat,telepon:r.item.telepon,email:r.item.email})).catch(e=>setError(e instanceof Error?e.message:"Tidak dapat memuat profil."));},[]);
+ useEffect(()=>{void api<{item:Profile}>("/api/madrasah/profil").then(r=>setProfile({...emptyProfile,...Object.fromEntries(Object.keys(emptyProfile).map(k=>[k,k==="tanggal_izin"||k==="tanggal_pendirian"?String(r.item[k as keyof Profile]??"").slice(0,10):r.item[k as keyof Profile]??""]))} as Profile)).catch(e=>setError(e instanceof Error?e.message:"Tidak dapat memuat profil."));},[]);
  async function save(e:FormEvent){e.preventDefault();setBusy(true);setError("");
   try{await api("/api/madrasah/profil",{method:"PATCH",body:JSON.stringify(profile)});notify("Profil madrasah disimpan.");}
   catch(e){setError(e instanceof ApiError?e.message:"Gagal menyimpan.");}finally{setBusy(false);}
@@ -42,8 +45,11 @@ export function SchoolSettings(){
     <h2>Identitas lembaga</h2>
     {([["nama","Nama madrasah"],["alamat","Alamat"],["telepon","Nomor telepon"],["email","Email"]] as const).map(([key,label])=>
     <label key={key}>{label}<input maxLength={key==="alamat"?500:120} value={profile[key]??""} required={key==="nama"} onChange={e=>setProfile(p=>({...p,[key]:e.target.value}))}/></label>)}
+    <h3>Legalitas & Penyelenggara</h3>
+    {legalFields.map(([key,label,type])=><label key={key}>{label}<input type={type} maxLength={key==="npsn"?8:key==="nomor_statistik"?40:160} value={profile[key]??""} onChange={e=>setProfile(p=>({...p,[key]:e.target.value}))}/></label>)}
     <button type="submit" disabled={busy} className="btn">Simpan Profil</button>
    </form>:null}
+   {user?.role!=="admin"?<div className="school-panel"><h2>Identitas & Legalitas Lembaga</h2><div className="form-grid">{([...([["nama","Nama madrasah"],["alamat","Alamat"],["telepon","Telepon"],["email","Email"]] as [keyof Profile,string][]),...legalFields.map(([k,l])=>[k,l] as [keyof Profile,string])]).map(([key,label])=><div className="school-relation-row" key={key}><span>{label}</span><strong>{profile[key]||"—"}</strong></div>)}</div></div>:null}
    {user?.role==="admin"?<div className="school-panel"><h2>Logo madrasah</h2>
     <div className="school-logo-preview"><img key={logoVersion} src={"/api/madrasah/logo?version="+logoVersion} alt="Pratinjau logo madrasah" onError={e=>{e.currentTarget.style.display="none";}}/></div>
     <p>Logo resmi digunakan secara konsisten pada header HP dan desktop, halaman masuk, ikon situs, kop dokumen ujian, serta rapor. Anda dapat menggantinya melalui PNG, JPEG, atau WebP maksimal 2 MB.</p>
@@ -79,5 +85,6 @@ export function SchoolSettings(){
    })}
    </div>
   </div>
+  <InstitutionManagement teachers={heads.asatidz}/>
  </section>;
 }
