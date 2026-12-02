@@ -1,5 +1,5 @@
-import { db, type DiniyahDatabase } from "./db";
-import { validHeadAssignment } from "./jenjang-permissions";
+import { db, pool, type DiniyahDatabase } from "./db";
+import { validHeadAssignment, parseHeadJenjang } from "./jenjang-permissions";
 import { hitungIuran, type JenisKelamin } from "./iuran";
 import { hitungNonKhataman } from "./non-khataman";
 import { hashPassword, verifyPassword } from "./password";
@@ -355,74 +355,77 @@ async function assertCicilan(env: Env, id: string): Promise<void> {
 
 async function listUsers(request: Request, env: Env): Promise<Response> {
   await requireAdmin(request, env);
-  const rows = await env.DB.prepare(
-    "SELECT id, username, display_name, role, active FROM users ORDER BY LOWER(display_name), username",
-  ).all<UserRow>();
-  return json({
-    items: rows.results.map((row) => ({
-      id: row.id,
-      username: row.username,
-      displayName: row.display_name,
-      role: row.role,
-      active: row.active !== false,
-    })),
-  });
+  const rows=await env.DB.prepare(
+    "SELECT u.id,u.username,u.display_name,u.role,u.active,k.jenjang_id FROM users u LEFT JOIN kepala_jenjang k ON k.user_id=u.id AND k.aktif ORDER BY LOWER(u.display_name),u.username"
+  ).all<UserRow & {jenjang_id:string|null}>();
+  return json({items:rows.results.map(row=>({
+    id:row.id,username:row.username,displayName:row.display_name,role:row.role,
+    jenjangId:row.role==="kepala_madrasah"?row.jenjang_id:null,active:row.active!==false
+  }))});
 }
 
-async function createUser(request: Request, env: Env): Promise<Response> {
-  const actor = await requireAdmin(request, env);
-  const input = await userInput(await readJson(request), true);
-  if (!input.password) throw new HttpError(400, "Kata sandi minimal 8 karakter.");
-  const id = crypto.randomUUID();
-  try {
-    await env.DB.prepare(
-      "INSERT INTO users (id, username, password_hash, display_name, role, active, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
-    )
-      .bind(id, input.username, await hashPassword(input.password), input.displayName, input.role, input.active, now())
-      .run();
-  } catch (error) {
-    if (isUniqueError(error)) throw new HttpError(409, "Nama pengguna sudah dipakai.");
+async function bindHeadAccount(client:import("pg").PoolClient,id:string,jenjangId:"ula"|"wustho"|null):Promise<void>{
+  if(jenjangId){
+    const head=await client.query<{id:string;user_id:string|null}>(
+      "SELECT id,user_id FROM kepala_jenjang WHERE jenjang_id=$1 AND aktif FOR UPDATE",[jenjangId]
+    );
+    if(!head.rowCount)throw new HttpError(409,"Kepala madrasah jenjang ini belum ditetapkan pada Profil Madrasah.");
+    if(head.rows[0].user_id && head.rows[0].user_id!==id)
+      throw new HttpError(409,"Jenjang ini sudah terhubung dengan akun kepala madrasah lain. Lepaskan dahulu melalui Profil Madrasah.");
+    await client.query("UPDATE kepala_jenjang SET user_id=NULL WHERE user_id=$1 AND aktif",[id]);
+    await client.query("UPDATE kepala_jenjang SET user_id=$1 WHERE id=$2",[id,head.rows[0].id]);
+  }else{
+    await client.query("UPDATE kepala_jenjang SET user_id=NULL WHERE user_id=$1 AND aktif",[id]);
+  }
+}
+
+async function createUser(request:Request,env:Env):Promise<Response>{
+  const actor=await requireAdmin(request,env),input=await userInput(await readJson(request),true);
+  if(!input.password)throw new HttpError(400,"Kata sandi minimal 8 karakter.");
+  const id=crypto.randomUUID(),passwordHash=await hashPassword(input.password);
+  const client=await pool.connect();
+  try{
+    await client.query("BEGIN");
+    await client.query("INSERT INTO users(id,username,password_hash,display_name,role,active,created_at) VALUES($1,$2,$3,$4,$5,$6,$7)",[id,input.username,passwordHash,input.displayName,input.role,input.active,now()]);
+    await bindHeadAccount(client,id,input.jenjangId);
+    await client.query("INSERT INTO aktivitas_log(actor_id,aksi,entitas,entitas_id,rincian) VALUES($1,'tambah','pengguna',$2,$3::jsonb)",[actor.id,id,JSON.stringify({username:input.username,role:input.role,jenjangId:input.jenjangId})]);
+    await client.query("COMMIT");
+  }catch(error){
+    await client.query("ROLLBACK");
+    if(isUniqueError(error))throw new HttpError(409,"Nama pengguna sudah dipakai atau akun kepala jenjang sudah terhubung.");
     throw error;
-  }
-  await env.DB.prepare("INSERT INTO aktivitas_log(actor_id,aksi,entitas,entitas_id,rincian) VALUES(?, 'tambah', 'pengguna', ?, ?::jsonb)").bind(actor.id,id,JSON.stringify({username:input.username,role:input.role})).run();
-  return json({ ok: true, id }, 201);
+  }finally{client.release();}
+  return json({ok:true,id},201);
 }
 
-async function updateUser(request: Request, env: Env, id: string): Promise<Response> {
-  const actor = await requireAdmin(request, env);
-  const existing = await env.DB.prepare(
-    "SELECT id, username, display_name, role, active FROM users WHERE id = ?",
-  )
-    .bind(id)
-    .first<UserRow>();
-  if (!existing) throw new HttpError(404, "Pengguna tidak ditemukan.");
-  const input = await userInput(await readJson(request), false);
-  if (existing.role === "admin" && existing.active !== false && (input.role !== "admin" || !input.active)) {
-    await assertNotLastAdmin(env);
-  }
-  if (actor.id === id && !input.active) throw new HttpError(400,"Akun sendiri tidak dapat dinonaktifkan.");
-  try {
-    if (input.password) {
-      await env.DB.prepare(
-        "UPDATE users SET username = ?, display_name = ?, role = ?, active = ?, password_hash = ? WHERE id = ?",
-      )
-        .bind(input.username, input.displayName, input.role, input.active, await hashPassword(input.password), id)
-        .run();
-    } else {
-      await env.DB.prepare("UPDATE users SET username = ?, display_name = ?, role = ?, active = ? WHERE id = ?")
-        .bind(input.username, input.displayName, input.role, input.active, id)
-        .run();
+async function updateUser(request:Request,env:Env,id:string):Promise<Response>{
+  const actor=await requireAdmin(request,env),input=await userInput(await readJson(request),false);
+  if(actor.id===id&&!input.active)throw new HttpError(400,"Akun sendiri tidak dapat dinonaktifkan.");
+  const passwordHash=input.password?await hashPassword(input.password):null;
+  const client=await pool.connect();
+  try{
+    await client.query("BEGIN");
+    const old=await client.query<{role:Role;active:boolean}>("SELECT role,active FROM users WHERE id=$1 FOR UPDATE",[id]);
+    if(!old.rowCount)throw new HttpError(404,"Pengguna tidak ditemukan.");
+    const previous=old.rows[0];
+    if(previous.role==="admin"&&previous.active&&(input.role!=="admin"||!input.active)){
+      const admins=await client.query<{n:string}>("SELECT COUNT(*)::text AS n FROM users WHERE role='admin' AND active");
+      if(Number(admins.rows[0].n)<=1)throw new HttpError(400,"Tidak dapat menghapus atau menurunkan admin terakhir.");
     }
-  } catch (error) {
-    if (isUniqueError(error)) throw new HttpError(409, "Nama pengguna sudah dipakai.");
+    await client.query("UPDATE users SET username=$2,display_name=$3,role=$4,active=$5,password_hash=coalesce($6,password_hash) WHERE id=$1",[id,input.username,input.displayName,input.role,input.active,passwordHash]);
+    await bindHeadAccount(client,id,input.jenjangId);
+    if(passwordHash||!input.active||input.role!==previous.role)
+      await client.query("DELETE FROM sessions WHERE user_id=$1",[id]);
+    await client.query("INSERT INTO aktivitas_log(actor_id,aksi,entitas,entitas_id,rincian) VALUES($1,'ubah','pengguna',$2,$3::jsonb)",[actor.id,id,JSON.stringify({username:input.username,role:input.role,jenjangId:input.jenjangId,active:input.active,passwordChanged:Boolean(passwordHash)})]);
+    await client.query("COMMIT");
+  }catch(error){
+    await client.query("ROLLBACK");
+    if(isUniqueError(error))throw new HttpError(409,"Nama pengguna sudah dipakai atau akun kepala jenjang sudah terhubung.");
     throw error;
-  }
-  if (input.password || !input.active) await env.DB.prepare("DELETE FROM sessions WHERE user_id = ?").bind(id).run();
-  await env.DB.prepare("INSERT INTO aktivitas_log(actor_id,aksi,entitas,entitas_id,rincian) VALUES(?, 'ubah', 'pengguna', ?, ?::jsonb)").bind(actor.id,id,JSON.stringify({username:input.username,role:input.role,active:input.active,passwordChanged:Boolean(input.password)})).run();
-  if (actor.id === id && input.role !== actor.role) {
-    return json({ ok: true, user: { id, username: input.username, displayName: input.displayName, role: input.role } });
-  }
-  return json({ ok: true });
+  }finally{client.release();}
+  if(actor.id===id && input.role!==actor.role)
+    return json({ok:true,user:{id,username:input.username,displayName:input.displayName,role:input.role}});
+  return json({ok:true});
 }
 
 async function deleteUser(request: Request, env: Env, id: string): Promise<Response> {
@@ -454,7 +457,10 @@ async function userInput(body: unknown, creating: boolean) {
   }
   const active = record.active === undefined ? true : record.active;
   if (typeof active !== "boolean") throw new HttpError(400,"Status pengguna harus aktif atau nonaktif.");
-  return { username, displayName, role, password, active };
+  const jenjangId=role==="kepala_madrasah"?parseHeadJenjang(record.jenjangId):null;
+  if(role==="kepala_madrasah"&&!jenjangId)throw new HttpError(400,"Pilih Kepala Madrasah Ula atau Wustho.");
+  if(role!=="kepala_madrasah"&&record.jenjangId!==null&&record.jenjangId!==undefined&&record.jenjangId!=="")throw new HttpError(400,"Jenjang hanya untuk Kepala Madrasah.");
+  return { username, displayName, role, jenjangId, password, active };
 }
 
 async function assertNotLastAdmin(env: Env): Promise<void> {
