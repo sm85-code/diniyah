@@ -5,7 +5,7 @@ import type {PoolClient} from "pg";
 import {normalizeIdentifier,completeness,validateImportHeaders,SANTRI_DOCUMENT_CATEGORIES,SANTRI_DOCUMENT_MIMES} from "./santri-plan1";
 import {normalizeTeacherNIK,teacherCompleteness,validateTeacherImportHeaders} from "./asatidz-plan2";
 import {handleAsatidzPlan2} from "./asatidz-api";
-import {INSTITUTION_DOCUMENT_CATEGORIES,INSTITUTION_DOCUMENT_MIMES,ORGANISATION_ROLES} from "./master-lembaga";
+import {INSTITUTION_DOCUMENT_CATEGORIES,INSTITUTION_DOCUMENT_MIMES,ORGANISATION_ROLES,identityForAuthenticatedUser} from "./master-lembaga";
 
 type Kind = "text"|"date"|"bool"|"integer"|"choice"|"uuid"|"email"|"time";
 type Field = {name:string;label:string;kind:Kind;required?:boolean;max?:number;options?:string[]};
@@ -231,13 +231,11 @@ async function readBody(request:Request):Promise<Record<string,unknown>>{
 }
 function uuid(id:string):boolean{return /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(id);}
 function stripPhoto(row:Record<string,unknown>):Record<string,unknown>{const {foto_data,...rest}=row;return {...rest,foto_tersedia:Boolean(row.foto_tersedia||foto_data)};}
-function sanitizeStudent(row:Record<string,unknown>):Record<string,unknown>{
- // The endpoint requires an authenticated actor; do not mask IDs for logged-in users.
- return stripPhoto(row);
+function sanitizeStudent(row:Record<string,unknown>,actor:Actor):Record<string,unknown>{
+ return identityForAuthenticatedUser(row,actor.role);
 }
-function teacherPublic(row:Record<string,unknown>):Record<string,unknown>{
- const {foto_data,...rest}=row;
- return {...rest,foto_tersedia:Boolean(row.foto_tersedia||row.foto_mime)};
+function teacherPublic(row:Record<string,unknown>,actor:Actor):Record<string,unknown>{
+ return identityForAuthenticatedUser(row,actor.role);
 }
 async function getResource(request:Request,actor:Actor,key:string,id?:string):Promise<Response>{
  const config=RESOURCES[key];authorize(actor,config.read);
@@ -269,10 +267,10 @@ async function getResource(request:Request,actor:Actor,key:string,id?:string):Pr
    if(key==="santri"){
      const links=await pool.query("SELECT COUNT(*)::integer AS n FROM santri_wali WHERE santri_id=$1",[id]);
      const enroll=await pool.query("SELECT COUNT(*)::integer AS n FROM riwayat_pendidikan WHERE santri_id=$1",[id]);
-     return json({item:sanitizeStudent(row.rows[0]),kelengkapan:completeness(row.rows[0],links.rows[0].n>0,enroll.rows[0].n>0)});
+     return json({item:sanitizeStudent(row.rows[0],actor),kelengkapan:completeness(row.rows[0],links.rows[0].n>0,enroll.rows[0].n>0)});
    }
    if(key==="asatidz"){
-     const teacher=teacherPublic(row.rows[0]);
+     const teacher=teacherPublic(row.rows[0],actor);
      const countEducation=await pool.query("SELECT COUNT(*)::integer n FROM asatidz_pendidikan WHERE asatidz_id=$1",[id]);
      const countTasks=await pool.query("SELECT COUNT(*)::integer n FROM asatidz_tugas_tambahan WHERE asatidz_id=$1",[id]);
      return json({item:teacher,kelengkapan:teacherCompleteness(row.rows[0],countEducation.rows[0].n,countTasks.rows[0].n)});
@@ -281,7 +279,7 @@ async function getResource(request:Request,actor:Actor,key:string,id?:string):Pr
  }
  const count=await pool.query<{n:string}>("SELECT COUNT(*)::text AS n FROM "+config.table+" t"+where,params);
  const rows=await pool.query((key==="santri"?"SELECT t.id,t.dibuat,"+config.fields.map(f=>"t."+f.name).join(",")+",(t.foto_mime IS NOT NULL) AS foto_tersedia,(SELECT c.nama FROM riwayat_pendidikan r JOIN kelas c ON c.id=r.kelas_id WHERE r.santri_id=t.id AND r.status='Aktif' ORDER BY r.dibuat DESC LIMIT 1) AS kelas FROM ":key==="asatidz"?"SELECT t.id,t.dibuat,"+config.fields.map(f=>"t."+f.name).join(",")+",(t.foto_mime IS NOT NULL) AS foto_tersedia FROM ":"SELECT * FROM ")+config.table+" t"+where+" ORDER BY "+config.order+" LIMIT "+size+" OFFSET "+((page-1)*size),params);
- return json({items:key==="santri"?rows.rows.map(sanitizeStudent):key==="asatidz"?rows.rows.map(teacherPublic):rows.rows,total:Number(count.rows[0]?.n??0),page,size});
+ return json({items:key==="santri"?rows.rows.map(row=>sanitizeStudent(row,actor)):key==="asatidz"?rows.rows.map(row=>teacherPublic(row,actor)):rows.rows,total:Number(count.rows[0]?.n??0),page,size});
 }
 async function saveResource(request:Request,actor:Actor,key:string,id?:string):Promise<Response> {
  const config=RESOURCES[key];authorize(actor,config.write);
