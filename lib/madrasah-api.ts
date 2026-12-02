@@ -237,6 +237,13 @@ function sanitizeStudent(row:Record<string,unknown>):Record<string,unknown>{
  const {foto_data,...rest}=row;
  return {...rest,nik:maskIdentifier(row.nik),nomor_kk:maskIdentifier(row.nomor_kk),nisn:maskIdentifier(row.nisn),foto_tersedia:Boolean(row.foto_tersedia||foto_data)};
 }
+function teacherPublic(row:Record<string,unknown>,actor:Actor):Record<string,unknown>{
+ const {foto_data,...rest}=row;
+ if(actor.role!=="admin"&&actor.role!=="operator"){
+  return {...rest,nik:maskTeacherNIK(rest.nik),foto_tersedia:Boolean(row.foto_mime)};
+ }
+ return {...rest,foto_tersedia:Boolean(row.foto_mime)};
+}
 async function getResource(request:Request,actor:Actor,key:string,id?:string):Promise<Response>{
  const config=RESOURCES[key];authorize(actor,config.read);
  if(id && !uuid(id) && !(key==="jenjang" && /^[a-z0-9_-]{1,32}$/.test(id)))error(400,"ID tidak valid.");
@@ -262,11 +269,17 @@ async function getResource(request:Request,actor:Actor,key:string,id?:string):Pr
      if(actor.role==="bendahara")return json({item:financeStudent(row.rows[0])});
      return json({item:actor.role==="admin"||actor.role==="operator"?stripPhoto(row.rows[0]):sanitizeStudent(row.rows[0]),kelengkapan:completeness(row.rows[0],links.rows[0].n>0,enroll.rows[0].n>0)});
    }
+   if(key==="asatidz"){
+     const teacher=teacherPublic(row.rows[0],actor);
+     const countEducation=await pool.query("SELECT COUNT(*)::integer n FROM asatidz_pendidikan WHERE asatidz_id=$1",[id]);
+     const countTasks=await pool.query("SELECT COUNT(*)::integer n FROM asatidz_tugas_tambahan WHERE asatidz_id=$1",[id]);
+     return json({item:teacher,kelengkapan:teacherCompleteness(row.rows[0],countEducation.rows[0].n,countTasks.rows[0].n)});
+   }
    return json({item:row.rows[0]});
  }
  const count=await pool.query<{n:string}>("SELECT COUNT(*)::text AS n FROM "+config.table+" t"+where,params);
  const rows=await pool.query((key==="santri"?"SELECT t.id,t.dibuat,"+config.fields.map(f=>"t."+f.name).join(",")+",(t.foto_mime IS NOT NULL) AS foto_tersedia,(SELECT c.nama FROM riwayat_pendidikan r JOIN kelas c ON c.id=r.kelas_id WHERE r.santri_id=t.id AND r.status='Aktif' ORDER BY r.dibuat DESC LIMIT 1) AS kelas FROM ":"SELECT * FROM ")+config.table+" t"+where+" ORDER BY "+config.order+" LIMIT "+size+" OFFSET "+((page-1)*size),params);
- return json({items:key==="santri"?rows.rows.map(actor.role==="bendahara"?financeStudent:sanitizeStudent):rows.rows,total:Number(count.rows[0]?.n??0),page,size});
+ return json({items:key==="santri"?rows.rows.map(actor.role==="bendahara"?financeStudent:sanitizeStudent):key==="asatidz"?rows.rows.map(x=>teacherPublic(x,actor)):rows.rows,total:Number(count.rows[0]?.n??0),page,size});
 }
 async function saveResource(request:Request,actor:Actor,key:string,id?:string):Promise<Response> {
  const config=RESOURCES[key];authorize(actor,config.write);
@@ -284,7 +297,10 @@ async function saveResource(request:Request,actor:Actor,key:string,id?:string):P
    if(typeof data.nama==="string")data.nama=(data.nama as string).toLocaleUpperCase("id-ID");
  }
  if(key==="wali"&&typeof data.nama==="string")data.nama=(data.nama as string).toLocaleUpperCase("id-ID");
- if(key==="asatidz"&&typeof data.nama==="string")data.nama=(data.nama as string).toLocaleUpperCase("id-ID");
+ if(key==="asatidz"){
+   if(typeof data.nama==="string")data.nama=(data.nama as string).toLocaleUpperCase("id-ID");
+   if(Object.hasOwn(data,"nik"))try{data.nik=normalizeTeacherNIK(data.nik);}catch(e){error(400,(e as Error).message);}
+ }
  const updatedValues=Object.values(data);
  const result=await transaction(async client=>{
    if(id)await scopeRecord(client,actor,key,id);
