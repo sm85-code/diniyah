@@ -20,7 +20,7 @@ function tokenFromCookie(raw:string):string|null {
   return null;
 }
 export async function getActor(cookieHeader:string):Promise<Actor|null> {
-  const token=[REDACTED];
+  const token=tokenFromCookie(cookieHeader);
   if(!token || token.length>256) return null;
   const hash=createHash("sha256").update(token).digest("hex");
   const result=await pool.query<{id:string;username:string;display_name:string;role:string;jenjang_id:string|null}>(
