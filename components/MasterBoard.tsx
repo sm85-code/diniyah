@@ -43,9 +43,9 @@ function canWrite(role:string|undefined,key:string):boolean{
 }
 function canRead(role:string|undefined,key:string):boolean{
  if(!role)return false;
- if(["admin","kepala_madrasah","operator"].includes(role))return true;
+ if(["admin","kepala_madrasah","operator","wali"].includes(role))return true;
  if(role==="bendahara")return !["wali","asatidz","riwayat","kurikulum"].includes(key);
- if(role==="asatidz")return ["kelas","tahun-ajaran","semester","jenjang","mata-pelajaran","kurikulum","alokasi-mapel","jadwal","kalender"].includes(key);
+ if(role==="asatidz")return ["santri","wali","asatidz","kelas","tahun-ajaran","semester","jenjang","mata-pelajaran","kurikulum","alokasi-mapel","jadwal","kalender"].includes(key);
  return false;
 }
 export function MasterBoard({resource}:{resource:MasterKey}) {
@@ -97,7 +97,7 @@ export function MasterBoard({resource}:{resource:MasterKey}) {
   });
   return()=>{live=false;};
  },[resource,allowed,config]);
- const columns=useMemo(()=>resource==="asatidz"?config.fields.filter(f=>["nama","nomor_induk","telepon","aktif"].includes(f.name)):resource==="santri"?[...config.fields.filter(f=>["nis","nama","jenis_kelamin","aktif"].includes(f.name)),{name:"kelas",label:"Kelas",kind:"text" as const}]:config.fields.filter(f=>f.name!=="alamat"&&f.name!=="catatan"&&f.name!=="pekerjaan"&&f.name!=="tempat_lahir"),[config,resource]);
+ const columns=useMemo(()=>resource==="asatidz"?config.fields.filter(f=>["nama","nomor_induk","nik","telepon","aktif"].includes(f.name)):resource==="santri"?[...config.fields.filter(f=>["nis","nama","jenis_kelamin","nik","aktif"].includes(f.name)),{name:"kelas",label:"Kelas",kind:"text" as const}]:config.fields.filter(f=>f.name!=="alamat"&&f.name!=="catatan"&&f.name!=="pekerjaan"&&f.name!=="tempat_lahir"),[config,resource]);
  async function remove(row:Row){
   if(!(await confirm({title:"Hapus data?",description:"Data yang masih memiliki relasi tidak dapat dihapus. Hapus "+String(row.nama??row.id)+"?",confirmLabel:"Hapus",destructive:true})))return;
   try{await api("/api/madrasah/"+resource+"/"+row.id,{method:"DELETE"});notify("Data dihapus.");void load();}
@@ -150,12 +150,12 @@ export function MasterBoard({resource}:{resource:MasterKey}) {
   {resource==="asatidz"&&showTeacherSummary&&teacherSummary?<div className="school-panel"><strong>Kelengkapan rata-rata guru: {teacherSummary.persen}%</strong><p>{teacherSummary.jumlah} guru terdaftar. Atribut yang belum diketahui tidak wajib diisi.</p></div>:null}
   {resource==="santri"?<div className="school-toolbar-actions"><button className="btn outline sm" type="button" onClick={()=>{if(showSummary){setShowSummary(false);return;}void api<{jumlah:number;persen:number;kelas:{jenjang:string;kelas:string;jumlah:number;persen:number}[]}>("/api/madrasah/santri-kelengkapan").then(s=>{setSummary(s);setShowSummary(true);}).catch(e=>notify(e instanceof Error?e.message:"Kelengkapan gagal dimuat."));}}>Kelengkapan Data</button></div>:null}
   {resource==="santri"&&showSummary&&summary?<div className="school-panel"><h3>Kelengkapan Data Santri</h3><p>{summary.jumlah} santri · rata-rata {summary.persen}% dari atribut pendataan utama. Atribut opsional tidak menghalangi proses belajar.</p><div className="table-shell"><table className="data school-table"><thead><tr><th>Jenjang</th><th>Kelas</th><th>Santri</th><th>Kelengkapan</th></tr></thead><tbody>{summary.kelas.map(x=><tr key={x.jenjang+":"+x.kelas}><td>{x.jenjang.toUpperCase()}</td><td>{x.kelas}</td><td>{x.jumlah}</td><td>{x.persen}%</td></tr>)}</tbody></table></div></div>:null}
-  {resource==="santri"?<p className="desc">Buka nama santri untuk identitas lengkap, kelengkapan data, orang tua dan dokumen. NIK serta nomor KK disamarkan pada daftar.</p>:null}
+  {resource==="santri"?<p className="desc">Buka nama santri untuk identitas lengkap. NIK dapat dilihat pengguna yang sudah masuk; hak ubah tetap sesuai peran.</p>:null}
   {resource==="santri"&&importPreview&&importFile?<div className="school-panel"><strong>Pratinjau impor Excel</strong><p>{importPreview.rows} baris: {importPreview.created} santri baru dan {importPreview.updated} pembaruan. Kolom kosong tidak menghapus data lama.</p><div className="actions"><button className="btn" onClick={()=>void importExcel(importFile,false)}>Konfirmasi Impor</button><button className="btn outline" onClick={()=>{setImportPreview(null);setImportFile(null);}}>Batal</button></div></div>:null}
   <div className="card"><div className="table-shell" role="region" aria-label={config.title} tabIndex={0}>
    <table className="data school-table"><thead><tr><th className="col-no">No.</th>{columns.map(f=><th key={f.name}>{f.label}</th>)}{writable?<th>Aksi</th>:null}</tr></thead><tbody>
    {busy?<tr><td colSpan={columns.length+2}>Memuat…</td></tr>:items.length===0?<tr><td colSpan={columns.length+2}>Belum ada data.</td></tr>:items.map((row,i)=><tr key={row.id}>
-    <td>{(page-1)*50+i+1}</td>{columns.map(f=><td key={f.name}>{resource==="santri"&&f.name==="nama"&&user?.role!=="bendahara"?<button type="button" className="btn outline sm" onClick={()=>setDetail(row)}>{String(row.nama)}</button>:resource==="asatidz"&&f.name==="nama"?<button className="btn outline sm" type="button" onClick={()=>setTeacherDetail(row)}>{String(row.nama)}</button>:resource==="santri"&&f.name==="aktif"?(row.aktif?"Aktif":"Nonaktif"):format(row,f,lookups)}</td>)}
+    <td>{(page-1)*50+i+1}</td>{columns.map(f=><td key={f.name}>{resource==="santri"&&f.name==="nama"?<button type="button" className="btn outline sm" onClick={()=>setDetail(row)}>{String(row.nama)}</button>:resource==="asatidz"&&f.name==="nama"?<button className="btn outline sm" type="button" onClick={()=>setTeacherDetail(row)}>{String(row.nama)}</button>:resource==="santri"&&f.name==="aktif"?(row.aktif?"Aktif":"Nonaktif"):format(row,f,lookups)}</td>)}
     {writable?<td><div className="actions"><button className="icon-btn" type="button" title="Ubah" onClick={()=>setEditing(row)}><Icon name="pencil"/></button>
      {resource==="santri"?<button className="btn outline sm" type="button" onClick={()=>setDetail(row)}>Detail</button>:resource==="asatidz"?<button className="btn outline sm" type="button" onClick={()=>setTeacherDetail(row)}>Detail</button>:null}
      {resource!=="jenjang"?<button className="icon-btn danger" title="Hapus" type="button" onClick={()=>void remove(row)}><Icon name="trash"/></button>:null}

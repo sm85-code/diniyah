@@ -4,7 +4,7 @@ import {Dialog} from "./Dialog";
 import {api} from "@/lib/api";
 import {useToast} from "./Providers";
 import {MASTER_CONFIG} from "@/lib/master-ui";
-import {SANTRI_DOCUMENT_CATEGORIES,maskIdentifier} from "@/lib/santri-plan1";
+import {SANTRI_DOCUMENT_CATEGORIES} from "@/lib/santri-plan1";
 type Row=Record<string,unknown>&{id:string};
 type Completion={sections:{name:string;filled:number;total:number}[];filled:number;total:number};
 type Document={id:string;kategori:string;nama_berkas:string;ukuran:number};
@@ -56,7 +56,7 @@ export function SantriDetail({student,onClose,onEdit,onGuardians,canManage}:{stu
   <div className="actions" style={{flexWrap:"wrap",margin:"12px 0"}}>{tabs.map(x=><button key={x.key} type="button" className={"btn sm "+(tab===x.key?"":"outline")} onClick={()=>setTab(x.key)}>{x.label}</button>)}</div>
   {groups.filter(x=>x.key===tab).map(g=><div key={g.key} className="school-panel form-grid">{g.fields.map(field=>{
    const label=fields.find(x=>x.name===field)?.label??field;const value=row[field];
-   return <div className="school-relation-row" key={field}><span>{label}</span><strong>{["nik","nisn","nomor_kk"].includes(field)?maskIdentifier(value):field==="tanggal_lahir"?date(value):typeof value==="boolean"?(value?"Ya":"Tidak"):String(value??"—")}</strong></div>;
+   return <div className="school-relation-row" key={field}><span>{label}</span><strong>{field==="tanggal_lahir"?date(value):typeof value==="boolean"?(value?"Ya":"Tidak"):String(value??"—")}</strong></div>;
   })}</div>)}
   {tab==="orangtua"?<div className="school-panel form-grid"><h3>Orang Tua / Wali</h3>
    {guardians.length?guardians.map(g=><div className="school-relation-row" key={g.wali_id}><span><strong>{g.nama}</strong><small style={{display:"block"}}>{g.hubungan}{g.utama?" · Wali utama":""}</small></span><span>{g.telepon||"—"}</span></div>):<p>Belum ada wali terhubung.</p>}

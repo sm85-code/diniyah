@@ -12,9 +12,9 @@ const groups:{label:string;items:NavigationItem[]}[]=[
   {label:"Dashboard",href:"/",roles:["admin","kepala_madrasah","operator","bendahara","asatidz"],glyph:"dashboard"}
  ]},
  {label:"DATA MADRASAH",items:[
-  {label:"Santri",href:"/master/santri",roles:["admin","kepala_madrasah","operator","bendahara"],glyph:"users"},
-  {label:"Wali Santri",href:"/master/wali",roles:["admin","kepala_madrasah","operator"],glyph:"users"},
-  {label:"Asatidz",href:"/master/asatidz",roles:["admin","kepala_madrasah","operator"],glyph:"users"},
+  {label:"Santri",href:"/master/santri",roles:["admin","kepala_madrasah","operator","bendahara","asatidz","wali"],glyph:"users"},
+  {label:"Wali Santri",href:"/master/wali",roles:["admin","kepala_madrasah","operator","bendahara","asatidz","wali"],glyph:"users"},
+  {label:"Asatidz",href:"/master/asatidz",roles:["admin","kepala_madrasah","operator","bendahara","asatidz","wali"],glyph:"users"},
   {label:"Kelas",href:"/master/kelas",roles:["admin","kepala_madrasah","operator","bendahara","asatidz"],glyph:"grid"},
   {label:"Riwayat Pendidikan",href:"/master/riwayat",roles:["admin","kepala_madrasah","operator"],glyph:"history"}
  ]},
@@ -92,7 +92,7 @@ function Navigation({children}:{children:ReactNode}){
  const visible=groups.map(group=>({...group,items:group.items.filter(item=>user&&item.roles.includes(user.role))})).filter(group=>group.items.length);
  const quickNavigation=[
   {label:"Beranda",href:"/",glyph:"dashboard",roles:["admin","kepala_madrasah","operator","bendahara","asatidz","wali"]},
-  {label:"Santri",href:"/master/santri",glyph:"users",roles:["admin","kepala_madrasah","operator","bendahara"]},
+  {label:"Santri",href:"/master/santri",glyph:"users",roles:["admin","kepala_madrasah","operator","bendahara","asatidz","wali"]},
   {label:"Akademik",href:"/akademik/mata-pelajaran",glyph:"book",roles:["admin","kepala_madrasah","operator","bendahara","asatidz"]},
   {label:"Ujian",href:"/ujian",glyph:"exam",roles:["admin","kepala_madrasah","operator"]}
  ].filter(item=>user&&item.roles.includes(user.role));

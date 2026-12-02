@@ -2,8 +2,8 @@ import "server-only";
 import {pool} from "./db";
 import {getActor,canWriteMaster,canManageSettings,scopedJenjang,type Actor,type SchoolRole} from "./school-auth";
 import type {PoolClient} from "pg";
-import {normalizeIdentifier,maskIdentifier,completeness,validateImportHeaders,SANTRI_DOCUMENT_CATEGORIES,SANTRI_DOCUMENT_MIMES} from "./santri-plan1";
-import {normalizeTeacherNIK,maskTeacherNIK,teacherCompleteness,validateTeacherImportHeaders} from "./asatidz-plan2";
+import {normalizeIdentifier,completeness,validateImportHeaders,SANTRI_DOCUMENT_CATEGORIES,SANTRI_DOCUMENT_MIMES} from "./santri-plan1";
+import {normalizeTeacherNIK,teacherCompleteness,validateTeacherImportHeaders} from "./asatidz-plan2";
 import {handleAsatidzPlan2} from "./asatidz-api";
 
 type Kind = "text"|"date"|"bool"|"integer"|"choice"|"uuid"|"email"|"time";
@@ -12,7 +12,7 @@ type Resource = {table:string;fields:Field[];order:string;read:SchoolRole[];writ
 const staff:SchoolRole[]=["admin","kepala_madrasah","operator"];
 const managers:SchoolRole[]=["admin","kepala_madrasah"];
 const academics:SchoolRole[]=["admin","kepala_madrasah","operator","bendahara","asatidz"];
-const financeRead:SchoolRole[]=["admin","kepala_madrasah","operator","bendahara"];
+const financeRead:SchoolRole[]=["admin","kepala_madrasah","operator","bendahara","asatidz","wali"];
 const f=(name:string,label:string,kind:Kind,required=false,max?:number,options?:string[]):Field=>({name,label,kind,required,max,options});
 export const RESOURCES:Record<string,Resource>={
  "jenjang":{table:"jenjang",order:"urutan,nama",read:academics,write:managers,fields:[
@@ -39,11 +39,11 @@ export const RESOURCES:Record<string,Resource>={
    f("status_mukim","Status mukim","choice",false,undefined,["Mukim","Nonmukim"]),
    f("telepon","Nomor HP","text",false,30),f("email","Email","email",false,160),
    f("kebutuhan_khusus","Kebutuhan khusus","text",false,100),f("keterangan_kebutuhan_khusus","Keterangan kebutuhan khusus","text",false,500)]},
- "wali":{table:"wali_santri",order:"nama",read:staff,write:staff,exportable:true,fields:[
+ "wali":{table:"wali_santri",order:"nama",read:financeRead,write:staff,exportable:true,fields:[
    f("nama","Nama wali","text",true,120),f("telepon","No. HP","text",false,30),
    f("alamat","Alamat","text",false,500),f("pekerjaan","Pekerjaan","text",false,120),
    f("aktif","Aktif","bool",true)]},
- "asatidz":{table:"asatidz",order:"nama",read:staff,write:staff,exportable:true,fields:[
+ "asatidz":{table:"asatidz",order:"nama",read:financeRead,write:staff,exportable:true,fields:[
    f("nama","Nama asatidz","text",true,120),f("nomor_induk","Nomor induk","text",false,50),
    f("telepon","No. HP","text",false,30),f("alamat","Alamat","text",false,500),f("aktif","Aktif","bool",true),
    f("nik","NIK","text",false,16),f("jenis_kelamin","Jenis kelamin","choice",false,undefined,["L","P"]),
@@ -230,19 +230,12 @@ async function readBody(request:Request):Promise<Record<string,unknown>>{
 }
 function uuid(id:string):boolean{return /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(id);}
 function stripPhoto(row:Record<string,unknown>):Record<string,unknown>{const {foto_data,...rest}=row;return {...rest,foto_tersedia:Boolean(row.foto_tersedia||foto_data)};}
-function financeStudent(row:Record<string,unknown>):Record<string,unknown>{
- const allowed=["id","nis","nama","jenis_kelamin","tempat_lahir","tanggal_lahir","alamat","aktif","dibuat","kelas"];
- return Object.fromEntries(Object.entries(row).filter(([key])=>allowed.includes(key)));
-}
 function sanitizeStudent(row:Record<string,unknown>):Record<string,unknown>{
- const {foto_data,...rest}=row;
- return {...rest,nik:maskIdentifier(row.nik),nomor_kk:maskIdentifier(row.nomor_kk),nisn:maskIdentifier(row.nisn),foto_tersedia:Boolean(row.foto_tersedia||foto_data)};
+ // The endpoint requires an authenticated actor; do not mask IDs for logged-in users.
+ return stripPhoto(row);
 }
-function teacherPublic(row:Record<string,unknown>,actor:Actor):Record<string,unknown>{
+function teacherPublic(row:Record<string,unknown>):Record<string,unknown>{
  const {foto_data,...rest}=row;
- if(actor.role!=="admin"&&actor.role!=="operator"){
-  return {...rest,nik:maskTeacherNIK(rest.nik),foto_tersedia:Boolean(row.foto_tersedia||row.foto_mime)};
- }
  return {...rest,foto_tersedia:Boolean(row.foto_tersedia||row.foto_mime)};
 }
 async function getResource(request:Request,actor:Actor,key:string,id?:string):Promise<Response>{
@@ -275,11 +268,10 @@ async function getResource(request:Request,actor:Actor,key:string,id?:string):Pr
    if(key==="santri"){
      const links=await pool.query("SELECT COUNT(*)::integer AS n FROM santri_wali WHERE santri_id=$1",[id]);
      const enroll=await pool.query("SELECT COUNT(*)::integer AS n FROM riwayat_pendidikan WHERE santri_id=$1",[id]);
-     if(actor.role==="bendahara")return json({item:financeStudent(row.rows[0])});
-     return json({item:actor.role==="admin"||actor.role==="operator"?stripPhoto(row.rows[0]):sanitizeStudent(row.rows[0]),kelengkapan:completeness(row.rows[0],links.rows[0].n>0,enroll.rows[0].n>0)});
+     return json({item:sanitizeStudent(row.rows[0]),kelengkapan:completeness(row.rows[0],links.rows[0].n>0,enroll.rows[0].n>0)});
    }
    if(key==="asatidz"){
-     const teacher=teacherPublic(row.rows[0],actor);
+     const teacher=teacherPublic(row.rows[0]);
      const countEducation=await pool.query("SELECT COUNT(*)::integer n FROM asatidz_pendidikan WHERE asatidz_id=$1",[id]);
      const countTasks=await pool.query("SELECT COUNT(*)::integer n FROM asatidz_tugas_tambahan WHERE asatidz_id=$1",[id]);
      return json({item:teacher,kelengkapan:teacherCompleteness(row.rows[0],countEducation.rows[0].n,countTasks.rows[0].n)});
@@ -288,7 +280,7 @@ async function getResource(request:Request,actor:Actor,key:string,id?:string):Pr
  }
  const count=await pool.query<{n:string}>("SELECT COUNT(*)::text AS n FROM "+config.table+" t"+where,params);
  const rows=await pool.query((key==="santri"?"SELECT t.id,t.dibuat,"+config.fields.map(f=>"t."+f.name).join(",")+",(t.foto_mime IS NOT NULL) AS foto_tersedia,(SELECT c.nama FROM riwayat_pendidikan r JOIN kelas c ON c.id=r.kelas_id WHERE r.santri_id=t.id AND r.status='Aktif' ORDER BY r.dibuat DESC LIMIT 1) AS kelas FROM ":key==="asatidz"?"SELECT t.id,t.dibuat,"+config.fields.map(f=>"t."+f.name).join(",")+",(t.foto_mime IS NOT NULL) AS foto_tersedia FROM ":"SELECT * FROM ")+config.table+" t"+where+" ORDER BY "+config.order+" LIMIT "+size+" OFFSET "+((page-1)*size),params);
- return json({items:key==="santri"?rows.rows.map(actor.role==="bendahara"?financeStudent:sanitizeStudent):key==="asatidz"?rows.rows.map(x=>teacherPublic(x,actor)):rows.rows,total:Number(count.rows[0]?.n??0),page,size});
+ return json({items:key==="santri"?rows.rows.map(sanitizeStudent):key==="asatidz"?rows.rows.map(teacherPublic):rows.rows,total:Number(count.rows[0]?.n??0),page,size});
 }
 async function saveResource(request:Request,actor:Actor,key:string,id?:string):Promise<Response> {
  const config=RESOURCES[key];authorize(actor,config.write);

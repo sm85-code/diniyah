@@ -4,7 +4,7 @@ import {Dialog} from "./Dialog";
 import {api} from "@/lib/api";
 import {useToast} from "./Providers";
 import {MASTER_CONFIG} from "@/lib/master-ui";
-import {ADDITIONAL_TASKS,EDUCATION_TYPES,TEACHER_DOCUMENT_CATEGORIES,maskTeacherNIK} from "@/lib/asatidz-plan2";
+import {ADDITIONAL_TASKS,EDUCATION_TYPES,TEACHER_DOCUMENT_CATEGORIES} from "@/lib/asatidz-plan2";
 type Row=Record<string,unknown>&{id:string};
 type Completion={filled:number;total:number;percent:number;educationCount:number;taskCount:number};
 type Education={id:string;jenis:string;jenjang:string|null;nama_lembaga:string;jurusan_bidang:string|null;tahun_mulai:number|null;tahun_lulus:number|null;keterangan:string|null};
@@ -38,7 +38,7 @@ export function AsatidzDetail({teacher,onClose,onEdit,canManage}:{teacher:Row;on
   try{const response=await fetch(base+"/"+type,{method:"POST",body:fd});if(!response.ok){const err=await response.json() as {error?:string};throw Error(err.error??"Unggah gagal.");}setPhotoVersion(x=>x+1);await refresh();notify("Berkas berhasil diunggah.");}catch(e){notify(e instanceof Error?e.message:"Unggah gagal.");}finally{setBusy(false);}}
  const tabNames=["Identitas","Alamat","Kepegawaian","Pendidikan","Penugasan",...(canManage?["Dokumen"]:[])];
  const fields=MASTER_CONFIG.asatidz.fields;
- function rows(list:string[]){return list.map(k=><div className="school-relation-row" key={k}><span>{fields.find(f=>f.name===k)?.label??k}</span><strong>{k==="nik"?maskTeacherNIK(row[k]):k==="aktif"?(row[k]?"Aktif":"Nonaktif"):k==="tanggal_lahir"||k==="tmt"?String(row[k]??"—").slice(0,10):String(row[k]??"—")}</strong></div>);}
+ function rows(list:string[]){return list.map(k=><div className="school-relation-row" key={k}><span>{fields.find(f=>f.name===k)?.label??k}</span><strong>{k==="aktif"?(row[k]?"Aktif":"Nonaktif"):k==="tanggal_lahir"||k==="tmt"?String(row[k]??"—").slice(0,10):String(row[k]??"—")}</strong></div>);}
  return <Dialog title={String(row.nama??"Data Guru")} description={false} onClose={onClose} footer={<div className="dialog-actions"><button type="button" className="btn outline" onClick={onClose}>Tutup</button>{canManage?<button type="button" className="btn" onClick={()=>onEdit(row)}>Ubah Data</button>:null}</div>}>
   <div className="school-relation-row" style={{alignItems:"center",gap:12}}>{row.foto_tersedia&&canManage?<img src={base+"/foto?v="+photoVersion} width="58" height="68" alt="Foto guru" style={{borderRadius:8,objectFit:"cover"}}/>:null}<span><strong>Tugas pokok: Guru</strong><small style={{display:"block"}}>{row.aktif?"Aktif":"Nonaktif"}</small></span></div>
   {completion?<div className="school-panel"><strong>Kelengkapan profil {completion.filled}/{completion.total} ({completion.percent}%)</strong><progress max={completion.total} value={completion.filled} style={{width:"100%"}}/></div>:null}
