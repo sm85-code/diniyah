@@ -2,9 +2,10 @@ import "server-only";
 import {pool} from "./db";
 import {getActor,canWriteMaster,canManageSettings,scopedJenjang,type Actor,type SchoolRole} from "./school-auth";
 import type {PoolClient} from "pg";
-import {normalizeIdentifier,maskIdentifier,completeness,validateImportHeaders,SANTRI_DOCUMENT_CATEGORIES,SANTRI_DOCUMENT_MIMES} from "./santri-plan1";
-import {normalizeTeacherNIK,maskTeacherNIK,teacherCompleteness,validateTeacherImportHeaders} from "./asatidz-plan2";
+import {normalizeIdentifier,completeness,validateImportHeaders,SANTRI_DOCUMENT_CATEGORIES,SANTRI_DOCUMENT_MIMES} from "./santri-plan1";
+import {normalizeTeacherNIK,teacherCompleteness,validateTeacherImportHeaders} from "./asatidz-plan2";
 import {handleAsatidzPlan2} from "./asatidz-api";
+import {INSTITUTION_DOCUMENT_CATEGORIES,INSTITUTION_DOCUMENT_MIMES,ORGANISATION_ROLES,identityForAuthenticatedUser} from "./master-lembaga";
 
 type Kind = "text"|"date"|"bool"|"integer"|"choice"|"uuid"|"email"|"time";
 type Field = {name:string;label:string;kind:Kind;required?:boolean;max?:number;options?:string[]};
@@ -12,7 +13,7 @@ type Resource = {table:string;fields:Field[];order:string;read:SchoolRole[];writ
 const staff:SchoolRole[]=["admin","kepala_madrasah","operator"];
 const managers:SchoolRole[]=["admin","kepala_madrasah"];
 const academics:SchoolRole[]=["admin","kepala_madrasah","operator","bendahara","asatidz"];
-const financeRead:SchoolRole[]=["admin","kepala_madrasah","operator","bendahara"];
+const financeRead:SchoolRole[]=["admin","kepala_madrasah","operator","bendahara","asatidz","wali"];
 const f=(name:string,label:string,kind:Kind,required=false,max?:number,options?:string[]):Field=>({name,label,kind,required,max,options});
 export const RESOURCES:Record<string,Resource>={
  "jenjang":{table:"jenjang",order:"urutan,nama",read:academics,write:managers,fields:[
@@ -39,11 +40,11 @@ export const RESOURCES:Record<string,Resource>={
    f("status_mukim","Status mukim","choice",false,undefined,["Mukim","Nonmukim"]),
    f("telepon","Nomor HP","text",false,30),f("email","Email","email",false,160),
    f("kebutuhan_khusus","Kebutuhan khusus","text",false,100),f("keterangan_kebutuhan_khusus","Keterangan kebutuhan khusus","text",false,500)]},
- "wali":{table:"wali_santri",order:"nama",read:staff,write:staff,exportable:true,fields:[
+ "wali":{table:"wali_santri",order:"nama",read:financeRead,write:staff,exportable:true,fields:[
    f("nama","Nama wali","text",true,120),f("telepon","No. HP","text",false,30),
    f("alamat","Alamat","text",false,500),f("pekerjaan","Pekerjaan","text",false,120),
    f("aktif","Aktif","bool",true)]},
- "asatidz":{table:"asatidz",order:"nama",read:staff,write:staff,exportable:true,fields:[
+ "asatidz":{table:"asatidz",order:"nama",read:financeRead,write:staff,exportable:true,fields:[
    f("nama","Nama asatidz","text",true,120),f("nomor_induk","Nomor induk","text",false,50),
    f("telepon","No. HP","text",false,30),f("alamat","Alamat","text",false,500),f("aktif","Aktif","bool",true),
    f("nik","NIK","text",false,16),f("jenis_kelamin","Jenis kelamin","choice",false,undefined,["L","P"]),
@@ -230,20 +231,11 @@ async function readBody(request:Request):Promise<Record<string,unknown>>{
 }
 function uuid(id:string):boolean{return /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(id);}
 function stripPhoto(row:Record<string,unknown>):Record<string,unknown>{const {foto_data,...rest}=row;return {...rest,foto_tersedia:Boolean(row.foto_tersedia||foto_data)};}
-function financeStudent(row:Record<string,unknown>):Record<string,unknown>{
- const allowed=["id","nis","nama","jenis_kelamin","tempat_lahir","tanggal_lahir","alamat","aktif","dibuat","kelas"];
- return Object.fromEntries(Object.entries(row).filter(([key])=>allowed.includes(key)));
-}
-function sanitizeStudent(row:Record<string,unknown>):Record<string,unknown>{
- const {foto_data,...rest}=row;
- return {...rest,nik:maskIdentifier(row.nik),nomor_kk:maskIdentifier(row.nomor_kk),nisn:maskIdentifier(row.nisn),foto_tersedia:Boolean(row.foto_tersedia||foto_data)};
+function sanitizeStudent(row:Record<string,unknown>,actor:Actor):Record<string,unknown>{
+ return identityForAuthenticatedUser(row,actor.role);
 }
 function teacherPublic(row:Record<string,unknown>,actor:Actor):Record<string,unknown>{
- const {foto_data,...rest}=row;
- if(actor.role!=="admin"&&actor.role!=="operator"){
-  return {...rest,nik:maskTeacherNIK(rest.nik),foto_tersedia:Boolean(row.foto_tersedia||row.foto_mime)};
- }
- return {...rest,foto_tersedia:Boolean(row.foto_tersedia||row.foto_mime)};
+ return identityForAuthenticatedUser(row,actor.role);
 }
 async function getResource(request:Request,actor:Actor,key:string,id?:string):Promise<Response>{
  const config=RESOURCES[key];authorize(actor,config.read);
@@ -275,8 +267,7 @@ async function getResource(request:Request,actor:Actor,key:string,id?:string):Pr
    if(key==="santri"){
      const links=await pool.query("SELECT COUNT(*)::integer AS n FROM santri_wali WHERE santri_id=$1",[id]);
      const enroll=await pool.query("SELECT COUNT(*)::integer AS n FROM riwayat_pendidikan WHERE santri_id=$1",[id]);
-     if(actor.role==="bendahara")return json({item:financeStudent(row.rows[0])});
-     return json({item:actor.role==="admin"||actor.role==="operator"?stripPhoto(row.rows[0]):sanitizeStudent(row.rows[0]),kelengkapan:completeness(row.rows[0],links.rows[0].n>0,enroll.rows[0].n>0)});
+     return json({item:sanitizeStudent(row.rows[0],actor),kelengkapan:completeness(row.rows[0],links.rows[0].n>0,enroll.rows[0].n>0)});
    }
    if(key==="asatidz"){
      const teacher=teacherPublic(row.rows[0],actor);
@@ -288,7 +279,7 @@ async function getResource(request:Request,actor:Actor,key:string,id?:string):Pr
  }
  const count=await pool.query<{n:string}>("SELECT COUNT(*)::text AS n FROM "+config.table+" t"+where,params);
  const rows=await pool.query((key==="santri"?"SELECT t.id,t.dibuat,"+config.fields.map(f=>"t."+f.name).join(",")+",(t.foto_mime IS NOT NULL) AS foto_tersedia,(SELECT c.nama FROM riwayat_pendidikan r JOIN kelas c ON c.id=r.kelas_id WHERE r.santri_id=t.id AND r.status='Aktif' ORDER BY r.dibuat DESC LIMIT 1) AS kelas FROM ":key==="asatidz"?"SELECT t.id,t.dibuat,"+config.fields.map(f=>"t."+f.name).join(",")+",(t.foto_mime IS NOT NULL) AS foto_tersedia FROM ":"SELECT * FROM ")+config.table+" t"+where+" ORDER BY "+config.order+" LIMIT "+size+" OFFSET "+((page-1)*size),params);
- return json({items:key==="santri"?rows.rows.map(actor.role==="bendahara"?financeStudent:sanitizeStudent):key==="asatidz"?rows.rows.map(x=>teacherPublic(x,actor)):rows.rows,total:Number(count.rows[0]?.n??0),page,size});
+ return json({items:key==="santri"?rows.rows.map(row=>sanitizeStudent(row,actor)):key==="asatidz"?rows.rows.map(row=>teacherPublic(row,actor)):rows.rows,total:Number(count.rows[0]?.n??0),page,size});
 }
 async function saveResource(request:Request,actor:Actor,key:string,id?:string):Promise<Response> {
  const config=RESOURCES[key];authorize(actor,config.write);
@@ -392,12 +383,16 @@ async function profile(request:Request,actor:Actor):Promise<Response>{
    const result=await pool.query("SELECT * FROM madrasah_profile WHERE id='primary'");
    return json({item:result.rows[0]});
  }
- authorize(actor,managers);
+ authorize(actor,["admin"]);
  const input=await readBody(request);
- const keys=["nama","alamat","telepon","email","kepala_madrasah"];
+ const keys=["nama","alamat","telepon","email","kepala_madrasah","nomor_statistik","npsn","nomor_izin","tanggal_izin","instansi_penerbit","nomor_sk_pendirian","tanggal_pendirian","nama_yayasan","nama_pimpinan"];
  for(const k of Object.keys(input))if(!keys.includes(k))error(400,"Kolom tidak dikenal.");
- const data:Record<string,string>={};
- for(const k of keys)if(Object.hasOwn(input,k))data[k]=text(input[k],k==="alamat"?500:120,k==="nama")??"";
+ const data:Record<string,string|null>={};
+ for(const k of keys)if(Object.hasOwn(input,k)){
+  if(["tanggal_izin","tanggal_pendirian"].includes(k))data[k]=validDate(input[k]);
+  else data[k]=text(input[k],k==="alamat"?500:k==="nomor_statistik"?40:k==="npsn"?16:k==="instansi_penerbit"||k==="nama_yayasan"||k==="nama_pimpinan"?160:120,k==="nama")??"";
+ }
+ if(data.npsn&&!/^[0-9]{8}$/.test(data.npsn))error(400,"NPSN harus 8 digit.");
  if(!Object.keys(data).length)error(400,"Tidak ada perubahan.");
  if(data.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.email))error(400,"Email tidak valid.");
  await transaction(async client=>{
@@ -406,6 +401,61 @@ async function profile(request:Request,actor:Actor):Promise<Response>{
    await audit(client,actor,"ubah","profil","primary",{fields:cols});
  });
  return json({ok:true});
+}
+async function organisation(request:Request,actor:Actor):Promise<Response>{
+ if(request.method==="GET"){
+  const scope=scopedJenjang(actor);
+  const r=await pool.query("SELECT o.id,o.jenjang_id,o.jabatan,o.asatidz_id,a.nama AS nama,o.tanggal_mulai,o.tanggal_selesai,o.aktif,o.dibuat FROM madrasah_organisasi o JOIN asatidz a ON a.id=o.asatidz_id WHERE o.aktif"+(scope?" AND (o.jenjang_id=$1 OR o.jenjang_id IS NULL)":"")+" ORDER BY o.jenjang_id NULLS FIRST,o.jabatan,a.nama",scope?[scope]:[]);
+  return json({items:r.rows});
+ }
+ if(actor.role!=="admin")error(403,"Pengelolaan organisasi hanya untuk Admin.");
+ const path=new URL(request.url).pathname.split("/").filter(Boolean),id=path[3];
+ if(id&&!uuid(id))error(400,"ID tidak valid.");
+ if(request.method==="DELETE"){
+  if(!id)error(400,"ID wajib diisi.");
+  await transaction(async db=>{const r=await db.query("UPDATE madrasah_organisasi SET aktif=false,tanggal_selesai=coalesce(tanggal_selesai,greatest(current_date,tanggal_mulai)) WHERE id=$1 AND aktif RETURNING id",[id]);if(!r.rowCount)error(404,"Penugasan tidak ditemukan.");await audit(db,actor,"akhiri","organisasi",id);});return json({ok:true});
+ }
+ const body=await readBody(request);
+ if(Object.keys(body).some(k=>!["jenjang_id","jabatan","asatidz_id","tanggal_mulai","tanggal_selesai"].includes(k)))error(400,"Kolom organisasi tidak dikenali.");
+ const jenjang=body.jenjang_id===null||body.jenjang_id===""?null:body.jenjang_id;
+ if(jenjang!==null&&jenjang!=="ula"&&jenjang!=="wustho")error(400,"Jenjang tidak dikenal.");
+ const jabatan=body.jabatan,teacher=body.asatidz_id;
+ if(typeof jabatan!=="string"||!ORGANISATION_ROLES.includes(jabatan as typeof ORGANISATION_ROLES[number]))error(400,"Jabatan tidak dikenal.");
+ if(typeof teacher!=="string"||!uuid(teacher))error(400,"Guru tidak valid.");
+ if(jabatan==="Kepala Madrasah")error(400,"Kepala Madrasah ditetapkan melalui bagian Kepala per Jenjang agar riwayat tidak ganda.");
+ const mulai=validDate(body.tanggal_mulai),selesai=validDate(body.tanggal_selesai);
+ if(mulai&&selesai&&selesai<mulai)error(400,"Tanggal selesai sebelum tanggal mulai.");
+ const row=await transaction(async db=>{
+  const ok=await db.query("SELECT id FROM asatidz WHERE id=$1 AND aktif",[teacher]);if(!ok.rowCount)error(400,"Guru tidak aktif.");
+  const q=id?await db.query("UPDATE madrasah_organisasi SET jenjang_id=$2,jabatan=$3,asatidz_id=$4,tanggal_mulai=$5,tanggal_selesai=$6 WHERE id=$1 AND aktif RETURNING id",[id,jenjang,jabatan,teacher,mulai,selesai]):await db.query("INSERT INTO madrasah_organisasi(jenjang_id,jabatan,asatidz_id,tanggal_mulai,tanggal_selesai) VALUES($1,$2,$3,$4,$5) RETURNING id",[jenjang,jabatan,teacher,mulai,selesai]);
+  if(!q.rowCount)error(404,"Penugasan tidak ditemukan.");await audit(db,actor,id?"ubah":"tambah","organisasi",q.rows[0].id,{jabatan,jenjang_id:jenjang});return q.rows[0].id;
+ });return json({ok:true,id:row});
+}
+async function institutionalDocuments(request:Request,actor:Actor):Promise<Response>{
+ if(request.method==="GET"){
+  const path=new URL(request.url).pathname.split("/").filter(Boolean),id=path[3];
+  if(id){
+   if(!uuid(id))error(400,"ID tidak valid.");
+   const r=await pool.query("SELECT mime,data FROM madrasah_dokumen WHERE id=$1",[id]);if(!r.rowCount)error(404,"Dokumen tidak ditemukan.");
+   const x=r.rows[0],ext=x.mime==="application/pdf"?"pdf":x.mime==="image/png"?"png":x.mime==="image/webp"?"webp":"jpg";
+   return new Response(new Uint8Array(x.data),{headers:{"Content-Type":x.mime,"Content-Disposition":'attachment; filename="dokumen-lembaga.'+ext+'"',"Cache-Control":"private,no-store","X-Content-Type-Options":"nosniff"}});
+  }
+  const r=await pool.query("SELECT id,kategori,nama_berkas,mime,ukuran,dibuat FROM madrasah_dokumen ORDER BY dibuat DESC LIMIT 200");
+  return json({items:r.rows});
+ }
+ if(actor.role!=="admin")error(403,"Dokumen kelembagaan hanya dapat diubah Admin.");
+ const path=new URL(request.url).pathname.split("/").filter(Boolean),id=path[3];
+ if(request.method==="DELETE"){
+  if(!id||!uuid(id))error(400,"ID tidak valid.");
+  await transaction(async db=>{const r=await db.query("DELETE FROM madrasah_dokumen WHERE id=$1 RETURNING id",[id]);if(!r.rowCount)error(404,"Dokumen tidak ditemukan.");await audit(db,actor,"hapus","dokumen-lembaga",id);});return json({ok:true});
+ }
+ if(request.method!=="POST")error(405,"Metode tidak didukung.");
+ const form=await request.formData(),file=form.get("file"),kategori=form.get("kategori");
+ if(!(file instanceof File)||!INSTITUTION_DOCUMENT_CATEGORIES.includes(kategori as typeof INSTITUTION_DOCUMENT_CATEGORIES[number])||file.size<1||file.size>3145728||!INSTITUTION_DOCUMENT_MIMES.includes(file.type as typeof INSTITUTION_DOCUMENT_MIMES[number]))error(400,"Dokumen harus PDF atau gambar maksimal 3 MB.");
+ const bytes=new Uint8Array(await file.arrayBuffer());
+ if(file.type==="application/pdf"?!(bytes[0]===37&&bytes[1]===80&&bytes[2]===68&&bytes[3]===70&&bytes[4]===45):!hasSignature(bytes,file.type))error(400,"Isi dokumen tidak valid.");
+ await transaction(async db=>{const r=await db.query("INSERT INTO madrasah_dokumen(kategori,nama_berkas,mime,ukuran,data,diunggah_oleh) VALUES($1,$2,$3,$4,$5,$6) RETURNING id",[kategori,file.name.slice(0,180),file.type,file.size,Buffer.from(bytes),actor.id]);await audit(db,actor,"unggah","dokumen-lembaga",r.rows[0].id,{kategori,mime:file.type});});
+ return json({ok:true},201);
 }
 async function kepalaJenjang(request:Request,actor:Actor):Promise<Response>{
  if(request.method==="GET"){
@@ -450,7 +500,7 @@ async function logo(request:Request,actor:Actor|null):Promise<Response>{
    if(!r.rowCount)return new Response(null,{status:404,headers:{"Cache-Control":"no-store"}});
    const row=r.rows[0];return new Response(new Uint8Array(row.data),{headers:{"Content-Type":row.mime,"Cache-Control":"no-store","X-Content-Type-Options":"nosniff"}});
  }
- if(!actor)error(401,"Silakan masuk.");authorize(actor,managers);
+ if(!actor)error(401,"Silakan masuk.");authorize(actor,["admin"]);
  const form=await request.formData();
  const file=form.get("file");
  if(!(file instanceof File))error(400,"Pilih file gambar.");
@@ -761,7 +811,9 @@ export async function handleSchoolApi(request:Request):Promise<Response>{
    if(!["GET","HEAD"].includes(method))sameOrigin(request);
    if(path==="dashboard"&&method==="GET")return await dashboard(actor);
    if(path==="aktivitas"&&method==="GET")return await activity(actor);
-   if(path==="kepala-jenjang"&&["GET","PATCH"].includes(method))return await kepalaJenjang(request,actor);
+   if((path==="organisasi"||path.startsWith("organisasi/"))&&["GET","POST","PATCH","DELETE"].includes(method))return await organisation(request,actor);
+    if((path==="dokumen-lembaga"||path.startsWith("dokumen-lembaga/"))&&["GET","POST","DELETE"].includes(method))return await institutionalDocuments(request,actor);
+    if(path==="kepala-jenjang"&&["GET","PATCH"].includes(method))return await kepalaJenjang(request,actor);
    if(path==="profil"&&["GET","PATCH"].includes(method))return await profile(request,actor);
    if(path==="logo"&&method==="POST")return await logo(request,actor);
    const parts=path.split("/");

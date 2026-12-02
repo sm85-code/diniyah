@@ -4,7 +4,7 @@ import {Dialog} from "./Dialog";
 import {api} from "@/lib/api";
 import {useToast} from "./Providers";
 import {MASTER_CONFIG} from "@/lib/master-ui";
-import {SANTRI_DOCUMENT_CATEGORIES,maskIdentifier} from "@/lib/santri-plan1";
+import {SANTRI_DOCUMENT_CATEGORIES} from "@/lib/santri-plan1";
 type Row=Record<string,unknown>&{id:string};
 type Completion={sections:{name:string;filled:number;total:number}[];filled:number;total:number};
 type Document={id:string;kategori:string;nama_berkas:string;ukuran:number};
@@ -28,8 +28,9 @@ export function SantriDetail({student,onClose,onEdit,onGuardians,canManage}:{stu
  const [tab,setTab]=useState("identitas"),[busy,setBusy]=useState(false),[category,setCategory]=useState<string>(SANTRI_DOCUMENT_CATEGORIES[0]);
  const [photoVersion,setPhotoVersion]=useState(0);
  const load=useCallback(async()=>{
-  const [d,parents,history]=await Promise.all([api<{item:Row;kelengkapan:Completion}>("/api/madrasah/santri/"+student.id),api<{items:Guardian[]}>("/api/madrasah/santri/"+student.id+"/wali"),api<{items:Education[]}>("/api/madrasah/santri/"+student.id+"/pendidikan")]);
-  setRow(d.item);setCompletion(d.kelengkapan);setGuardians(parents.items);setEducation(history.items);
+  const [d,parents,history]=await Promise.allSettled([api<{item:Row;kelengkapan:Completion}>("/api/madrasah/santri/"+student.id),api<{items:Guardian[]}>("/api/madrasah/santri/"+student.id+"/wali"),api<{items:Education[]}>("/api/madrasah/santri/"+student.id+"/pendidikan")]);
+  if(d.status==="rejected")throw d.reason;
+  setRow(d.value.item);setCompletion(d.value.kelengkapan);setGuardians(parents.status==="fulfilled"?parents.value.items:[]);setEducation(history.status==="fulfilled"?history.value.items:[]);
   if(canManage){const docs=await api<{items:Document[]}>("/api/madrasah/santri/"+student.id+"/dokumen");setDocuments(docs.items);}
  },[student.id,canManage]);
  useEffect(()=>{void load().catch(e=>notify(e instanceof Error?e.message:"Detail gagal dibuka."));},[load,notify]);
@@ -56,7 +57,7 @@ export function SantriDetail({student,onClose,onEdit,onGuardians,canManage}:{stu
   <div className="actions" style={{flexWrap:"wrap",margin:"12px 0"}}>{tabs.map(x=><button key={x.key} type="button" className={"btn sm "+(tab===x.key?"":"outline")} onClick={()=>setTab(x.key)}>{x.label}</button>)}</div>
   {groups.filter(x=>x.key===tab).map(g=><div key={g.key} className="school-panel form-grid">{g.fields.map(field=>{
    const label=fields.find(x=>x.name===field)?.label??field;const value=row[field];
-   return <div className="school-relation-row" key={field}><span>{label}</span><strong>{["nik","nisn","nomor_kk"].includes(field)?maskIdentifier(value):field==="tanggal_lahir"?date(value):typeof value==="boolean"?(value?"Ya":"Tidak"):String(value??"—")}</strong></div>;
+   return <div className="school-relation-row" key={field}><span>{label}</span><strong>{field==="tanggal_lahir"?date(value):typeof value==="boolean"?(value?"Ya":"Tidak"):String(value??"—")}</strong></div>;
   })}</div>)}
   {tab==="orangtua"?<div className="school-panel form-grid"><h3>Orang Tua / Wali</h3>
    {guardians.length?guardians.map(g=><div className="school-relation-row" key={g.wali_id}><span><strong>{g.nama}</strong><small style={{display:"block"}}>{g.hubungan}{g.utama?" · Wali utama":""}</small></span><span>{g.telepon||"—"}</span></div>):<p>Belum ada wali terhubung.</p>}
