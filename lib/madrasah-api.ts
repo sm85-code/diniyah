@@ -6,6 +6,7 @@ import {normalizeIdentifier,completeness,validateImportHeaders,SANTRI_DOCUMENT_C
 import {normalizeTeacherNIK,teacherCompleteness,validateTeacherImportHeaders} from "./asatidz-plan2";
 import {handleAsatidzPlan2} from "./asatidz-api";
 import {normalizeGuardianNIK,validateGuardianImportHeaders} from "./wali-plan2";
+import {validateJenjangChange} from "./jenjang-master";
 import {INSTITUTION_DOCUMENT_CATEGORIES,INSTITUTION_DOCUMENT_MIMES,ORGANISATION_ROLES,identityForAuthenticatedUser} from "./master-lembaga";
 
 type Kind = "text"|"date"|"bool"|"integer"|"choice"|"uuid"|"email"|"time";
@@ -17,7 +18,7 @@ const academics:SchoolRole[]=["admin","kepala_madrasah","operator","bendahara","
 const financeRead:SchoolRole[]=["admin","kepala_madrasah","operator","bendahara","asatidz","wali"];
 const f=(name:string,label:string,kind:Kind,required=false,max?:number,options?:string[]):Field=>({name,label,kind,required,max,options});
 export const RESOURCES:Record<string,Resource>={
- "jenjang":{table:"jenjang",order:"urutan,nama",read:academics,write:managers,fields:[
+ "jenjang":{table:"jenjang",order:"urutan,nama",read:academics,write:["admin"],fields:[
    f("nama","Nama jenjang","text",true,70),f("urutan","Urutan","integer",true),f("aktif","Aktif","bool",true)]},
  "tahun-ajaran":{table:"tahun_ajaran",order:"nama DESC",read:academics,write:managers,fields:[
    f("nama","Tahun ajaran","text",true,35),f("mulai","Tanggal mulai","date"),f("selesai","Tanggal selesai","date"),f("aktif","Tahun berjalan","bool",true)]},
@@ -265,8 +266,9 @@ async function getResource(request:Request,actor:Actor,key:string,id?:string):Pr
    }
  }
  const where=conditions.length?" WHERE "+conditions.join(" AND "):"";
+ const jenjangFields="t.*,t.id AS kode,(SELECT a.nama FROM kepala_jenjang k JOIN asatidz a ON a.id=k.asatidz_id WHERE k.jenjang_id=t.id AND k.aktif LIMIT 1) AS kepala,(SELECT COUNT(*)::integer FROM kelas c WHERE c.jenjang_id=t.id AND c.aktif) AS jumlah_kelas,(SELECT COUNT(*)::integer FROM mata_pelajaran m WHERE m.jenjang_id=t.id AND m.aktif) AS jumlah_mapel,(SELECT COUNT(*)::integer FROM kurikulum k WHERE k.jenjang_id=t.id AND k.aktif) AS jumlah_kurikulum";
  if(id) {
-   const row=await pool.query((key==="santri"?"SELECT t.id,t.dibuat,"+config.fields.map(f=>"t."+f.name).join(",")+",(t.foto_mime IS NOT NULL) AS foto_tersedia FROM ":key==="asatidz"?"SELECT t.id,t.dibuat,"+config.fields.map(f=>"t."+f.name).join(",")+",(t.foto_mime IS NOT NULL) AS foto_tersedia FROM ":"SELECT * FROM ")+config.table+" t WHERE id=$1"+(scope?" AND ("+scopePredicate(key,scope)+")":""),[id]);
+   const row=await pool.query((key==="jenjang"?"SELECT "+jenjangFields+" FROM ":key==="santri"?"SELECT t.id,t.dibuat,"+config.fields.map(f=>"t."+f.name).join(",")+",(t.foto_mime IS NOT NULL) AS foto_tersedia FROM ":key==="asatidz"?"SELECT t.id,t.dibuat,"+config.fields.map(f=>"t."+f.name).join(",")+",(t.foto_mime IS NOT NULL) AS foto_tersedia FROM ":"SELECT * FROM ")+config.table+" t WHERE id=$1"+(scope?" AND ("+scopePredicate(key,scope)+")":""),[id]);
    if(!row.rowCount)error(404,"Data tidak ditemukan.");
    if(key==="santri"){
      const links=await pool.query("SELECT COUNT(*)::integer AS n FROM santri_wali WHERE santri_id=$1",[id]);
@@ -282,7 +284,7 @@ async function getResource(request:Request,actor:Actor,key:string,id?:string):Pr
    return json({item:key==="wali"?guardianPublic(row.rows[0],actor):row.rows[0]});
  }
  const count=await pool.query<{n:string}>("SELECT COUNT(*)::text AS n FROM "+config.table+" t"+where,params);
- const rows=await pool.query((key==="santri"?"SELECT t.id,t.dibuat,"+config.fields.map(f=>"t."+f.name).join(",")+",(t.foto_mime IS NOT NULL) AS foto_tersedia,(SELECT c.nama FROM riwayat_pendidikan r JOIN kelas c ON c.id=r.kelas_id WHERE r.santri_id=t.id AND r.status='Aktif' ORDER BY r.dibuat DESC LIMIT 1) AS kelas FROM ":key==="asatidz"?"SELECT t.id,t.dibuat,"+config.fields.map(f=>"t."+f.name).join(",")+",(t.foto_mime IS NOT NULL) AS foto_tersedia FROM ":"SELECT * FROM ")+config.table+" t"+where+" ORDER BY "+config.order+" LIMIT "+size+" OFFSET "+((page-1)*size),params);
+ const rows=await pool.query((key==="jenjang"?"SELECT "+jenjangFields+" FROM ":key==="santri"?"SELECT t.id,t.dibuat,"+config.fields.map(f=>"t."+f.name).join(",")+",(t.foto_mime IS NOT NULL) AS foto_tersedia,(SELECT c.nama FROM riwayat_pendidikan r JOIN kelas c ON c.id=r.kelas_id WHERE r.santri_id=t.id AND r.status='Aktif' ORDER BY r.dibuat DESC LIMIT 1) AS kelas FROM ":key==="asatidz"?"SELECT t.id,t.dibuat,"+config.fields.map(f=>"t."+f.name).join(",")+",(t.foto_mime IS NOT NULL) AS foto_tersedia FROM ":"SELECT * FROM ")+config.table+" t"+where+" ORDER BY "+config.order+" LIMIT "+size+" OFFSET "+((page-1)*size),params);
  return json({items:key==="santri"?rows.rows.map(row=>sanitizeStudent(row,actor)):key==="asatidz"?rows.rows.map(row=>teacherPublic(row,actor)):key==="wali"?rows.rows.map(row=>guardianPublic(row,actor)):rows.rows,total:Number(count.rows[0]?.n??0),page,size});
 }
 async function saveResource(request:Request,actor:Actor,key:string,id?:string):Promise<Response> {
@@ -315,6 +317,17 @@ async function saveResource(request:Request,actor:Actor,key:string,id?:string):P
    if(scopedJenjang(actor)){
     const existing=id?(await client.query("SELECT * FROM "+config.table+" WHERE id=$1",[id])).rows[0]??{}:{};
     await scopeWrite(client,actor,key,{...existing,...data,id});
+   }
+   if(key==="jenjang"){
+    if(!id)error(400,"Kode jenjang tidak boleh dibuat dari halaman ini.");
+    const previous=(await client.query("SELECT id,nama,urutan,aktif FROM jenjang WHERE id=$1 FOR UPDATE",[id])).rows[0];
+    if(!previous)error(404,"Jenjang tidak ditemukan.");
+    const next={...previous,...data};
+    const related=(await client.query("SELECT (SELECT COUNT(*)::integer FROM kelas WHERE jenjang_id=$1) kelas,(SELECT COUNT(*)::integer FROM mata_pelajaran WHERE jenjang_id=$1) mata_pelajaran,(SELECT COUNT(*)::integer FROM kurikulum WHERE jenjang_id=$1) kurikulum,(SELECT COUNT(*)::integer FROM kepala_jenjang WHERE jenjang_id=$1 AND aktif) kepala,(SELECT COUNT(*)::integer FROM ujian_periode WHERE jenjang_id=$1) ujian",[id])).rows[0];
+    const other=(await client.query("SELECT COUNT(*)::integer AS n FROM jenjang WHERE aktif AND id<>$1",[id])).rows[0].n;
+    try{validateJenjangChange({id:String(id),urutan:Number(next.urutan),aktif:next.aktif as boolean},related,Number(other));}catch(e){error(409,(e as Error).message);}
+    const duplicate=await client.query("SELECT 1 FROM jenjang WHERE urutan=$1 AND id<>$2 LIMIT 1",[next.urutan,id]);
+    if(duplicate.rowCount)error(409,"Urutan sudah digunakan oleh jenjang lain.");
    }
    if((key==="tahun-ajaran"||key==="semester") && data.aktif===true) {
      await client.query("UPDATE "+config.table+" SET aktif=false WHERE aktif=true"+(id?" AND id<>$1":""),id?[id]:[]);

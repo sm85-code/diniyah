@@ -44,7 +44,7 @@ export const MASTER_CONFIG:Record<string,MasterConfig>={
  semester:{title:"Semester",subtitle:"Semester 1 dan 2 mengikuti tahun ajaran yang dipilih.",fields:[
   select("tahun_ajaran_id","Tahun ajaran"),select("nomor","Semester",[{value:"1",label:"Semester 1"},{value:"2",label:"Semester 2"}]),
   {name:"mulai",label:"Tanggal mulai",kind:"date"},{name:"selesai",label:"Tanggal selesai",kind:"date"},yes("aktif","Semester berjalan")]},
- jenjang:{title:"Pengaturan Jenjang",subtitle:"Dua jenjang utama: Ula dan Wustho. Keduanya berbagi data master santri.",canAdd:false,fields:[
+ jenjang:{title:"Pengaturan Jenjang",subtitle:"Data jenjang Ula dan Wustho beserta kepala, kelas, mata pelajaran, kurikulum, dan status aktif.",canAdd:false,fields:[
   text("nama","Nama jenjang",true),{name:"urutan",label:"Urutan",kind:"integer"},yes()]},
  "mata-pelajaran":{title:"Mata Pelajaran",subtitle:"Daftar pelajaran disusun terpisah per jenjang Ula dan Wustho, tanpa contoh mapel fiktif.",fields:[
    text("kode","Kode mapel",true),text("nama","Nama mata pelajaran",true),select("jenjang_id","Jenjang",jenjang),
