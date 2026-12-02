@@ -19,8 +19,8 @@ export const MASTER_CONFIG:Record<string,MasterConfig>={
   optionalSelect("status_mukim","Status mukim",["Mukim","Nonmukim"].map(x=>({value:x,label:x}))),
   text("telepon","Nomor HP"),text("email","Email"),text("kebutuhan_khusus","Kebutuhan khusus"),
   text("keterangan_kebutuhan_khusus","Keterangan kebutuhan khusus")]},
- wali:{title:"Data Wali Santri",subtitle:"Data kontak wali disimpan satu kali dan dapat dihubungkan ke beberapa santri.",excel:true,fields:[
-  text("nama","Nama wali",true),text("telepon","Nomor HP"),text("alamat","Alamat"),text("pekerjaan","Pekerjaan"),yes()]},
+ wali:{title:"Data Orang Tua/Wali",subtitle:"Data kontak wali disimpan satu kali dan dapat dihubungkan ke beberapa santri.",excel:true,fields:[
+  text("nama","Nama orang tua/wali",true),text("telepon","Nomor HP"),text("alamat","Alamat"),text("pekerjaan","Pekerjaan"),yes(),text("nik","NIK"),text("tempat_lahir","Tempat lahir"),text("pendidikan_terakhir","Pendidikan terakhir"),text("penghasilan","Penghasilan"),text("rt","RT"),text("rw","RW"),text("dusun","Dusun"),text("desa_kelurahan","Desa / kelurahan"),text("kecamatan","Kecamatan"),text("kabupaten_kota","Kabupaten / kota"),text("provinsi","Provinsi"),text("kode_pos","Kode pos"),{name:"tanggal_lahir",label:"Tanggal lahir",kind:"date"}]},
  asatidz:{title:"Data Asatidz",subtitle:"Daftar tenaga pendidik aktif dan riwayat identitasnya.",excel:true,fields:[
   text("nama","Nama asatidz",true),text("nomor_induk","Nomor induk"),text("telepon","Nomor HP"),text("alamat","Alamat"),yes(),
   text("nik","NIK"),optionalSelect("jenis_kelamin","Jenis kelamin",[{value:"L",label:"Laki-laki"},{value:"P",label:"Perempuan"}]),

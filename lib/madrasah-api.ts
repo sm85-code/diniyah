@@ -40,10 +40,11 @@ export const RESOURCES:Record<string,Resource>={
    f("status_mukim","Status mukim","choice",false,undefined,["Mukim","Nonmukim"]),
    f("telepon","Nomor HP","text",false,30),f("email","Email","email",false,160),
    f("kebutuhan_khusus","Kebutuhan khusus","text",false,100),f("keterangan_kebutuhan_khusus","Keterangan kebutuhan khusus","text",false,500)]},
- "wali":{table:"wali_santri",order:"nama",read:financeRead,write:staff,exportable:true,fields:[
+ "wali":{table:"wali_santri",order:"nama",read:academics,write:staff,exportable:true,fields:[
    f("nama","Nama wali","text",true,120),f("telepon","No. HP","text",false,30),
    f("alamat","Alamat","text",false,500),f("pekerjaan","Pekerjaan","text",false,120),
-   f("aktif","Aktif","bool",true)]},
+   f("aktif","Aktif","bool",true),
+   f("nik","NIK","text",false,16),f("tempat_lahir","Tempat lahir","text",false,100),f("pendidikan_terakhir","Pendidikan terakhir","text",false,100),f("penghasilan","Penghasilan","text",false,100),f("rt","RT","text",false,4),f("rw","RW","text",false,4),f("dusun","Dusun","text",false,100),f("desa_kelurahan","Desa / kelurahan","text",false,120),f("kecamatan","Kecamatan","text",false,120),f("kabupaten_kota","Kabupaten / kota","text",false,120),f("provinsi","Provinsi","text",false,120),f("kode_pos","Kode pos","text",false,5),f("tanggal_lahir","Tanggal lahir","date")]},
  "asatidz":{table:"asatidz",order:"nama",read:financeRead,write:staff,exportable:true,fields:[
    f("nama","Nama asatidz","text",true,120),f("nomor_induk","Nomor induk","text",false,50),
    f("telepon","No. HP","text",false,30),f("alamat","Alamat","text",false,500),f("aktif","Aktif","bool",true),
@@ -160,6 +161,7 @@ function normalize(resource:string,data:Record<string,unknown>,creating:boolean)
    out[field.name]=validateField(field,data[field.name]);
    if(field.required && out[field.name]===null)error(400,field.label+" wajib diisi.");
  }
+ if(resource==="wali"&&Object.hasOwn(out,"nik"))try{out.nik=normalizeIdentifier(out.nik,16,"NIK");}catch(e){error(400,(e as Error).message);}
  if(!Object.keys(out).length)error(400,"Tidak ada data untuk disimpan.");
  return out;
 }
@@ -234,6 +236,7 @@ function stripPhoto(row:Record<string,unknown>):Record<string,unknown>{const {fo
 function sanitizeStudent(row:Record<string,unknown>,actor:Actor):Record<string,unknown>{
  return identityForAuthenticatedUser(row,actor.role);
 }
+function guardianPublic(row:Record<string,unknown>,actor:Actor){if(actor.role==="admin"||actor.role==="operator")return row;const {nik,tempat_lahir,tanggal_lahir,penghasilan,pendidikan_terakhir,...rest}=row;return rest;}
 function teacherPublic(row:Record<string,unknown>,actor:Actor):Record<string,unknown>{
  return identityForAuthenticatedUser(row,actor.role);
 }
@@ -275,11 +278,11 @@ async function getResource(request:Request,actor:Actor,key:string,id?:string):Pr
      const countTasks=await pool.query("SELECT COUNT(*)::integer n FROM asatidz_tugas_tambahan WHERE asatidz_id=$1",[id]);
      return json({item:teacher,kelengkapan:teacherCompleteness(row.rows[0],countEducation.rows[0].n,countTasks.rows[0].n)});
    }
-   return json({item:row.rows[0]});
+   return json({item:key==="wali"?guardianPublic(row.rows[0],actor):row.rows[0]});
  }
  const count=await pool.query<{n:string}>("SELECT COUNT(*)::text AS n FROM "+config.table+" t"+where,params);
  const rows=await pool.query((key==="santri"?"SELECT t.id,t.dibuat,"+config.fields.map(f=>"t."+f.name).join(",")+",(t.foto_mime IS NOT NULL) AS foto_tersedia,(SELECT c.nama FROM riwayat_pendidikan r JOIN kelas c ON c.id=r.kelas_id WHERE r.santri_id=t.id AND r.status='Aktif' ORDER BY r.dibuat DESC LIMIT 1) AS kelas FROM ":key==="asatidz"?"SELECT t.id,t.dibuat,"+config.fields.map(f=>"t."+f.name).join(",")+",(t.foto_mime IS NOT NULL) AS foto_tersedia FROM ":"SELECT * FROM ")+config.table+" t"+where+" ORDER BY "+config.order+" LIMIT "+size+" OFFSET "+((page-1)*size),params);
- return json({items:key==="santri"?rows.rows.map(row=>sanitizeStudent(row,actor)):key==="asatidz"?rows.rows.map(row=>teacherPublic(row,actor)):rows.rows,total:Number(count.rows[0]?.n??0),page,size});
+ return json({items:key==="santri"?rows.rows.map(row=>sanitizeStudent(row,actor)):key==="asatidz"?rows.rows.map(row=>teacherPublic(row,actor)):key==="wali"?rows.rows.map(row=>guardianPublic(row,actor)):rows.rows,total:Number(count.rows[0]?.n??0),page,size});
 }
 async function saveResource(request:Request,actor:Actor,key:string,id?:string):Promise<Response> {
  const config=RESOURCES[key];authorize(actor,config.write);
