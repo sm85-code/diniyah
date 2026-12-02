@@ -7,3 +7,8 @@ export function headScope(role:string,assigned:string|null|undefined):"ula"|"wus
 export function canAccessJenjang(role:string,assigned:string|null|undefined,target:string):boolean {
  return role!=="kepala_madrasah" || (!!assigned && assigned===target);
 }
+
+/** A principal account is usable only with an active recognized level. */
+export function validHeadAssignment(role:string,assigned:string|null|undefined):boolean {
+ return role!=="kepala_madrasah" || assigned==="ula" || assigned==="wustho";
+}
