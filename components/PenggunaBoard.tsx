@@ -4,7 +4,8 @@ import Link from "next/link";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { ApiError, api } from "@/lib/api";
 import type { Pengguna, SessionUser } from "@/lib/types";
-import { ROLE_LABEL, ROLES, type Role } from "@/lib/validate";
+import { ROLE_LABEL, type Role } from "@/lib/validate";
+import { headRoleLabel } from "@/lib/jenjang-permissions";
 import { Dialog } from "./Dialog";
 import { Icon } from "./Icons";
 import { useAuth, useConfirm, useToast } from "./Providers";
@@ -101,7 +102,7 @@ export function PenggunaBoard() {
                   <td className="sticky-no col-no num">{index + 1}</td>
                   <td className="sticky-nama nama">{row.displayName}</td>
                   <td>{row.username}</td>
-                  <td>{ROLE_LABEL[row.role]}</td>
+                  <td>{row.role==="kepala_madrasah"?headRoleLabel(row.role,row.jenjangId):ROLE_LABEL[row.role]}</td>
                   <td>{row.active ? "Aktif" : "Nonaktif"}</td>
                   <td>
                     <div className="actions">
@@ -144,12 +145,7 @@ function UserDialog({
   const [username, setUsername] = useState(pengguna?.username ?? "");
   const [password, setPassword] = useState("");
   const [role, setRole] = useState<Role>(pengguna?.role ?? "operator");
-  const [jenjangId,setJenjangId] = useState<"ula"|"wustho"|null>(null);
-  const [heads,setHeads] = useState<{jenjang_id:string;kepala:string;user_id:string|null}[]>([]);
-  useEffect(()=>{void api<{items:{jenjang_id:string;kepala:string;user_id:string|null}[]}>("/api/madrasah/kepala-jenjang").then(r=>{
-    setHeads(r.items);
-    if(pengguna?.role==="kepala_madrasah")setJenjangId((r.items.find(h=>h.user_id===pengguna.id)?.jenjang_id as "ula"|"wustho")??null);
-  }).catch(()=>{});},[pengguna]);
+  const [jenjangId,setJenjangId] = useState<"ula"|"wustho"|null>(pengguna?.jenjangId??null);
   const [active,setActive] = useState<boolean>(pengguna?.active ?? true);
   const {user: currentUser} = useAuth();
   const [saving, setSaving] = useState(false);
@@ -193,17 +189,22 @@ function UserDialog({
           <input id="user-password" type="password" minLength={pengguna ? undefined : 8} required={!pengguna} value={password} onChange={(event) => setPassword(event.target.value)} placeholder={pengguna ? "Kosongkan jika tidak diubah" : ""} autoComplete="new-password" />
         </label>
         <label htmlFor="user-role">Peran
-          <select id="user-role" value={role} onChange={(event) => setRole(event.target.value as Role)}>
-            {ROLES.filter(item => !item.startsWith("bendahara_")&&item!=="kepala_madrasah").map((item) => <option key={item} value={item}>{ROLE_LABEL[item]}</option>)}
-            <option value="kepala_madrasah" disabled hidden>{jenjangId==="ula"?"Kepala Madrasah Ula":jenjangId==="wustho"?"Kepala Madrasah Wustho":"Kepala Madrasah"}</option>
+          <select id="user-role" value={role==="kepala_madrasah"?(jenjangId==="ula"?"kepala_ula":jenjangId==="wustho"?"kepala_wustho":"kepala_unassigned"):role} onChange={event=>{
+            const choice=event.target.value;
+            if(choice==="kepala_ula"||choice==="kepala_wustho"){setRole("kepala_madrasah");setJenjangId(choice==="kepala_ula"?"ula":"wustho");}
+            else {setRole(choice as Role);setJenjangId(null);}
+          }}>
+            <option value="admin">Administrator</option>
+            <option value="kepala_ula">Kepala Madrasah Ula</option>
+            <option value="kepala_wustho">Kepala Madrasah Wustho</option>
+            {role==="kepala_madrasah"&&!jenjangId?<option value="kepala_unassigned" disabled>Kepala Madrasah (belum ditetapkan)</option>:null}
+            <option value="operator">Operator</option>
+            <option value="bendahara">Bendahara</option>
+            <option value="asatidz">Asatidz</option>
+            <option value="wali">Wali Santri</option>
           </select>
         </label>
-        <label htmlFor="user-kepala">Kepala Madrasah per Jenjang
-          <select id="user-kepala" value={role==="kepala_madrasah"?(jenjangId??""):""} onChange={e=>{const x=e.target.value;setRole(x?"kepala_madrasah":"operator");setJenjangId(x==="ula"||x==="wustho"?x:null);}}>
-            <option value="">Bukan Kepala Madrasah</option><option value="ula">Kepala Madrasah Ula</option><option value="wustho">Kepala Madrasah Wustho</option>
-          </select>
-        </label>
-        {role==="kepala_madrasah"&&jenjangId?<p className="desc">Akun akan ditautkan ke penetapan {heads.find(h=>h.jenjang_id===jenjangId)?.kepala??jenjangId.toUpperCase()}. Hak akses jenjang mengikuti Plan 3.</p>:null}
+        {role==="kepala_madrasah"?<p className="desc">Akun otomatis terhubung ke kepala madrasah {jenjangId==="ula"?"Ula":jenjangId==="wustho"?"Wustho":"yang dipilih"} pada Profil Madrasah. Satu jenjang hanya boleh terhubung dengan satu akun kepala aktif.</p>:null}
         <label><input type="checkbox" checked={active} onChange={event=>setActive(event.target.checked)} disabled={pengguna?.id === currentUser?.id} /> Pengguna aktif</label>
         <div className="dialog-actions">
           <button type="button" className="btn outline" disabled={saving} onClick={onClose}>Batal</button>

@@ -30,5 +30,6 @@ export type Pengguna = {
   username: string;
   displayName: string;
   role: Role;
+  jenjangId?: "ula"|"wustho"|null;
   active: boolean;
 };
