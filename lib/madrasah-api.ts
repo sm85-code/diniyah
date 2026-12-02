@@ -449,6 +449,13 @@ async function removeResource(actor:Actor,key:string,id:string):Promise<Response
  if(!uuid(id))error(400,"ID tidak valid.");
  await transaction(async client=>{
    await scopeRecord(client,actor,key,id);
+   if(key==="alokasi-mapel"){
+     const old=await client.query("SELECT km.kelas_id,km.mata_pelajaran_id,k.tahun_ajaran_id FROM kurikulum_mapel km JOIN kurikulum k ON k.id=km.kurikulum_id WHERE km.id=$1 FOR UPDATE OF km",[id]);
+     if(!old.rowCount)error(404,"Alokasi kurikulum tidak ditemukan.");
+     const o=old.rows[0];
+     const depend=await client.query("SELECT EXISTS(SELECT 1 FROM jadwal_pelajaran j JOIN semester s ON s.id=j.semester_id WHERE j.kelas_id=$1 AND j.mata_pelajaran_id=$2 AND s.tahun_ajaran_id=$3) AS jadwal,EXISTS(SELECT 1 FROM ujian_jadwal u JOIN ujian_periode p ON p.id=u.periode_id WHERE u.kelas_id=$1 AND u.mata_pelajaran_id=$2 AND p.tahun_ajaran_id=$3) AS ujian",[o.kelas_id,o.mata_pelajaran_id,o.tahun_ajaran_id]);
+     if(depend.rows[0].jadwal||depend.rows[0].ujian)error(409,"Alokasi dipakai oleh jadwal atau ujian pada tahun ajaran terkait, tidak dapat dihapus.");
+   }
    if(scopedJenjang(actor)){
     const current=(await client.query("SELECT * FROM "+config.table+" WHERE id=$1",[id])).rows[0];
     await scopeWrite(client,actor,key,{...current,id});
