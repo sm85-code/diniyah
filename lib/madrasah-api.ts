@@ -3,6 +3,8 @@ import {pool} from "./db";
 import {getActor,canWriteMaster,canManageSettings,scopedJenjang,type Actor,type SchoolRole} from "./school-auth";
 import type {PoolClient} from "pg";
 import {normalizeIdentifier,maskIdentifier,completeness,validateImportHeaders,SANTRI_DOCUMENT_CATEGORIES,SANTRI_DOCUMENT_MIMES} from "./santri-plan1";
+import {normalizeTeacherNIK,maskTeacherNIK,teacherCompleteness,validateTeacherImportHeaders} from "./asatidz-plan2";
+import {handleAsatidzPlan2} from "./asatidz-api";
 
 type Kind = "text"|"date"|"bool"|"integer"|"choice"|"uuid"|"email"|"time";
 type Field = {name:string;label:string;kind:Kind;required?:boolean;max?:number;options?:string[]};
@@ -43,7 +45,16 @@ export const RESOURCES:Record<string,Resource>={
    f("aktif","Aktif","bool",true)]},
  "asatidz":{table:"asatidz",order:"nama",read:staff,write:staff,exportable:true,fields:[
    f("nama","Nama asatidz","text",true,120),f("nomor_induk","Nomor induk","text",false,50),
-   f("telepon","No. HP","text",false,30),f("alamat","Alamat","text",false,500),f("aktif","Aktif","bool",true)]},
+   f("telepon","No. HP","text",false,30),f("alamat","Alamat","text",false,500),f("aktif","Aktif","bool",true),
+   f("nik","NIK","text",false,16),f("jenis_kelamin","Jenis kelamin","choice",false,undefined,["L","P"]),
+   f("tempat_lahir","Tempat lahir","text",false,100),f("tanggal_lahir","Tanggal lahir","date"),
+   f("agama","Agama","text",false,40),f("status_perkawinan","Status perkawinan","choice",false,undefined,["Belum Kawin","Kawin","Cerai Hidup","Cerai Mati"]),
+   f("email","Email","email",false,160),f("rt","RT","text",false,5),f("rw","RW","text",false,5),
+   f("dusun","Dusun","text",false,100),f("desa_kelurahan","Desa / kelurahan","text",false,120),
+   f("kecamatan","Kecamatan","text",false,120),f("kabupaten_kota","Kabupaten / kota","text",false,120),
+   f("provinsi","Provinsi","text",false,120),f("kode_pos","Kode pos","text",false,6),
+   f("status_kepegawaian","Status kepegawaian","text",false,100),f("tmt","TMT mengabdi","date"),
+   f("nomor_sk","Nomor SK pengangkatan","text",false,140)]},
  "mata-pelajaran":{table:"mata_pelajaran",order:"jenjang_id,urutan,nama",read:academics,write:staff,fields:[
    f("kode","Kode mapel","text",true,24),f("nama","Nama mata pelajaran","text",true,120),
    f("jenjang_id","Jenjang","choice",true,undefined,["ula","wustho"]),
@@ -227,6 +238,13 @@ function sanitizeStudent(row:Record<string,unknown>):Record<string,unknown>{
  const {foto_data,...rest}=row;
  return {...rest,nik:maskIdentifier(row.nik),nomor_kk:maskIdentifier(row.nomor_kk),nisn:maskIdentifier(row.nisn),foto_tersedia:Boolean(row.foto_tersedia||foto_data)};
 }
+function teacherPublic(row:Record<string,unknown>,actor:Actor):Record<string,unknown>{
+ const {foto_data,...rest}=row;
+ if(actor.role!=="admin"&&actor.role!=="operator"){
+  return {...rest,nik:maskTeacherNIK(rest.nik),foto_tersedia:Boolean(row.foto_tersedia||row.foto_mime)};
+ }
+ return {...rest,foto_tersedia:Boolean(row.foto_tersedia||row.foto_mime)};
+}
 async function getResource(request:Request,actor:Actor,key:string,id?:string):Promise<Response>{
  const config=RESOURCES[key];authorize(actor,config.read);
  if(id && !uuid(id) && !(key==="jenjang" && /^[a-z0-9_-]{1,32}$/.test(id)))error(400,"ID tidak valid.");
@@ -242,9 +260,17 @@ async function getResource(request:Request,actor:Actor,key:string,id?:string):Pr
    if(jenjang){if(!["ula","wustho"].includes(jenjang))error(400,"Jenjang tidak valid.");params.push(jenjang);conditions.push("EXISTS(SELECT 1 FROM riwayat_pendidikan rf JOIN kelas cf ON cf.id=rf.kelas_id WHERE rf.santri_id=t.id AND rf.status='Aktif' AND cf.jenjang_id=$"+params.length+")");}
    if(kelas){if(!uuid(kelas))error(400,"Kelas tidak valid.");params.push(kelas);conditions.push("EXISTS(SELECT 1 FROM riwayat_pendidikan rf WHERE rf.santri_id=t.id AND rf.status='Aktif' AND rf.kelas_id=$"+params.length+")");}
  }
+ if(key==="asatidz"){
+   const jenjang=new URL(request.url).searchParams.get("jenjang")??"";
+   if(jenjang){
+     if(!["ula","wustho","belum"].includes(jenjang))error(400,"Filter jenjang tidak valid.");
+     if(jenjang==="belum")conditions.push("NOT EXISTS(SELECT 1 FROM asatidz_penugasan p JOIN kelas c ON c.id=p.kelas_id WHERE p.asatidz_id=t.id) AND NOT EXISTS(SELECT 1 FROM kepala_jenjang kj WHERE kj.asatidz_id=t.id AND kj.aktif)");
+     else conditions.push("("+scopePredicate("asatidz",jenjang)+")");
+   }
+ }
  const where=conditions.length?" WHERE "+conditions.join(" AND "):"";
  if(id) {
-   const row=await pool.query((key==="santri"?"SELECT t.id,t.dibuat,"+config.fields.map(f=>"t."+f.name).join(",")+",(t.foto_mime IS NOT NULL) AS foto_tersedia FROM ":"SELECT * FROM ")+config.table+" t WHERE id=$1"+(scope?" AND ("+scopePredicate(key,scope)+")":""),[id]);
+   const row=await pool.query((key==="santri"?"SELECT t.id,t.dibuat,"+config.fields.map(f=>"t."+f.name).join(",")+",(t.foto_mime IS NOT NULL) AS foto_tersedia FROM ":key==="asatidz"?"SELECT t.id,t.dibuat,"+config.fields.map(f=>"t."+f.name).join(",")+",(t.foto_mime IS NOT NULL) AS foto_tersedia FROM ":"SELECT * FROM ")+config.table+" t WHERE id=$1"+(scope?" AND ("+scopePredicate(key,scope)+")":""),[id]);
    if(!row.rowCount)error(404,"Data tidak ditemukan.");
    if(key==="santri"){
      const links=await pool.query("SELECT COUNT(*)::integer AS n FROM santri_wali WHERE santri_id=$1",[id]);
@@ -252,11 +278,17 @@ async function getResource(request:Request,actor:Actor,key:string,id?:string):Pr
      if(actor.role==="bendahara")return json({item:financeStudent(row.rows[0])});
      return json({item:actor.role==="admin"||actor.role==="operator"?stripPhoto(row.rows[0]):sanitizeStudent(row.rows[0]),kelengkapan:completeness(row.rows[0],links.rows[0].n>0,enroll.rows[0].n>0)});
    }
+   if(key==="asatidz"){
+     const teacher=teacherPublic(row.rows[0],actor);
+     const countEducation=await pool.query("SELECT COUNT(*)::integer n FROM asatidz_pendidikan WHERE asatidz_id=$1",[id]);
+     const countTasks=await pool.query("SELECT COUNT(*)::integer n FROM asatidz_tugas_tambahan WHERE asatidz_id=$1",[id]);
+     return json({item:teacher,kelengkapan:teacherCompleteness(row.rows[0],countEducation.rows[0].n,countTasks.rows[0].n)});
+   }
    return json({item:row.rows[0]});
  }
  const count=await pool.query<{n:string}>("SELECT COUNT(*)::text AS n FROM "+config.table+" t"+where,params);
- const rows=await pool.query((key==="santri"?"SELECT t.id,t.dibuat,"+config.fields.map(f=>"t."+f.name).join(",")+",(t.foto_mime IS NOT NULL) AS foto_tersedia,(SELECT c.nama FROM riwayat_pendidikan r JOIN kelas c ON c.id=r.kelas_id WHERE r.santri_id=t.id AND r.status='Aktif' ORDER BY r.dibuat DESC LIMIT 1) AS kelas FROM ":"SELECT * FROM ")+config.table+" t"+where+" ORDER BY "+config.order+" LIMIT "+size+" OFFSET "+((page-1)*size),params);
- return json({items:key==="santri"?rows.rows.map(actor.role==="bendahara"?financeStudent:sanitizeStudent):rows.rows,total:Number(count.rows[0]?.n??0),page,size});
+ const rows=await pool.query((key==="santri"?"SELECT t.id,t.dibuat,"+config.fields.map(f=>"t."+f.name).join(",")+",(t.foto_mime IS NOT NULL) AS foto_tersedia,(SELECT c.nama FROM riwayat_pendidikan r JOIN kelas c ON c.id=r.kelas_id WHERE r.santri_id=t.id AND r.status='Aktif' ORDER BY r.dibuat DESC LIMIT 1) AS kelas FROM ":key==="asatidz"?"SELECT t.id,t.dibuat,"+config.fields.map(f=>"t."+f.name).join(",")+",(t.foto_mime IS NOT NULL) AS foto_tersedia FROM ":"SELECT * FROM ")+config.table+" t"+where+" ORDER BY "+config.order+" LIMIT "+size+" OFFSET "+((page-1)*size),params);
+ return json({items:key==="santri"?rows.rows.map(actor.role==="bendahara"?financeStudent:sanitizeStudent):key==="asatidz"?rows.rows.map(x=>teacherPublic(x,actor)):rows.rows,total:Number(count.rows[0]?.n??0),page,size});
 }
 async function saveResource(request:Request,actor:Actor,key:string,id?:string):Promise<Response> {
  const config=RESOURCES[key];authorize(actor,config.write);
@@ -274,7 +306,10 @@ async function saveResource(request:Request,actor:Actor,key:string,id?:string):P
    if(typeof data.nama==="string")data.nama=(data.nama as string).toLocaleUpperCase("id-ID");
  }
  if(key==="wali"&&typeof data.nama==="string")data.nama=(data.nama as string).toLocaleUpperCase("id-ID");
- if(key==="asatidz"&&typeof data.nama==="string")data.nama=(data.nama as string).toLocaleUpperCase("id-ID");
+ if(key==="asatidz"){
+   if(typeof data.nama==="string")data.nama=(data.nama as string).toLocaleUpperCase("id-ID");
+   if(Object.hasOwn(data,"nik"))try{data.nik=normalizeTeacherNIK(data.nik);}catch(e){error(400,(e as Error).message);}
+ }
  const updatedValues=Object.values(data);
  const result=await transaction(async client=>{
    if(id)await scopeRecord(client,actor,key,id);
@@ -492,16 +527,16 @@ async function dashboard(actor:Actor):Promise<Response>{
 async function excel(request:Request,actor:Actor,key:string):Promise<Response>{
  const conf=RESOURCES[key];if(!conf.exportable)error(404,"Ekspor tidak tersedia.");
  authorize(actor,conf.read);
- if(key==="santri"&&actor.role!=="admin"&&actor.role!=="operator")error(403,"Impor/ekspor identitas khusus Admin dan Operator.");
+ if(["santri","asatidz"].includes(key)&&actor.role!=="admin"&&actor.role!=="operator")error(403,"Impor/ekspor identitas khusus Admin dan Operator.");
  const {default:ExcelJS}=await import("exceljs");
  const fields=conf.fields.map(f=>f.name);
  if(request.method==="GET"){
    const scoped=scopedJenjang(actor),params=scoped?[scoped]:[];
    const where=scoped?" WHERE "+scopePredicate(key,scoped):"";
-   const select=key==="santri"?"t.id,"+fields.map(f=>"t."+f).join(",")+",(SELECT sw.wali_id FROM santri_wali sw WHERE sw.santri_id=t.id ORDER BY sw.utama DESC LIMIT 1) AS wali_utama_id,(SELECT sw.hubungan FROM santri_wali sw WHERE sw.santri_id=t.id ORDER BY sw.utama DESC LIMIT 1) AS wali_utama_hubungan":fields.join(",");
+   const select=key==="santri"?"t.id,"+fields.map(f=>"t."+f).join(",")+",(SELECT sw.wali_id FROM santri_wali sw WHERE sw.santri_id=t.id ORDER BY sw.utama DESC LIMIT 1) AS wali_utama_id,(SELECT sw.hubungan FROM santri_wali sw WHERE sw.santri_id=t.id ORDER BY sw.utama DESC LIMIT 1) AS wali_utama_hubungan":key==="asatidz"?"t.id,"+fields.map(f=>"t."+f).join(","):fields.join(",");
    const data=await pool.query("SELECT "+select+" FROM "+conf.table+" t"+where+" ORDER BY "+conf.order+" LIMIT 5000",params);
    const wb=new ExcelJS.Workbook();const ws=wb.addWorksheet(key);
-   const headers=key==="santri"?["id",...fields,"wali_utama_id","wali_utama_hubungan"]:fields;
+   const headers=key==="santri"?["id",...fields,"wali_utama_id","wali_utama_hubungan"]:key==="asatidz"?["id",...fields]:fields;
    ws.addRow(headers);
    for(const row of data.rows)ws.addRow(headers.map(f=>row[f] instanceof Date?row[f].toISOString().slice(0,10):row[f]??""));
    ws.getRow(1).font={bold:true};ws.views=[{state:"frozen",ySplit:1}];
@@ -592,6 +627,41 @@ async function excel(request:Request,actor:Actor,key:string):Promise<Response>{
      await db.query("COMMIT");return json({ok:true,imported:result.created+result.updated,...result},201);
    }catch(e){await db.query("ROLLBACK");throw e;}finally{db.release();}
  }
+ if(key==="asatidz"){
+   try{validateTeacherImportHeaders(headers,fields);}catch(e){error(400,(e as Error).message);}
+   const rows:{line:number;id:string|null;number:string|null;data:Record<string,unknown>}[]=[];
+   for(let n=2;n<=sheet.rowCount;n++){
+     const row=sheet.getRow(n),values:Record<string,unknown>={},found=Object.fromEntries(headers.map((h,i)=>[h,row.getCell(i+1).value]));
+     const id=String(found.id??"").trim()||null,number=String(found.nomor_induk??"").trim()||null;
+     if(id&&!uuid(id))error(400,"Baris "+n+": ID guru tidak valid.");
+     for(const h of headers){if(h==="id")continue;const v=found[h];if(v===null||v===undefined||v==="")continue;if(typeof v==="object"&&!(v instanceof Date))error(400,"Baris "+n+": nilai sel tidak valid.");values[h]=v instanceof Date?v.toISOString().slice(0,10):String(v);}
+     if(!Object.keys(values).length&&!id)continue;
+     if(!id&&!number)error(400,"Baris "+n+": ID atau nomor induk wajib.");
+     if(Object.hasOwn(values,"nik"))try{values.nik=normalizeTeacherNIK(values.nik);}catch(e){error(400,"Baris "+n+": "+(e as Error).message);}
+     const data=normalize("asatidz",values,false);if(typeof data.nama==="string")data.nama=data.nama.toLocaleUpperCase("id-ID");
+     rows.push({line:n,id,number,data});
+   }
+   if(!rows.length)error(400,"Excel tidak memiliki baris data.");
+   if(rows.length>1000)error(413,"Maksimal 1000 baris.");
+   const seen=new Set<string>();for(const row of rows){const match=row.id?"id:"+row.id:"no:"+row.number;if(seen.has(match))error(400,"Pencocokan guru berulang dalam Excel.");seen.add(match);}
+   const db=await pool.connect();try{
+     await db.query("BEGIN");let updated=0,created=0;const errors:string[]=[];
+     for(const row of rows){
+       const byId=row.id?(await db.query("SELECT id,nomor_induk FROM asatidz WHERE id=$1",[row.id])).rows[0]:null;
+       const byNum=row.number?(await db.query("SELECT id,nomor_induk FROM asatidz WHERE nomor_induk=$1",[row.number])).rows[0]:null;
+       if(row.id&&!byId){errors.push("Baris "+row.line+": ID tidak ditemukan.");continue;}
+       if(byId&&byNum&&byId.id!==byNum.id){errors.push("Baris "+row.line+": ID dan nomor induk berbeda.");continue;}
+       const found=byId??byNum;
+       if(found){if(row.number&&found.nomor_induk!==row.number){errors.push("Baris "+row.line+": nomor induk tidak cocok.");continue;}
+         const fields=Object.keys(row.data).filter(k=>k!=="nomor_induk");if(fields.length)await db.query("UPDATE asatidz SET "+fields.map((k,i)=>k+"=$"+(i+1)).join(",")+" WHERE id=$"+(fields.length+1),[...fields.map(k=>row.data[k]),found.id]);updated++;
+       }else{if(!row.data.nama){errors.push("Baris "+row.line+": nama guru baru wajib.");continue;}
+         const fields=Object.keys(row.data);await db.query("INSERT INTO asatidz("+fields.join(",")+") VALUES("+fields.map((_,i)=>"$"+(i+1)).join(",")+")",Object.values(row.data));created++;}
+     }
+     if(errors.length){await db.query("ROLLBACK");return json({error:"Tidak ada data disimpan. Periksa kesalahan.",errors,created,updated},400);}
+     if(preview){await db.query("ROLLBACK");return json({preview:true,rows:rows.length,created,updated});}
+     await audit(db,actor,"impor","asatidz",null,{created,updated});await db.query("COMMIT");return json({ok:true,imported:created+updated,created,updated},201);
+   }catch(e){await db.query("ROLLBACK");throw e;}finally{db.release();}
+ }
  if(!headers.includes("nama"))error(400,"Kolom nama wajib ada pada baris pertama.");
  const records:Record<string,unknown>[]=[];
  for(let n=2;n<=sheet.rowCount;n++){
@@ -609,6 +679,16 @@ async function excel(request:Request,actor:Actor,key:string):Promise<Response>{
  if(!records.length)error(400,"Tidak ada baris data yang bisa diimpor.");
  await transaction(async db=>{for(const record of records){const cols=Object.keys(record);await db.query("INSERT INTO "+conf.table+"("+cols.join(",")+") VALUES("+cols.map((_,i)=>"$"+(i+1)).join(",")+")",Object.values(record));}await audit(db,actor,"impor",key,null,{jumlah:records.length});});
  return json({ok:true,imported:records.length},201);
+}
+async function asatidzSummary(actor:Actor):Promise<Response>{
+ authorize(actor,staff);
+ const scope=scopedJenjang(actor);
+ const r=await pool.query("SELECT a.id,a.nama,a.nik,a.jenis_kelamin,a.tempat_lahir,a.tanggal_lahir,a.agama,a.telepon,a.email,a.alamat,a.rt,a.rw,a.desa_kelurahan,a.kecamatan,a.kabupaten_kota,a.provinsi,a.status_kepegawaian,a.tmt,a.nomor_sk FROM asatidz a"+(scope?" WHERE "+scopePredicate("asatidz",scope,"a"):""));
+ const count={ula:0,wustho:0};
+ for(const jenjang of ["ula","wustho"] as const){if(!scope||scope===jenjang){const x=await pool.query("SELECT COUNT(DISTINCT a.id)::integer n FROM asatidz a WHERE "+scopePredicate("asatidz",jenjang,"a"));count[jenjang]=x.rows[0].n;}}
+ const sum=r.rows.reduce((n,x)=>n+teacherCompleteness(x,0,0).percent,0);
+ const unmapped=await pool.query("SELECT count(*)::integer n FROM asatidz a WHERE NOT EXISTS(SELECT 1 FROM asatidz_penugasan p JOIN kelas c ON c.id=p.kelas_id WHERE p.asatidz_id=a.id) AND NOT EXISTS(SELECT 1 FROM kepala_jenjang k WHERE k.asatidz_id=a.id AND k.aktif)"+(scope?" AND "+scopePredicate("asatidz",scope,"a"):""));
+ return json({jumlah:r.rows.length,ula:count.ula,wustho:count.wustho,belum:unmapped.rows[0].n,persen:r.rows.length?Math.round(sum/r.rows.length):0});
 }
 async function santriSummary(actor:Actor):Promise<Response>{
  authorize(actor,financeRead);
@@ -685,6 +765,7 @@ export async function handleSchoolApi(request:Request):Promise<Response>{
    if(path==="logo"&&method==="POST")return await logo(request,actor);
    const parts=path.split("/");
    if(path==="santri-kelengkapan"&&method==="GET")return await santriSummary(actor);
+   if(path==="asatidz-rekap"&&method==="GET")return await asatidzSummary(actor);
    if(parts[0]==="santri"&&parts[2]==="pendidikan"&&parts.length===3&&method==="GET"){
      authorize(actor,staff);if(!uuid(parts[1]))error(400,"ID tidak valid.");
      const scope=scopedJenjang(actor);if(scope){const ok=await pool.query("SELECT 1 FROM santri_master t WHERE t.id=$1 AND ("+scopePredicate("santri",scope)+")",[parts[1]]);if(!ok.rowCount)error(403,"Data di luar jenjang Anda.");}
@@ -692,6 +773,16 @@ export async function handleSchoolApi(request:Request):Promise<Response>{
      return json({items:d.rows});
    }
    if(parts[0]==="santri"&&["foto","dokumen"].includes(parts[2]??""))return await santriAssets(request,actor,parts);
+   if(parts[0]==="asatidz"&&parts.length>=3){
+     if(parts[2]==="mengajar"&&method==="GET"){
+       authorize(actor,staff);if(!uuid(parts[1]))error(400,"ID guru tidak valid.");
+       const scope=scopedJenjang(actor);
+       if(scope){const ok=await pool.query("SELECT 1 FROM asatidz t WHERE t.id=$1 AND ("+scopePredicate("asatidz",scope)+")",[parts[1]]);if(!ok.rowCount)error(403,"Guru di luar jenjang Anda.");}
+       const r=await pool.query("SELECT c.nama kelas,c.jenjang_id jenjang,m.nama mapel,GREATEST(1,CEIL(EXTRACT(EPOCH FROM (j.selesai-j.mulai))/1800))::integer jp,j.hari FROM jadwal_pelajaran j JOIN kelas c ON c.id=j.kelas_id JOIN mata_pelajaran m ON m.id=j.mata_pelajaran_id JOIN semester s ON s.id=j.semester_id WHERE j.asatidz_id=$1 AND j.aktif AND s.aktif"+(scope?" AND c.jenjang_id=$2":"")+" ORDER BY j.hari,c.urutan",scope?[parts[1],scope]:[parts[1]]);
+       return json({items:r.rows});
+     }
+     return await handleAsatidzPlan2(request,actor,parts);
+   }
    if(parts[0]==="santri"&&parts[2]==="wali"&&parts.length<=4)return await linkGuardian(request,actor,parts[1],parts[3]);
    const resource=RESOURCES[parts[0]];
    if(!resource||parts.length>2)error(404,"Halaman tidak tersedia.");
