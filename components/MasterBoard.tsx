@@ -38,7 +38,8 @@ function format(row:Row,field:UIField,lookups:Record<string,SelectOption[]>):str
 function canWrite(role:string|undefined,key:string):boolean{
  if(!role)return false;
  if(["santri","wali","asatidz","riwayat"].includes(key))return role==="admin"||role==="operator";
- if(key==="jenjang"||key==="tahun-ajaran"||key==="semester"||key==="kurikulum")return role==="admin"||role==="kepala_madrasah";
+ if(key==="jenjang")return role==="admin";
+ if(["tahun-ajaran","semester","kurikulum"].includes(key))return role==="admin"||role==="kepala_madrasah";
  return ["admin","kepala_madrasah","operator"].includes(role);
 }
 function canRead(role:string|undefined,key:string):boolean{
@@ -98,7 +99,7 @@ export function MasterBoard({resource}:{resource:MasterKey}) {
   });
   return()=>{live=false;};
  },[resource,allowed,config]);
- const columns=useMemo(()=>resource==="wali"?config.fields.filter(f=>["nama","telepon","pekerjaan","aktif"].includes(f.name)):resource==="asatidz"?config.fields.filter(f=>["nama","nomor_induk","nik","telepon","aktif"].includes(f.name)):resource==="santri"?[...config.fields.filter(f=>["nis","nama","jenis_kelamin","nik","aktif"].includes(f.name)),{name:"kelas",label:"Kelas",kind:"text" as const}]:config.fields.filter(f=>f.name!=="alamat"&&f.name!=="catatan"&&f.name!=="pekerjaan"&&f.name!=="tempat_lahir"),[config,resource]);
+ const columns=useMemo(()=>resource==="jenjang"?([{name:"kode",label:"Kode",kind:"text" as const},{name:"nama",label:"Nama Jenjang",kind:"text" as const},{name:"kepala",label:"Kepala Jenjang",kind:"text" as const},{name:"jumlah_kelas",label:"Kelas Aktif",kind:"integer" as const},{name:"jumlah_mapel",label:"Mata Pelajaran Aktif",kind:"integer" as const},{name:"jumlah_kurikulum",label:"Kurikulum Aktif",kind:"integer" as const},...config.fields.filter(f=>["urutan","aktif"].includes(f.name))]):resource==="wali"?config.fields.filter(f=>["nama","telepon","pekerjaan","aktif"].includes(f.name)):resource==="asatidz"?config.fields.filter(f=>["nama","nomor_induk","nik","telepon","aktif"].includes(f.name)):resource==="santri"?[...config.fields.filter(f=>["nis","nama","jenis_kelamin","nik","aktif"].includes(f.name)),{name:"kelas",label:"Kelas",kind:"text" as const}]:config.fields.filter(f=>f.name!=="alamat"&&f.name!=="catatan"&&f.name!=="pekerjaan"&&f.name!=="tempat_lahir"),[config,resource]);
  async function remove(row:Row){
   if(!(await confirm({title:"Hapus data?",description:"Data yang masih memiliki relasi tidak dapat dihapus. Hapus "+String(row.nama??row.id)+"?",confirmLabel:"Hapus",destructive:true})))return;
   try{await api("/api/madrasah/"+resource+"/"+row.id,{method:"DELETE"});notify("Data dihapus.");void load();}
@@ -129,6 +130,7 @@ export function MasterBoard({resource}:{resource:MasterKey}) {
    <div><h1>{config.title}</h1></div>
    {writable&&config.canAdd!==false?<button className="btn" type="button" onClick={()=>setEditing("new")}><Icon name="plus"/> Tambah</button>:null}
   </div>
+  {resource==="jenjang"?<div className="school-panel"><p>Dua jenjang utama menggunakan kode tetap <strong>ula</strong> dan <strong>wustho</strong>. Perubahan nama, urutan, dan status hanya oleh Admin. Jenjang yang sudah terhubung dengan data tidak dapat dinonaktifkan.</p><div className="actions"><a className="btn outline sm" href="/pengaturan/profil">Kelola Kepala Jenjang</a><a className="btn outline sm" href="/master/kelas">Lihat Kelas</a><a className="btn outline sm" href="/akademik/kurikulum">Lihat Kurikulum</a></div></div>:null}
   {resource==="asatidz"?<div className="school-kpis">{[{title:"Total Guru",n:teacherSummary?.jumlah},{title:"Ula",n:teacherSummary?.ula},{title:"Wustho",n:teacherSummary?.wustho},{title:"Belum ditugaskan",n:teacherSummary?.belum}].map(x=><div className="school-kpi" key={x.title}><div className="school-kpi-head"><span>{x.title}</span></div><strong>{x.n??"—"}</strong></div>)}</div>:null}
   {resource==="santri"?<div className="school-kpis">
    {[{title:"Total Santri",n:summary?.jumlah??null,info:"Seluruh master santri"},{title:"Ula",n:summary?summary.kelas.filter(c=>c.jenjang==="ula").reduce((a,c)=>a+c.jumlah,0):null,info:"Santri jenjang Ula"},{title:"Wustho",n:summary?summary.kelas.filter(c=>c.jenjang==="wustho").reduce((a,c)=>a+c.jumlah,0):null,info:"Santri jenjang Wustho"}].map(c=><div className="school-kpi" key={c.title}><div className="school-kpi-head"><span>{c.title}</span></div><strong>{c.n===null?"—":c.n}</strong><div className="school-kpi-foot"><small>{c.info}</small></div></div>)}
@@ -203,6 +205,7 @@ function EditMaster({resource,item,config,lookups,onClose,onSaved}:{
  return <Dialog title={(item?"Ubah ":"Tambah ")+config.title} onClose={onClose}>
   <form className="form-grid school-form" onSubmit={e=>void submit(e)}>
    {error?<p className="alert">{error}</p>:null}
+   {resource==="jenjang"?<p className="desc">Kode jenjang tidak dapat diubah. Kepala jenjang diatur pada Profil Madrasah. Menonaktifkan jenjang yang masih digunakan oleh kelas, mata pelajaran, kurikulum, kepala, atau ujian akan ditolak.</p>:null}
    {resource==="wali"?<p className="desc">Data ayah, ibu, dan wali dicatat satu kali. NIK opsional, tepat 16 digit. Hubungkan dengan santri melalui menu hubungan orang tua/wali.</p>:null}
    {resource==="asatidz"?<p className="desc">Tugas pokok setiap asatidz adalah Guru. Tugas tambahan dan pendidikan dicatat pada detail guru. NIK bersifat opsional, harus 16 digit.</p>:null}
    {resource==="santri"?<p className="desc">Identitas, alamat dan kontak santri. Data yang belum diketahui boleh dibiarkan kosong. NIK, NISN, nomor KK harus berupa angka dengan jumlah digit tepat.</p>:null}
