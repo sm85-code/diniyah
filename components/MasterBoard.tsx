@@ -152,7 +152,7 @@ export function MasterBoard({resource}:{resource:MasterKey}) {
   {resource==="santri"?<div className="school-toolbar-actions"><button className="btn outline sm" type="button" onClick={()=>{if(showSummary){setShowSummary(false);return;}void api<{jumlah:number;persen:number;kelas:{jenjang:string;kelas:string;jumlah:number;persen:number}[]}>("/api/madrasah/santri-kelengkapan").then(s=>{setSummary(s);setShowSummary(true);}).catch(e=>notify(e instanceof Error?e.message:"Kelengkapan gagal dimuat."));}}>Kelengkapan Data</button></div>:null}
   {resource==="santri"&&showSummary&&summary?<div className="school-panel"><h3>Kelengkapan Data Santri</h3><p>{summary.jumlah} santri · rata-rata {summary.persen}% dari atribut pendataan utama. Atribut opsional tidak menghalangi proses belajar.</p><div className="table-shell"><table className="data school-table"><thead><tr><th>Jenjang</th><th>Kelas</th><th>Santri</th><th>Kelengkapan</th></tr></thead><tbody>{summary.kelas.map(x=><tr key={x.jenjang+":"+x.kelas}><td>{x.jenjang.toUpperCase()}</td><td>{x.kelas}</td><td>{x.jumlah}</td><td>{x.persen}%</td></tr>)}</tbody></table></div></div>:null}
   {resource==="santri"?<p className="desc">Buka nama santri untuk identitas lengkap. NIK dapat dilihat pengguna yang sudah masuk; hak ubah tetap sesuai peran.</p>:null}
-  {["santri","wali"].includes(resource)&&importPreview&&importFile?<div className="school-panel"><strong>Pratinjau impor Excel</strong><p>{importPreview.rows} baris: {importPreview.created} santri baru dan {importPreview.updated} pembaruan. Kolom kosong tidak menghapus data lama.</p><div className="actions"><button className="btn" onClick={()=>void importExcel(importFile,false)}>Konfirmasi Impor</button><button className="btn outline" onClick={()=>{setImportPreview(null);setImportFile(null);}}>Batal</button></div></div>:null}
+  {["santri","wali"].includes(resource)&&importPreview&&importFile?<div className="school-panel"><strong>Pratinjau impor Excel</strong><p>{importPreview.rows} baris: {importPreview.created} {resource==="wali"?"orang tua/wali":"santri"} baru dan {importPreview.updated} pembaruan. Kolom kosong tidak menghapus data lama.</p><div className="actions"><button className="btn" onClick={()=>void importExcel(importFile,false)}>Konfirmasi Impor</button><button className="btn outline" onClick={()=>{setImportPreview(null);setImportFile(null);}}>Batal</button></div></div>:null}
   <div className="card"><div className="table-shell" role="region" aria-label={config.title} tabIndex={0}>
    <table className="data school-table"><thead><tr><th className="col-no">No.</th>{columns.map(f=><th key={f.name}>{f.label}</th>)}{writable?<th>Aksi</th>:null}</tr></thead><tbody>
    {busy?<tr><td colSpan={columns.length+2}>Memuat…</td></tr>:items.length===0?<tr><td colSpan={columns.length+2}>Belum ada data.</td></tr>:items.map((row,i)=><tr key={row.id}>
@@ -227,7 +227,7 @@ function EditMaster({resource,item,config,lookups,onClose,onSaved}:{
 function StudentGuardians({student,onClose}:{student:Row;onClose:()=>void}){
  type Relation={wali_id:string;nama:string;hubungan:string;utama:boolean;telepon:string};
  const notify=useToast(),[relations,setRelations]=useState<Relation[]>([]);
- const [choices,setChoices]=useState<Row[]>([]),[id,setId]=useState(""),[hubungan,setHubungan]=useState("Orang Tua"),[utama,setUtama]=useState(false);
+ const [choices,setChoices]=useState<Row[]>([]),[id,setId]=useState(""),[hubungan,setHubungan]=useState("Wali"),[utama,setUtama]=useState(false);
  const load=useCallback(async()=>{
   try{
    const [links,guardian]=await Promise.all([
@@ -255,7 +255,7 @@ function StudentGuardians({student,onClose}:{student:Row;onClose:()=>void}){
   </div>)}{relations.length===0?<p>Belum ada wali yang dihubungkan.</p>:null}</div>
   <form className="form-grid" onSubmit={e=>void attach(e)}>
    <label>Pilih wali<select value={id} required onChange={e=>setId(e.target.value)}><option value="">Pilih wali terdaftar…</option>{choices.map(w=><option key={w.id} value={w.id}>{String(w.nama)}</option>)}</select></label>
-   <label>Hubungan<input value={hubungan} onChange={e=>setHubungan(e.target.value)}/></label>
+   <label>Hubungan<input list="hubungan-orang-tua-wali" required maxLength={60} value={hubungan} onChange={e=>setHubungan(e.target.value)}/><datalist id="hubungan-orang-tua-wali">{["Ayah Kandung","Ibu Kandung","Wali","Ayah Tiri","Ibu Tiri","Kakek","Nenek"].map(x=><option key={x} value={x}/>)}</datalist></label>
    <label><input type="checkbox" checked={utama} onChange={e=>setUtama(e.target.checked)}/> Wali utama</label>
    <div className="dialog-actions"><button className="btn" type="submit">Hubungkan</button></div>
   </form>
