@@ -29,8 +29,10 @@ export const MASTER_CONFIG:Record<string,MasterConfig>={
   text("email","Email"),text("rt","RT"),text("rw","RW"),text("dusun","Dusun"),text("desa_kelurahan","Desa / kelurahan"),
   text("kecamatan","Kecamatan"),text("kabupaten_kota","Kabupaten / kota"),text("provinsi","Provinsi"),text("kode_pos","Kode pos"),
   text("status_kepegawaian","Status kepegawaian"),{name:"tmt",label:"TMT mengabdi",kind:"date"},text("nomor_sk","Nomor SK pengangkatan")]},
- kelas:{title:"Kelas & Rombel",subtitle:"Kelas dikelola per jenjang tanpa mengunci jumlah atau pola kelas.",fields:[
-  select("jenjang_id","Jenjang",jenjang),text("nama","Nama kelas",true),{name:"urutan",label:"Urutan",kind:"integer"},yes()]},
+ kelas:{title:"Master Kelas",subtitle:"Satu kelas satu rombongan belajar; data kelas berelasi dengan santri, kurikulum, jadwal, dan wali kelas.",fields:[
+  select("jenjang_id","Jenjang",jenjang),text("nama","Nama kelas",true),text("kode","Kode kelas"),
+  {name:"tingkat",label:"Tingkat",kind:"integer"},{name:"urutan",label:"Urutan",kind:"integer"},
+  {name:"kapasitas",label:"Kapasitas (opsional)",kind:"integer"},optionalSelect("wali_kelas_id","Wali kelas (opsional)"),yes()]},
  riwayat:{title:"Riwayat Pendidikan",subtitle:"Penempatan santri pada kelas dan tahun ajaran; riwayat pindah atau lulus tetap tersimpan.",fields:[
   select("santri_id","Santri"),select("kelas_id","Kelas"),select("tahun_ajaran_id","Tahun ajaran"),
   {name:"tanggal_masuk",label:"Tanggal masuk",kind:"date"},{name:"tanggal_keluar",label:"Tanggal keluar",kind:"date"},
