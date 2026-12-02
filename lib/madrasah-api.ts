@@ -5,6 +5,7 @@ import type {PoolClient} from "pg";
 import {normalizeIdentifier,completeness,validateImportHeaders,SANTRI_DOCUMENT_CATEGORIES,SANTRI_DOCUMENT_MIMES} from "./santri-plan1";
 import {normalizeTeacherNIK,teacherCompleteness,validateTeacherImportHeaders} from "./asatidz-plan2";
 import {handleAsatidzPlan2} from "./asatidz-api";
+import {validateGuardianImportHeaders} from "./wali-plan2";
 import {INSTITUTION_DOCUMENT_CATEGORIES,INSTITUTION_DOCUMENT_MIMES,ORGANISATION_ROLES,identityForAuthenticatedUser} from "./master-lembaga";
 
 type Kind = "text"|"date"|"bool"|"integer"|"choice"|"uuid"|"email"|"time";
@@ -581,16 +582,16 @@ async function dashboard(actor:Actor):Promise<Response>{
 async function excel(request:Request,actor:Actor,key:string):Promise<Response>{
  const conf=RESOURCES[key];if(!conf.exportable)error(404,"Ekspor tidak tersedia.");
  authorize(actor,conf.read);
- if(["santri","asatidz"].includes(key)&&actor.role!=="admin"&&actor.role!=="operator")error(403,"Impor/ekspor identitas khusus Admin dan Operator.");
+ if(["santri","asatidz","wali"].includes(key)&&actor.role!=="admin"&&actor.role!=="operator")error(403,"Impor/ekspor identitas khusus Admin dan Operator.");
  const {default:ExcelJS}=await import("exceljs");
  const fields=conf.fields.map(f=>f.name);
  if(request.method==="GET"){
    const scoped=scopedJenjang(actor),params=scoped?[scoped]:[];
    const where=scoped?" WHERE "+scopePredicate(key,scoped):"";
-   const select=key==="santri"?"t.id,"+fields.map(f=>"t."+f).join(",")+",(SELECT sw.wali_id FROM santri_wali sw WHERE sw.santri_id=t.id ORDER BY sw.utama DESC LIMIT 1) AS wali_utama_id,(SELECT sw.hubungan FROM santri_wali sw WHERE sw.santri_id=t.id ORDER BY sw.utama DESC LIMIT 1) AS wali_utama_hubungan":key==="asatidz"?"t.id,"+fields.map(f=>"t."+f).join(","):fields.join(",");
+   const select=key==="santri"?"t.id,"+fields.map(f=>"t."+f).join(",")+",(SELECT sw.wali_id FROM santri_wali sw WHERE sw.santri_id=t.id ORDER BY sw.utama DESC LIMIT 1) AS wali_utama_id,(SELECT sw.hubungan FROM santri_wali sw WHERE sw.santri_id=t.id ORDER BY sw.utama DESC LIMIT 1) AS wali_utama_hubungan":key==="asatidz"||key==="wali"?"t.id,"+fields.map(f=>"t."+f).join(","):fields.join(",");
    const data=await pool.query("SELECT "+select+" FROM "+conf.table+" t"+where+" ORDER BY "+conf.order+" LIMIT 5000",params);
    const wb=new ExcelJS.Workbook();const ws=wb.addWorksheet(key);
-   const headers=key==="santri"?["id",...fields,"wali_utama_id","wali_utama_hubungan"]:key==="asatidz"?["id",...fields]:fields;
+   const headers=key==="santri"?["id",...fields,"wali_utama_id","wali_utama_hubungan"]:key==="asatidz"||key==="wali"?["id",...fields]:fields;
    ws.addRow(headers);
    for(const row of data.rows)ws.addRow(headers.map(f=>row[f] instanceof Date?row[f].toISOString().slice(0,10):row[f]??""));
    ws.getRow(1).font={bold:true};ws.views=[{state:"frozen",ySplit:1}];
@@ -714,6 +715,60 @@ async function excel(request:Request,actor:Actor,key:string):Promise<Response>{
      if(errors.length){await db.query("ROLLBACK");return json({error:"Tidak ada data disimpan. Periksa kesalahan.",errors,created,updated},400);}
      if(preview){await db.query("ROLLBACK");return json({preview:true,rows:rows.length,created,updated});}
      await audit(db,actor,"impor","asatidz",null,{created,updated});await db.query("COMMIT");return json({ok:true,imported:created+updated,created,updated},201);
+   }catch(e){await db.query("ROLLBACK");throw e;}finally{db.release();}
+ }
+
+ if(key==="wali"){
+   try{validateGuardianImportHeaders(headers,fields);}catch(e){error(400,(e as Error).message);}
+   const rows:{line:number;id:string|null;nik:string|null;data:Record<string,unknown>}[]=[];
+   for(let n=2;n<=sheet.rowCount;n++){
+     const source=sheet.getRow(n),found=Object.fromEntries(headers.map((h,i)=>[h,source.getCell(i+1).value]));
+     const id=String(found.id??"").trim()||null,raw:Record<string,unknown>={};
+     if(id&&!uuid(id))error(400,"Baris "+n+": ID orang tua/wali tidak valid.");
+     for(const field of fields){
+       const v=found[field];
+       if(v===null||v===undefined||v==="")continue;
+       if(typeof v==="object"&&!(v instanceof Date))error(400,"Baris "+n+": isi sel "+field+" tidak valid.");
+       raw[field]=v instanceof Date?v.toISOString().slice(0,10):String(v);
+     }
+     if(!Object.keys(raw).length&&!id)continue;
+     const nik=String(raw.nik??"").trim()||null;
+     if(!id&&!nik)error(400,"Baris "+n+": wajib memiliki ID atau NIK untuk mencegah duplikasi.");
+     let data:Record<string,unknown>;
+     try{data=Object.keys(raw).length?normalize("wali",raw,false):{};}catch(e){if(e instanceof ApiError)error(400,"Baris "+n+": "+e.message);throw e;}
+     if(typeof data.nama==="string")data.nama=data.nama.toLocaleUpperCase("id-ID");
+     rows.push({line:n,id,nik,data});
+   }
+   if(!rows.length)error(400,"Tidak ada data wali untuk diimpor.");
+   const ids=new Set<string>(),niks=new Set<string>();
+   for(const row of rows){
+     if(row.id){if(ids.has(row.id))error(400,"ID wali berulang dalam Excel.");ids.add(row.id);}
+     if(row.nik){if(niks.has(row.nik))error(400,"NIK wali berulang dalam Excel.");niks.add(row.nik);}
+   }
+   const db=await pool.connect();
+   try{
+     await db.query("BEGIN");
+     let created=0,updated=0;const errors:string[]=[];
+     for(const row of rows){
+       const byId=row.id?(await db.query("SELECT id,nik FROM wali_santri WHERE id=$1",[row.id])).rows[0]:null;
+       const byNik=row.nik?(await db.query("SELECT id,nik FROM wali_santri WHERE nik=$1",[row.nik])).rows[0]:null;
+       if(row.id&&!byId){errors.push("Baris "+row.line+": ID wali tidak ditemukan.");continue;}
+       if(byId&&byNik&&byId.id!==byNik.id){errors.push("Baris "+row.line+": ID dan NIK menunjuk orang berbeda.");continue;}
+       const target=byId??byNik,entries=Object.entries(row.data);
+       if(target){
+         if(entries.length){await db.query("UPDATE wali_santri SET "+entries.map(([field],i)=>field+"=$"+(i+1)).join(",")+" WHERE id=$"+(entries.length+1),[...entries.map(([,value])=>value),target.id]);}
+         updated++;
+       }else{
+         if(!row.data.nama){errors.push("Baris "+row.line+": nama wajib untuk wali baru.");continue;}
+         const cols=Object.keys(row.data);
+         await db.query("INSERT INTO wali_santri("+cols.join(",")+") VALUES("+cols.map((_,i)=>"$"+(i+1)).join(",")+")",Object.values(row.data));
+         created++;
+       }
+     }
+     if(errors.length){await db.query("ROLLBACK");return json({error:"Tidak ada data disimpan. Periksa baris bermasalah.",errors,created,updated},400);}
+     if(preview){await db.query("ROLLBACK");return json({preview:true,rows:rows.length,created,updated});}
+     await audit(db,actor,"impor","wali",null,{created,updated,mode:"upsert"});
+     await db.query("COMMIT");return json({ok:true,imported:created+updated,created,updated},201);
    }catch(e){await db.query("ROLLBACK");throw e;}finally{db.release();}
  }
  if(!headers.includes("nama"))error(400,"Kolom nama wajib ada pada baris pertama.");
