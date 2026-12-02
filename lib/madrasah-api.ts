@@ -409,7 +409,8 @@ async function profile(request:Request,actor:Actor):Promise<Response>{
 async function organisation(request:Request,actor:Actor):Promise<Response>{
  if(request.method==="GET"){
   const scope=scopedJenjang(actor);
-  const r=await pool.query("SELECT o.id,o.jenjang_id,o.jabatan,o.asatidz_id,a.nama AS nama,o.tanggal_mulai,o.tanggal_selesai,o.aktif,o.dibuat FROM madrasah_organisasi o JOIN asatidz a ON a.id=o.asatidz_id WHERE o.aktif"+(scope?" AND (o.jenjang_id=$1 OR o.jenjang_id IS NULL)":"")+" ORDER BY o.jenjang_id NULLS FIRST,o.jabatan,a.nama",scope?[scope]:[]);
+  const withHistory=actor.role==="admin"&&new URL(request.url).searchParams.get("riwayat")==="1";
+  const r=await pool.query("SELECT o.id,o.jenjang_id,o.jabatan,o.asatidz_id,a.nama AS nama,o.tanggal_mulai,o.tanggal_selesai,o.aktif,o.dibuat FROM madrasah_organisasi o JOIN asatidz a ON a.id=o.asatidz_id WHERE 1=1"+(withHistory?"":" AND o.aktif")+(scope?" AND (o.jenjang_id=$1 OR o.jenjang_id IS NULL)":"")+" ORDER BY o.aktif DESC,o.jenjang_id NULLS FIRST,o.jabatan,a.nama",scope?[scope]:[]);
   return json({items:r.rows});
  }
  if(actor.role!=="admin")error(403,"Pengelolaan organisasi hanya untuk Admin.");
@@ -417,7 +418,7 @@ async function organisation(request:Request,actor:Actor):Promise<Response>{
  if(id&&!uuid(id))error(400,"ID tidak valid.");
  if(request.method==="DELETE"){
   if(!id)error(400,"ID wajib diisi.");
-  await transaction(async db=>{const r=await db.query("UPDATE madrasah_organisasi SET aktif=false,tanggal_selesai=coalesce(tanggal_selesai,greatest(current_date,tanggal_mulai)) WHERE id=$1 AND aktif RETURNING id",[id]);if(!r.rowCount)error(404,"Penugasan tidak ditemukan.");await audit(db,actor,"akhiri","organisasi",id);});return json({ok:true});
+  await transaction(async db=>{const r=await db.query("UPDATE madrasah_organisasi SET aktif=false WHERE id=$1 AND aktif RETURNING id",[id]);if(!r.rowCount)error(404,"Penugasan tidak ditemukan.");await audit(db,actor,"akhiri","organisasi",id);});return json({ok:true});
  }
  const body=await readBody(request);
  if(Object.keys(body).some(k=>!["jenjang_id","jabatan","asatidz_id","tanggal_mulai","tanggal_selesai"].includes(k)))error(400,"Kolom organisasi tidak dikenali.");
@@ -429,9 +430,10 @@ async function organisation(request:Request,actor:Actor):Promise<Response>{
  if(jabatan==="Kepala Madrasah")error(400,"Kepala Madrasah ditetapkan melalui bagian Kepala per Jenjang agar riwayat tidak ganda.");
  const mulai=validDate(body.tanggal_mulai),selesai=validDate(body.tanggal_selesai);
  if(mulai&&selesai&&selesai<mulai)error(400,"Tanggal selesai sebelum tanggal mulai.");
+ if(selesai&&selesai>new Date().toISOString().slice(0,10))error(400,"Tanggal selesai belum terjadi.");
  const row=await transaction(async db=>{
   const ok=await db.query("SELECT id FROM asatidz WHERE id=$1 AND aktif",[teacher]);if(!ok.rowCount)error(400,"Guru tidak aktif.");
-  const q=id?await db.query("UPDATE madrasah_organisasi SET jenjang_id=$2,jabatan=$3,asatidz_id=$4,tanggal_mulai=$5,tanggal_selesai=$6 WHERE id=$1 AND aktif RETURNING id",[id,jenjang,jabatan,teacher,mulai,selesai]):await db.query("INSERT INTO madrasah_organisasi(jenjang_id,jabatan,asatidz_id,tanggal_mulai,tanggal_selesai) VALUES($1,$2,$3,$4,$5) RETURNING id",[jenjang,jabatan,teacher,mulai,selesai]);
+  const q=id?await db.query("UPDATE madrasah_organisasi SET jenjang_id=$2,jabatan=$3,asatidz_id=$4,tanggal_mulai=$5,tanggal_selesai=$6,aktif=($6::date IS NULL) WHERE id=$1 AND aktif RETURNING id",[id,jenjang,jabatan,teacher,mulai,selesai]):await db.query("INSERT INTO madrasah_organisasi(jenjang_id,jabatan,asatidz_id,tanggal_mulai,tanggal_selesai,aktif) VALUES($1,$2,$3,$4,$5,($5::date IS NULL)) RETURNING id",[jenjang,jabatan,teacher,mulai,selesai]);
   if(!q.rowCount)error(404,"Penugasan tidak ditemukan.");await audit(db,actor,id?"ubah":"tambah","organisasi",q.rows[0].id,{jabatan,jenjang_id:jenjang});return q.rows[0].id;
  });return json({ok:true,id:row});
 }
@@ -464,7 +466,8 @@ async function institutionalDocuments(request:Request,actor:Actor):Promise<Respo
 async function kepalaJenjang(request:Request,actor:Actor):Promise<Response>{
  if(request.method==="GET"){
   const scope=scopedJenjang(actor),args=scope?[scope]:[];
-  const r=await pool.query("SELECT k.id,k.jenjang_id,k.asatidz_id,a.nama AS kepala,k.user_id,k.tanggal_mulai,k.tanggal_selesai,k.aktif,k.dibuat FROM kepala_jenjang k JOIN asatidz a ON a.id=k.asatidz_id WHERE k.aktif"+(scope?" AND k.jenjang_id=$1":"")+" ORDER BY k.jenjang_id",args);
+  const history=actor.role==="admin"&&new URL(request.url).searchParams.get("riwayat")==="1";
+  const r=await pool.query("SELECT k.id,k.jenjang_id,k.asatidz_id,a.nama AS kepala,k.user_id,k.tanggal_mulai,k.tanggal_selesai,k.aktif,k.dibuat FROM kepala_jenjang k JOIN asatidz a ON a.id=k.asatidz_id WHERE 1=1"+(history?"":" AND k.aktif")+(scope?" AND k.jenjang_id=$1":"")+" ORDER BY k.jenjang_id,k.aktif DESC,k.dibuat DESC",args);
   const teachers=actor.role==="admin"?(await pool.query("SELECT id,nama FROM asatidz WHERE aktif ORDER BY nama")).rows:[];
   const accounts=actor.role==="admin"?(await pool.query("SELECT id,display_name FROM users WHERE active AND role='kepala_madrasah' ORDER BY display_name")).rows:[];
   return json({items:r.rows,asatidz:teachers,akun:accounts});
@@ -478,14 +481,25 @@ async function kepalaJenjang(request:Request,actor:Actor):Promise<Response>{
  const result=await transaction(async db=>{
   const v=await db.query("SELECT id,nama FROM asatidz WHERE id=$1 AND aktif",[asatidz]);
   if(!v.rowCount)error(400,"Guru aktif tidak ditemukan.");
-  if(user){const x=await db.query("SELECT id FROM users WHERE id=$1 AND role='kepala_madrasah' AND active",[user]);if(!x.rowCount)error(400,"Akun bukan kepala madrasah aktif.");}
+  if(user){const x=await db.query("SELECT id FROM users WHERE id=$1 AND role='kepala_madrasah' AND active",[user]);if(!x.rowCount)error(400,"Akun bukan kepala madrasah aktif.");
+   const other=await db.query("SELECT jenjang_id FROM kepala_jenjang WHERE user_id=$1 AND aktif AND jenjang_id<>$2",[user,jenjang]);if(other.rowCount)error(409,"Akun ini sudah terhubung pada jenjang lain.");}
   const old=await db.query("SELECT * FROM kepala_jenjang WHERE jenjang_id=$1 AND aktif FOR UPDATE",[jenjang]);
   const prev=old.rows[0];
-  if(prev&&prev.asatidz_id===asatidz&&prev.user_id===user){
-   if(mulai!==null)await db.query("UPDATE kepala_jenjang SET tanggal_mulai=$2 WHERE id=$1",[prev.id,mulai]);
+  if(prev&&prev.asatidz_id===asatidz){
+   if(mulai!==null&&prev.tanggal_mulai!==null&&String(prev.tanggal_mulai).slice(0,10)!==mulai)error(409,"Tanggal mulai jabatan terdahulu tidak dapat diubah.");
+   if(prev.user_id!==user){
+    await db.query("UPDATE kepala_jenjang SET user_id=$2 WHERE id=$1",[prev.id,user]);
+    await audit(db,actor,"tautkan-akun","kepala-jenjang",prev.id,{jenjang,user_id:user});
+   }
+   if(mulai!==null&&prev.tanggal_mulai===null)await db.query("UPDATE kepala_jenjang SET tanggal_mulai=$2 WHERE id=$1",[prev.id,mulai]);
    return prev.id;
   }
-  if(prev)await db.query("UPDATE kepala_jenjang SET aktif=false,tanggal_selesai=coalesce($2::date,tanggal_selesai) WHERE id=$1",[prev.id,mulai]);
+  if(prev){
+   if(mulai===null)error(409,"Tanggal mulai pengganti wajib diisi agar riwayat kepala sebelumnya tidak dikarang.");
+   if(prev.tanggal_mulai!==null&&String(prev.tanggal_mulai).slice(0,10)>mulai)error(409,"Tanggal pengganti lebih awal dari kepala sebelumnya.");
+   if(mulai>new Date().toISOString().slice(0,10))error(409,"Tanggal pengganti belum terjadi.");
+   await db.query("UPDATE kepala_jenjang SET aktif=false,tanggal_selesai=$2::date WHERE id=$1",[prev.id,mulai]);
+  }
   const row=await db.query("INSERT INTO kepala_jenjang(jenjang_id,asatidz_id,user_id,tanggal_mulai) VALUES($1,$2,$3,$4) RETURNING id",[jenjang,asatidz,user,mulai]);
   await audit(db,actor,"tetapkan","kepala-jenjang",row.rows[0].id,{jenjang,asatidz_id:asatidz,user_id:user});
   return row.rows[0].id;
