@@ -50,7 +50,7 @@ export const MASTER_CONFIG:Record<string,MasterConfig>={
   text("nama","Nama jenjang",true),{name:"urutan",label:"Urutan",kind:"integer"},yes()]},
  "mata-pelajaran":{title:"Mata Pelajaran",subtitle:"Daftar pelajaran disusun terpisah per jenjang Ula dan Wustho, tanpa contoh mapel fiktif.",fields:[
    text("kode","Kode mapel",true),text("nama","Nama mata pelajaran",true),select("jenjang_id","Jenjang",jenjang),
-   text("deskripsi","Deskripsi"),{name:"urutan",label:"Urutan",kind:"integer"},yes()]},
+   text("kelompok","Kelompok"),text("deskripsi","Deskripsi"),{name:"urutan",label:"Urutan",kind:"integer"},yes()]},
  kurikulum:{title:"Kurikulum",subtitle:"Kurikulum disimpan per jenjang dan tahun ajaran, dengan pilihan pelajaran per kelas.",fields:[
    text("nama","Nama kurikulum",true),select("jenjang_id","Jenjang",jenjang),
    select("tahun_ajaran_id","Tahun ajaran"),text("keterangan","Keterangan"),yes()]},
