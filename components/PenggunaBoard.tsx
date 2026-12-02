@@ -4,7 +4,8 @@ import Link from "next/link";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { ApiError, api } from "@/lib/api";
 import type { Pengguna, SessionUser } from "@/lib/types";
-import { ROLE_LABEL, ROLES, type Role } from "@/lib/validate";
+import { ROLE_LABEL, type Role } from "@/lib/validate";
+import { headRoleLabel } from "@/lib/jenjang-permissions";
 import { Dialog } from "./Dialog";
 import { Icon } from "./Icons";
 import { useAuth, useConfirm, useToast } from "./Providers";
@@ -101,7 +102,7 @@ export function PenggunaBoard() {
                   <td className="sticky-no col-no num">{index + 1}</td>
                   <td className="sticky-nama nama">{row.displayName}</td>
                   <td>{row.username}</td>
-                  <td>{ROLE_LABEL[row.role]}</td>
+                  <td>{row.role==="kepala_madrasah"?headRoleLabel(row.role,row.jenjangId):ROLE_LABEL[row.role]}</td>
                   <td>{row.active ? "Aktif" : "Nonaktif"}</td>
                   <td>
                     <div className="actions">
@@ -144,6 +145,7 @@ function UserDialog({
   const [username, setUsername] = useState(pengguna?.username ?? "");
   const [password, setPassword] = useState("");
   const [role, setRole] = useState<Role>(pengguna?.role ?? "operator");
+  const [jenjangId,setJenjangId] = useState<"ula"|"wustho"|null>(pengguna?.jenjangId??null);
   const [active,setActive] = useState<boolean>(pengguna?.active ?? true);
   const {user: currentUser} = useAuth();
   const [saving, setSaving] = useState(false);
@@ -155,7 +157,8 @@ function UserDialog({
     setSaving(true);
     setError("");
     try {
-      const payload = { displayName, username, role, active, password };
+      if(role==="kepala_madrasah"&&!jenjangId)throw new Error("Pilih Kepala Madrasah Ula atau Wustho.");
+      const payload = { displayName, username, role, jenjangId:role==="kepala_madrasah"?jenjangId:null, active, password };
       if (pengguna) {
         const result = await api<{ user?: SessionUser }>(`/api/pengguna/${pengguna.id}`, {
           method: "PATCH",
@@ -186,10 +189,22 @@ function UserDialog({
           <input id="user-password" type="password" minLength={pengguna ? undefined : 8} required={!pengguna} value={password} onChange={(event) => setPassword(event.target.value)} placeholder={pengguna ? "Kosongkan jika tidak diubah" : ""} autoComplete="new-password" />
         </label>
         <label htmlFor="user-role">Peran
-          <select id="user-role" value={role} onChange={(event) => setRole(event.target.value as Role)}>
-            {ROLES.filter(item => !item.startsWith("bendahara_")).map((item) => <option key={item} value={item}>{ROLE_LABEL[item]}</option>)}
+          <select id="user-role" value={role==="kepala_madrasah"?(jenjangId==="ula"?"kepala_ula":jenjangId==="wustho"?"kepala_wustho":"kepala_unassigned"):role} onChange={event=>{
+            const choice=event.target.value;
+            if(choice==="kepala_ula"||choice==="kepala_wustho"){setRole("kepala_madrasah");setJenjangId(choice==="kepala_ula"?"ula":"wustho");}
+            else {setRole(choice as Role);setJenjangId(null);}
+          }}>
+            <option value="admin">Administrator</option>
+            <option value="kepala_ula">Kepala Madrasah Ula</option>
+            <option value="kepala_wustho">Kepala Madrasah Wustho</option>
+            {role==="kepala_madrasah"&&!jenjangId?<option value="kepala_unassigned" disabled>Kepala Madrasah (belum ditetapkan)</option>:null}
+            <option value="operator">Operator</option>
+            <option value="bendahara">Bendahara</option>
+            <option value="asatidz">Asatidz</option>
+            <option value="wali">Wali Santri</option>
           </select>
         </label>
+        {role==="kepala_madrasah"?<p className="desc">Akun otomatis terhubung ke kepala madrasah {jenjangId==="ula"?"Ula":jenjangId==="wustho"?"Wustho":"yang dipilih"} pada Profil Madrasah. Satu jenjang hanya boleh terhubung dengan satu akun kepala aktif.</p>:null}
         <label><input type="checkbox" checked={active} onChange={event=>setActive(event.target.checked)} disabled={pengguna?.id === currentUser?.id} /> Pengguna aktif</label>
         <div className="dialog-actions">
           <button type="button" className="btn outline" disabled={saving} onClick={onClose}>Batal</button>
