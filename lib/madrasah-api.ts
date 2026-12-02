@@ -11,7 +11,7 @@ import {validateKelasChange,normalizeKelasCode} from "./kelas-master";
 import {validateMapelChange} from "./mapel-master";
 import {validateCurriculumChange,validateAllocationChange} from "./kurikulum-master";
 import {day,validateRange,validateSemesterWithinYear,preventLinkedIdentityChange,preventOverlap} from "./periode-master";
-import {INSTITUTION_DOCUMENT_CATEGORIES,INSTITUTION_DOCUMENT_MIMES,ORGANISATION_ROLES,identityForAuthenticatedUser} from "./master-lembaga";
+import {INSTITUTION_DOCUMENT_CATEGORIES,INSTITUTION_DOCUMENT_MIMES,identityForAuthenticatedUser} from "./master-lembaga";
 
 type Kind = "text"|"date"|"bool"|"integer"|"choice"|"uuid"|"email"|"time";
 type Field = {name:string;label:string;kind:Kind;required?:boolean;max?:number;options?:string[]};
@@ -536,7 +536,7 @@ async function organisation(request:Request,actor:Actor):Promise<Response>{
  if(request.method==="GET"){
   const scope=scopedJenjang(actor);
   const withHistory=actor.role==="admin"&&new URL(request.url).searchParams.get("riwayat")==="1";
-  const r=await pool.query("SELECT o.id,o.jenjang_id,o.jabatan,o.asatidz_id,a.nama AS nama,o.tanggal_mulai,o.tanggal_selesai,o.nomor_sk,o.uraian_tugas,o.jenis_tugas,o.aktif,o.dibuat FROM madrasah_organisasi o JOIN asatidz a ON a.id=o.asatidz_id WHERE 1=1"+(withHistory?"":" AND o.aktif")+(scope?" AND (o.jenjang_id=$1 OR o.jenjang_id IS NULL)":"")+" ORDER BY o.aktif DESC,o.jenjang_id NULLS FIRST,o.jabatan,a.nama",scope?[scope]:[]);
+  const r=await pool.query("SELECT o.id,o.jenjang_id,o.jabatan,o.asatidz_id,a.nama AS nama,o.tanggal_mulai,o.tanggal_selesai,o.nomor_sk,o.uraian_tugas,COALESCE(o.jenis_tugas,j.jenis_tugas) AS jenis_tugas,o.aktif,o.dibuat FROM madrasah_organisasi o JOIN asatidz a ON a.id=o.asatidz_id JOIN madrasah_jabatan j ON j.nama=o.jabatan WHERE 1=1"+(withHistory?"":" AND o.aktif")+(scope?" AND (o.jenjang_id=$1 OR o.jenjang_id IS NULL)":"")+" ORDER BY o.aktif DESC,o.jenjang_id NULLS FIRST,o.jabatan,a.nama",scope?[scope]:[]);
   return json({items:r.rows});
  }
  if(actor.role!=="admin")error(403,"Pengelolaan organisasi hanya untuk Admin.");
@@ -547,19 +547,24 @@ async function organisation(request:Request,actor:Actor):Promise<Response>{
   await transaction(async db=>{const r=await db.query("UPDATE madrasah_organisasi SET aktif=false WHERE id=$1 AND aktif RETURNING id",[id]);if(!r.rowCount)error(404,"Penugasan tidak ditemukan.");await audit(db,actor,"akhiri","organisasi",id);});return json({ok:true});
  }
  const body=await readBody(request);
- if(Object.keys(body).some(k=>!["jenjang_id","jabatan","asatidz_id","tanggal_mulai","tanggal_selesai"].includes(k)))error(400,"Kolom organisasi tidak dikenali.");
+ if(Object.keys(body).some(k=>!["jenjang_id","jabatan","asatidz_id","tanggal_mulai","tanggal_selesai","nomor_sk","uraian_tugas","jenis_tugas"].includes(k)))error(400,"Kolom organisasi tidak dikenali.");
  const jenjang=body.jenjang_id===null||body.jenjang_id===""?null:body.jenjang_id;
  if(jenjang!==null&&jenjang!=="ula"&&jenjang!=="wustho")error(400,"Jenjang tidak dikenal.");
  const jabatan=body.jabatan,teacher=body.asatidz_id;
- if(typeof jabatan!=="string"||!ORGANISATION_ROLES.includes(jabatan as typeof ORGANISATION_ROLES[number]))error(400,"Jabatan tidak dikenal.");
+ if(typeof jabatan!=="string"||jabatan.length>100)error(400,"Jabatan tidak dikenal.");
  if(typeof teacher!=="string"||!uuid(teacher))error(400,"Guru tidak valid.");
  if(jabatan==="Kepala Madrasah")error(400,"Kepala Madrasah ditetapkan melalui bagian Kepala per Jenjang agar riwayat tidak ganda.");
  const mulai=validDate(body.tanggal_mulai),selesai=validDate(body.tanggal_selesai);
+ const nomorSK=text(body.nomor_sk,140),uraianTugas=text(body.uraian_tugas,1000);
+ if(body.jenis_tugas!==undefined&&body.jenis_tugas!==null&&!["Pokok","Tambahan"].includes(String(body.jenis_tugas)))error(400,"Jenis tugas tidak sesuai.");
  if(mulai&&selesai&&selesai<mulai)error(400,"Tanggal selesai sebelum tanggal mulai.");
  if(selesai&&selesai>new Date().toISOString().slice(0,10))error(400,"Tanggal selesai belum terjadi.");
  const row=await transaction(async db=>{
   const ok=await db.query("SELECT id FROM asatidz WHERE id=$1 AND aktif",[teacher]);if(!ok.rowCount)error(400,"Guru tidak aktif.");
-  const q=id?await db.query("UPDATE madrasah_organisasi SET jenjang_id=$2,jabatan=$3,asatidz_id=$4,tanggal_mulai=$5,tanggal_selesai=$6,aktif=($6::date IS NULL) WHERE id=$1 AND aktif RETURNING id",[id,jenjang,jabatan,teacher,mulai,selesai]):await db.query("INSERT INTO madrasah_organisasi(jenjang_id,jabatan,asatidz_id,tanggal_mulai,tanggal_selesai,aktif) VALUES($1,$2,$3,$4,$5,($5::date IS NULL)) RETURNING id",[jenjang,jabatan,teacher,mulai,selesai]);
+  const posisi=(await db.query("SELECT jenis_tugas,aktif FROM madrasah_jabatan WHERE nama=$1",[jabatan])).rows[0];
+  if(!posisi||!posisi.aktif)error(400,"Jabatan tidak ditemukan atau nonaktif.");
+  const jenis=body.jenis_tugas==null?posisi.jenis_tugas:String(body.jenis_tugas);
+  const q=id?await db.query("UPDATE madrasah_organisasi SET jenjang_id=$2,jabatan=$3,asatidz_id=$4,tanggal_mulai=$5,tanggal_selesai=$6,nomor_sk=$7,uraian_tugas=$8,jenis_tugas=$9,aktif=($6::date IS NULL) WHERE id=$1 AND aktif RETURNING id",[id,jenjang,jabatan,teacher,mulai,selesai,nomorSK,uraianTugas,jenis]):await db.query("INSERT INTO madrasah_organisasi(jenjang_id,jabatan,asatidz_id,tanggal_mulai,tanggal_selesai,nomor_sk,uraian_tugas,jenis_tugas,aktif) VALUES($1,$2,$3,$4,$5,$6,$7,$8,($5::date IS NULL)) RETURNING id",[jenjang,jabatan,teacher,mulai,selesai,nomorSK,uraianTugas,jenis]);
   if(!q.rowCount)error(404,"Penugasan tidak ditemukan.");await audit(db,actor,id?"ubah":"tambah","organisasi",q.rows[0].id,{jabatan,jenjang_id:jenjang});return q.rows[0].id;
  });return json({ok:true,id:row});
 }

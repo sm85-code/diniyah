@@ -240,7 +240,7 @@ function EditMaster({resource,item,config,lookups,onClose,onSaved}:{
       field.kind==="select"?<select required={field.required} value={String(values[field.name]??"")} onChange={e=>setValues(s=>({...s,[field.name]:e.target.value}))}>
        <option value="">Pilih…</option>{optionsFor(field).map(opt=><option key={opt.value} value={opt.value}>{opt.label}</option>)}
       </select>:
-      field.name==="capaian_pembelajaran"?<textarea rows={4} maxLength={3000} value={String(values[field.name]??"")} onChange={e=>setValues(s=>({...s,[field.name]:e.target.value}))}/>:<input required={field.required} type={field.kind==="date"?"date":field.kind==="time"?"time":field.kind==="integer"?"number":"text"}
+      field.name==="capaian_pembelajaran"?<textarea rows={4} maxLength={3000} value={String(values[field.name]??"")} onChange={e=>setValues(s=>({...s,[field.name]:e.target.value}))}/>:<input required={field.required||(!item&&["tahun-ajaran","semester"].includes(resource)&&field.kind==="date")} type={field.kind==="date"?"date":field.kind==="time"?"time":field.kind==="integer"?"number":"text"}
        min={field.kind==="integer"?(field.name==="anak_ke"||resource==="kelas"&&["tingkat","urutan"].includes(field.name)?1:0):undefined} readOnly={resource==="santri"&&Boolean(item)&&field.name==="nis"} maxLength={field.name==="nik"&&["asatidz","wali"].includes(resource)?16:field.kind==="text"&&resource==="santri"&&["nik","nomor_kk"].includes(field.name)?16:field.name==="nisn"?10:undefined} value={String(values[field.name]??"")}
        onChange={e=>setValues(s=>({...s,[field.name]:e.target.value}))}/>}
    </label>)}
