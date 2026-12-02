@@ -6,6 +6,7 @@ import {useAuth,useConfirm,useToast} from "./Providers";
 import {Dialog} from "./Dialog";
 import {Icon} from "./Icons";
 import {SantriDetail} from "./SantriDetail";
+import {AsatidzDetail} from "./AsatidzDetail";
 
 type Row=Record<string,unknown>&{id:string};
 type ListResult={items:Row[];total:number;page:number};
@@ -56,23 +57,27 @@ export function MasterBoard({resource}:{resource:MasterKey}) {
  const [filterJenjang,setFilterJenjang]=useState(""),[filterKelas,setFilterKelas]=useState("");
  const [summary,setSummary]=useState<{jumlah:number;persen:number;kelas:{jenjang:string;kelas:string;jumlah:number;persen:number}[]}|null>(null);
  const [showSummary,setShowSummary]=useState(false);
+ const [teacherSummary,setTeacherSummary]=useState<{jumlah:number;persen:number;ula:number;wustho:number;belum:number}|null>(null);
+ const [showTeacherSummary,setShowTeacherSummary]=useState(false);
  const [busy,setBusy]=useState(true),[error,setError]=useState("");
  const [editing,setEditing]=useState<Row|"new"|null>(null);
  const [lookups,setLookups]=useState<Record<string,SelectOption[]>>({});
  const [relation,setRelation]=useState<Row|null>(null);
  const [detail,setDetail]=useState<Row|null>(null);
+ const [teacherDetail,setTeacherDetail]=useState<Row|null>(null);
  const [importFile,setImportFile]=useState<File|null>(null),[importPreview,setImportPreview]=useState<{created:number;updated:number;rows:number}|null>(null);
  const allowed=canRead(user?.role,resource),writable=canWrite(user?.role,resource);
  const load=useCallback(async()=>{
   if(!allowed)return;
   setBusy(true);setError("");
   try {
-   const data=await api<ListResult>("/api/madrasah/"+resource+"?page="+page+"&size=50&q="+encodeURIComponent(keyword)+(resource==="santri"?"&jenjang="+encodeURIComponent(filterJenjang)+"&kelas_id="+encodeURIComponent(filterKelas):""));
+   const data=await api<ListResult>("/api/madrasah/"+resource+"?page="+page+"&size=50&q="+encodeURIComponent(keyword)+(["santri","asatidz"].includes(resource)?"&jenjang="+encodeURIComponent(filterJenjang)+(resource==="santri"?"&kelas_id="+encodeURIComponent(filterKelas):""):""));
    setItems(data.items);setTotal(data.total);
   }catch(e){setError(e instanceof Error?e.message:"Gagal memuat data.");}
   finally{setBusy(false);}
  },[resource,page,keyword,filterJenjang,filterKelas,allowed]);
  useEffect(()=>{void load();},[load]);
+ useEffect(()=>{if(resource!=="asatidz"||!allowed)return;let alive=true;void api<{jumlah:number;persen:number;ula:number;wustho:number;belum:number}>("/api/madrasah/asatidz-rekap").then(x=>{if(alive)setTeacherSummary(x);}).catch(()=>{});return()=>{alive=false;};},[resource,allowed,total]);
  useEffect(()=>{if(resource!=="santri"||!allowed)return;let live=true;void api<{jumlah:number;persen:number;kelas:{jenjang:string;kelas:string;jumlah:number;persen:number}[]}>("/api/madrasah/santri-kelengkapan").then(r=>{if(live)setSummary(r);}).catch(()=>{});return()=>{live=false;};},[resource,allowed,total]);
 
  useEffect(()=>{
@@ -92,7 +97,7 @@ export function MasterBoard({resource}:{resource:MasterKey}) {
   });
   return()=>{live=false;};
  },[resource,allowed,config]);
- const columns=useMemo(()=>resource==="santri"?[...config.fields.filter(f=>["nis","nama","jenis_kelamin","aktif"].includes(f.name)),{name:"kelas",label:"Kelas",kind:"text" as const}]:config.fields.filter(f=>f.name!=="alamat"&&f.name!=="catatan"&&f.name!=="pekerjaan"&&f.name!=="tempat_lahir"),[config,resource]);
+ const columns=useMemo(()=>resource==="asatidz"?config.fields.filter(f=>["nama","nomor_induk","telepon","aktif"].includes(f.name)):resource==="santri"?[...config.fields.filter(f=>["nis","nama","jenis_kelamin","aktif"].includes(f.name)),{name:"kelas",label:"Kelas",kind:"text" as const}]:config.fields.filter(f=>f.name!=="alamat"&&f.name!=="catatan"&&f.name!=="pekerjaan"&&f.name!=="tempat_lahir"),[config,resource]);
  async function remove(row:Row){
   if(!(await confirm({title:"Hapus data?",description:"Data yang masih memiliki relasi tidak dapat dihapus. Hapus "+String(row.nama??row.id)+"?",confirmLabel:"Hapus",destructive:true})))return;
   try{await api("/api/madrasah/"+resource+"/"+row.id,{method:"DELETE"});notify("Data dihapus.");void load();}
@@ -123,6 +128,7 @@ export function MasterBoard({resource}:{resource:MasterKey}) {
    <div><h1>{config.title}</h1></div>
    {writable&&config.canAdd!==false?<button className="btn" type="button" onClick={()=>setEditing("new")}><Icon name="plus"/> Tambah</button>:null}
   </div>
+  {resource==="asatidz"?<div className="school-kpis">{[{title:"Total Guru",n:teacherSummary?.jumlah},{title:"Ula",n:teacherSummary?.ula},{title:"Wustho",n:teacherSummary?.wustho},{title:"Belum ditugaskan",n:teacherSummary?.belum}].map(x=><div className="school-kpi" key={x.title}><div className="school-kpi-head"><span>{x.title}</span></div><strong>{x.n??"—"}</strong></div>)}</div>:null}
   {resource==="santri"?<div className="school-kpis">
    {[{title:"Total Santri",n:summary?.jumlah??null,info:"Seluruh master santri"},{title:"Ula",n:summary?summary.kelas.filter(c=>c.jenjang==="ula").reduce((a,c)=>a+c.jumlah,0):null,info:"Santri jenjang Ula"},{title:"Wustho",n:summary?summary.kelas.filter(c=>c.jenjang==="wustho").reduce((a,c)=>a+c.jumlah,0):null,info:"Santri jenjang Wustho"}].map(c=><div className="school-kpi" key={c.title}><div className="school-kpi-head"><span>{c.title}</span></div><strong>{c.n===null?"—":c.n}</strong><div className="school-kpi-foot"><small>{c.info}</small></div></div>)}
   </div>:null}
@@ -132,13 +138,16 @@ export function MasterBoard({resource}:{resource:MasterKey}) {
     <button className="btn sm" type="submit">Cari</button>
     {keyword?<button className="btn outline sm" type="button" onClick={()=>{setSearch("");setKeyword("");setPage(1);}}>Reset</button>:null}
    </form>
+   {resource==="asatidz"?<div className="school-toolbar-actions"><select aria-label="Filter jenjang guru" value={filterJenjang} onChange={e=>{setFilterJenjang(e.target.value);setPage(1);}}><option value="">Semua jenjang</option><option value="ula">Ula</option><option value="wustho">Wustho</option><option value="belum">Belum ada penugasan</option></select></div>:null}
    {resource==="santri"?<div className="school-toolbar-actions"><select aria-label="Filter jenjang" value={filterJenjang} onChange={e=>{setFilterJenjang(e.target.value);setFilterKelas("");setPage(1);}}><option value="">Semua jenjang</option><option value="ula">Ula</option><option value="wustho">Wustho</option></select><select aria-label="Filter kelas" value={filterKelas} onChange={e=>{setFilterKelas(e.target.value);setPage(1);}}><option value="">Semua kelas</option>{(lookups.kelas_id??[]).filter(c=>!filterJenjang||c.label.toLowerCase().includes("("+filterJenjang+")")).map(c=><option key={c.value} value={c.value}>{c.label}</option>)}</select></div>:null}
-   {config.excel&&(resource!=="santri"||["admin","operator"].includes(user?.role??""))?<div className="school-toolbar-actions">
+   {config.excel&&(!["santri","asatidz"].includes(resource)||["admin","operator"].includes(user?.role??""))?<div className="school-toolbar-actions">
     <button type="button" className="btn outline sm" onClick={()=>void exportExcel()}>Ekspor Excel</button>
-    {writable?<label className="btn outline sm" style={{cursor:"pointer"}}>Impor Excel<input type="file" accept=".xlsx" hidden onChange={e=>{const f=e.target.files?.[0];if(f)void importExcel(f,resource==="santri");e.target.value="";}}/></label>:null}
+    {writable?<label className="btn outline sm" style={{cursor:"pointer"}}>Impor Excel<input type="file" accept=".xlsx" hidden onChange={e=>{const f=e.target.files?.[0];if(f)void importExcel(f,resource==="santri"||resource==="asatidz");e.target.value="";}}/></label>:null}
    </div>:null}
   </div>
   {error?<p className="alert" role="alert">{error}</p>:null}
+  {resource==="asatidz"?<div className="school-toolbar-actions"><button className="btn outline sm" type="button" onClick={()=>setShowTeacherSummary(x=>!x)}>Kelengkapan Guru</button></div>:null}
+  {resource==="asatidz"&&showTeacherSummary&&teacherSummary?<div className="school-panel"><strong>Kelengkapan rata-rata guru: {teacherSummary.persen}%</strong><p>{teacherSummary.jumlah} guru terdaftar. Atribut yang belum diketahui tidak wajib diisi.</p></div>:null}
   {resource==="santri"?<div className="school-toolbar-actions"><button className="btn outline sm" type="button" onClick={()=>{if(showSummary){setShowSummary(false);return;}void api<{jumlah:number;persen:number;kelas:{jenjang:string;kelas:string;jumlah:number;persen:number}[]}>("/api/madrasah/santri-kelengkapan").then(s=>{setSummary(s);setShowSummary(true);}).catch(e=>notify(e instanceof Error?e.message:"Kelengkapan gagal dimuat."));}}>Kelengkapan Data</button></div>:null}
   {resource==="santri"&&showSummary&&summary?<div className="school-panel"><h3>Kelengkapan Data Santri</h3><p>{summary.jumlah} santri · rata-rata {summary.persen}% dari atribut pendataan utama. Atribut opsional tidak menghalangi proses belajar.</p><div className="table-shell"><table className="data school-table"><thead><tr><th>Jenjang</th><th>Kelas</th><th>Santri</th><th>Kelengkapan</th></tr></thead><tbody>{summary.kelas.map(x=><tr key={x.jenjang+":"+x.kelas}><td>{x.jenjang.toUpperCase()}</td><td>{x.kelas}</td><td>{x.jumlah}</td><td>{x.persen}%</td></tr>)}</tbody></table></div></div>:null}
   {resource==="santri"?<p className="desc">Buka nama santri untuk identitas lengkap, kelengkapan data, orang tua dan dokumen. NIK serta nomor KK disamarkan pada daftar.</p>:null}
@@ -146,9 +155,9 @@ export function MasterBoard({resource}:{resource:MasterKey}) {
   <div className="card"><div className="table-shell" role="region" aria-label={config.title} tabIndex={0}>
    <table className="data school-table"><thead><tr><th className="col-no">No.</th>{columns.map(f=><th key={f.name}>{f.label}</th>)}{writable?<th>Aksi</th>:null}</tr></thead><tbody>
    {busy?<tr><td colSpan={columns.length+2}>Memuat…</td></tr>:items.length===0?<tr><td colSpan={columns.length+2}>Belum ada data.</td></tr>:items.map((row,i)=><tr key={row.id}>
-    <td>{(page-1)*50+i+1}</td>{columns.map(f=><td key={f.name}>{resource==="santri"&&f.name==="nama"&&user?.role!=="bendahara"?<button type="button" className="btn outline sm" onClick={()=>setDetail(row)}>{String(row.nama)}</button>:resource==="santri"&&f.name==="aktif"?(row.aktif?"Aktif":"Nonaktif"):format(row,f,lookups)}</td>)}
+    <td>{(page-1)*50+i+1}</td>{columns.map(f=><td key={f.name}>{resource==="santri"&&f.name==="nama"&&user?.role!=="bendahara"?<button type="button" className="btn outline sm" onClick={()=>setDetail(row)}>{String(row.nama)}</button>:resource==="asatidz"&&f.name==="nama"?<button className="btn outline sm" type="button" onClick={()=>setTeacherDetail(row)}>{String(row.nama)}</button>:resource==="santri"&&f.name==="aktif"?(row.aktif?"Aktif":"Nonaktif"):format(row,f,lookups)}</td>)}
     {writable?<td><div className="actions"><button className="icon-btn" type="button" title="Ubah" onClick={()=>setEditing(row)}><Icon name="pencil"/></button>
-     {resource==="santri"?<button className="btn outline sm" type="button" onClick={()=>setDetail(row)}>Detail</button>:null}
+     {resource==="santri"?<button className="btn outline sm" type="button" onClick={()=>setDetail(row)}>Detail</button>:resource==="asatidz"?<button className="btn outline sm" type="button" onClick={()=>setTeacherDetail(row)}>Detail</button>:null}
      {resource!=="jenjang"?<button className="icon-btn danger" title="Hapus" type="button" onClick={()=>void remove(row)}><Icon name="trash"/></button>:null}
     </div></td>:null}
    </tr>)}
@@ -160,6 +169,7 @@ export function MasterBoard({resource}:{resource:MasterKey}) {
   </div>
   {editing?<EditMaster resource={resource} item={editing==="new"?null:editing} config={config} lookups={lookups}
      onClose={()=>setEditing(null)} onSaved={()=>{setEditing(null);notify("Data berhasil disimpan.");void load();}}/>:null}
+  {teacherDetail?<AsatidzDetail teacher={teacherDetail} canManage={user?.role==="admin"||user?.role==="operator"} onClose={()=>setTeacherDetail(null)} onEdit={r=>{setTeacherDetail(null);setEditing(r);}}/>:null}
   {detail?<SantriDetail student={detail} canManage={user?.role==="admin"||user?.role==="operator"} onClose={()=>setDetail(null)} onEdit={r=>{setDetail(null);setEditing(r);}} onGuardians={r=>{setDetail(null);setRelation(r);}}/>:null}
   {relation?<StudentGuardians student={relation} onClose={()=>setRelation(null)}/>:null}
  </section>;
@@ -173,8 +183,8 @@ function EditMaster({resource,item,config,lookups,onClose,onSaved}:{
   return base;
  });
  const [busy,setBusy]=useState(false),[error,setError]=useState("");
- const [ready,setReady]=useState(!item||resource!=="santri");
- useEffect(()=>{if(resource!=="santri"||!item)return;let live=true;void api<{item:Row}>("/api/madrasah/santri/"+item.id).then(({item:r})=>{if(live){setValues(Object.fromEntries(config.fields.map(field=>[field.name,valueOf(r,field)])));setReady(true);}}).catch(e=>{setError(e instanceof Error?e.message:"Detail santri gagal dimuat.");});return()=>{live=false;};},[resource,item?.id,config]);
+ const [ready,setReady]=useState(!item||!["santri","asatidz"].includes(resource));
+ useEffect(()=>{if(!["santri","asatidz"].includes(resource)||!item)return;let live=true;void api<{item:Row}>("/api/madrasah/"+resource+"/"+item.id).then(({item:r})=>{if(live){setValues(Object.fromEntries(config.fields.map(field=>[field.name,valueOf(r,field)])));setReady(true);}}).catch(e=>{setError(e instanceof Error?e.message:"Detail santri gagal dimuat.");});return()=>{live=false;};},[resource,item?.id,config]);
  const optionsFor=(field:UIField)=>field.options??lookups[field.name]??[];
  async function submit(e:FormEvent){
   e.preventDefault();if(busy||!ready)return;setBusy(true);setError("");
@@ -192,6 +202,7 @@ function EditMaster({resource,item,config,lookups,onClose,onSaved}:{
  return <Dialog title={(item?"Ubah ":"Tambah ")+config.title} onClose={onClose}>
   <form className="form-grid school-form" onSubmit={e=>void submit(e)}>
    {error?<p className="alert">{error}</p>:null}
+   {resource==="asatidz"?<p className="desc">Tugas pokok setiap asatidz adalah Guru. Tugas tambahan dan pendidikan dicatat pada detail guru. NIK bersifat opsional, harus 16 digit.</p>:null}
    {resource==="santri"?<p className="desc">Identitas, alamat dan kontak santri. Data yang belum diketahui boleh dibiarkan kosong. NIK, NISN, nomor KK harus berupa angka dengan jumlah digit tepat.</p>:null}
    {resource==="santri"&&item?<button type="button" className="btn outline sm" onClick={async()=>{try{const x=await api<{items:{utama:boolean;alamat:string}[]}>("/api/madrasah/santri/"+item.id+"/wali");const address=x.items.find(w=>w.utama)?.alamat??x.items[0]?.alamat;if(address){setValues(v=>({...v,alamat:address}));}else setError("Alamat orang tua/wali belum tersedia.");}catch(e){setError(e instanceof Error?e.message:"Tidak dapat mengambil alamat wali.");}}}>Salin alamat dari wali</button>:null}
    {!ready?<p role="status">Memuat detail santri…</p>:null}
@@ -201,7 +212,7 @@ function EditMaster({resource,item,config,lookups,onClose,onSaved}:{
        <option value="">Pilih…</option>{optionsFor(field).map(opt=><option key={opt.value} value={opt.value}>{opt.label}</option>)}
       </select>:
       <input required={field.required} type={field.kind==="date"?"date":field.kind==="time"?"time":field.kind==="integer"?"number":"text"}
-       min={field.kind==="integer"?(field.name==="anak_ke"?1:0):undefined} readOnly={resource==="santri"&&Boolean(item)&&field.name==="nis"} maxLength={field.kind==="text"&&resource==="santri"&&["nik","nomor_kk"].includes(field.name)?16:field.name==="nisn"?10:undefined} value={String(values[field.name]??"")}
+       min={field.kind==="integer"?(field.name==="anak_ke"?1:0):undefined} readOnly={resource==="santri"&&Boolean(item)&&field.name==="nis"} maxLength={field.name==="nik"&&resource==="asatidz"?16:field.kind==="text"&&resource==="santri"&&["nik","nomor_kk"].includes(field.name)?16:field.name==="nisn"?10:undefined} value={String(values[field.name]??"")}
        onChange={e=>setValues(s=>({...s,[field.name]:e.target.value}))}/>}
    </label>)}
    <div className="dialog-actions">
