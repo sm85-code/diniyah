@@ -1,5 +1,5 @@
 import "server-only";
-import {headScope,canAccessJenjang} from "./jenjang-permissions";
+import {headScope,canAccessJenjang,validHeadAssignment} from "./jenjang-permissions";
 import {createHash} from "node:crypto";
 import {cookies} from "next/headers";
 import {redirect} from "next/navigation";
@@ -28,7 +28,7 @@ export async function getActor(cookieHeader:string):Promise<Actor|null> {
     [hash,Math.floor(Date.now()/1000)]
   );
   const row=result.rows[0];
-  if(!row || !SCHOOL_ROLES.includes(row.role as SchoolRole)) return null;
+  if(!row || !SCHOOL_ROLES.includes(row.role as SchoolRole) || !validHeadAssignment(row.role,row.jenjang_id)) return null;
   return {id:row.id,username:row.username,displayName:row.display_name,role:row.role as SchoolRole,jenjangId:row.jenjang_id??null};
 }
 export async function requireSchoolAccess(roles:SchoolRole[]=[...SCHOOL_ROLES]):Promise<Actor> {
