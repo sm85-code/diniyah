@@ -15,7 +15,7 @@ export function ExamPrint({kind}:{kind:"kartu"|"rekap"|"leger"|"naskah"}){
  const q=useSearchParams(),periodId=q.get("periode_id")??"",naskahId=q.get("uid")??"";
  const [data,setData]=useState<Obj|null>(null),[error,setError]=useState("");
  useEffect(()=>{
-  const token=[REDACTED]"naskah"?naskahId:periodId;
+  const token=kind==="naskah"?naskahId:periodId;
   if(!token){setError("Periode atau naskah belum dipilih.");return}
   void api<Obj>("/api/ujian/"+(kind==="naskah"?"naskah-soal":kind)+"/"+token).then(setData).catch(e=>setError(e instanceof Error?e.message:"Gagal memuat data"));
  },[kind,periodId,naskahId]);
