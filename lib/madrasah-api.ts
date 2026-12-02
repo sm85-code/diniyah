@@ -5,6 +5,7 @@ import type {PoolClient} from "pg";
 import {normalizeIdentifier,completeness,validateImportHeaders,SANTRI_DOCUMENT_CATEGORIES,SANTRI_DOCUMENT_MIMES} from "./santri-plan1";
 import {normalizeTeacherNIK,teacherCompleteness,validateTeacherImportHeaders} from "./asatidz-plan2";
 import {handleAsatidzPlan2} from "./asatidz-api";
+import {INSTITUTION_DOCUMENT_CATEGORIES,INSTITUTION_DOCUMENT_MIMES,ORGANISATION_ROLES} from "./master-lembaga";
 
 type Kind = "text"|"date"|"bool"|"integer"|"choice"|"uuid"|"email"|"time";
 type Field = {name:string;label:string;kind:Kind;required?:boolean;max?:number;options?:string[]};
@@ -386,10 +387,14 @@ async function profile(request:Request,actor:Actor):Promise<Response>{
  }
  authorize(actor,managers);
  const input=await readBody(request);
- const keys=["nama","alamat","telepon","email","kepala_madrasah"];
+ const keys=["nama","alamat","telepon","email","kepala_madrasah","nomor_statistik","npsn","nomor_izin","tanggal_izin","instansi_penerbit","nomor_sk_pendirian","tanggal_pendirian","nama_yayasan","nama_pimpinan"];
  for(const k of Object.keys(input))if(!keys.includes(k))error(400,"Kolom tidak dikenal.");
- const data:Record<string,string>={};
- for(const k of keys)if(Object.hasOwn(input,k))data[k]=text(input[k],k==="alamat"?500:120,k==="nama")??"";
+ const data:Record<string,string|null>={};
+ for(const k of keys)if(Object.hasOwn(input,k)){
+  if(["tanggal_izin","tanggal_pendirian"].includes(k))data[k]=validDate(input[k]);
+  else data[k]=text(input[k],k==="alamat"?500:k==="nomor_statistik"?40:k==="npsn"?16:k==="instansi_penerbit"||k==="nama_yayasan"||k==="nama_pimpinan"?160:120,k==="nama")??"";
+ }
+ if(data.npsn&&!/^[0-9]{8}$/.test(data.npsn))error(400,"NPSN harus 8 digit.");
  if(!Object.keys(data).length)error(400,"Tidak ada perubahan.");
  if(data.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.email))error(400,"Email tidak valid.");
  await transaction(async client=>{
@@ -398,6 +403,61 @@ async function profile(request:Request,actor:Actor):Promise<Response>{
    await audit(client,actor,"ubah","profil","primary",{fields:cols});
  });
  return json({ok:true});
+}
+async function organisation(request:Request,actor:Actor):Promise<Response>{
+ if(request.method==="GET"){
+  const scope=scopedJenjang(actor);
+  const r=await pool.query("SELECT o.id,o.jenjang_id,o.jabatan,o.asatidz_id,a.nama AS nama,o.tanggal_mulai,o.tanggal_selesai,o.aktif,o.dibuat FROM madrasah_organisasi o JOIN asatidz a ON a.id=o.asatidz_id WHERE o.aktif"+(scope?" AND (o.jenjang_id=$1 OR o.jenjang_id IS NULL)":"")+" ORDER BY o.jenjang_id NULLS FIRST,o.jabatan,a.nama",scope?[scope]:[]);
+  return json({items:r.rows});
+ }
+ if(actor.role!=="admin")error(403,"Pengelolaan organisasi hanya untuk Admin.");
+ const path=new URL(request.url).pathname.split("/").filter(Boolean),id=path[3];
+ if(id&&!uuid(id))error(400,"ID tidak valid.");
+ if(request.method==="DELETE"){
+  if(!id)error(400,"ID wajib diisi.");
+  await transaction(async db=>{const r=await db.query("UPDATE madrasah_organisasi SET aktif=false,tanggal_selesai=coalesce(tanggal_selesai,current_date) WHERE id=$1 AND aktif RETURNING id",[id]);if(!r.rowCount)error(404,"Penugasan tidak ditemukan.");await audit(db,actor,"akhiri","organisasi",id);});return json({ok:true});
+ }
+ const body=await readBody(request);
+ if(Object.keys(body).some(k=>!["jenjang_id","jabatan","asatidz_id","tanggal_mulai","tanggal_selesai"].includes(k)))error(400,"Kolom organisasi tidak dikenali.");
+ const jenjang=body.jenjang_id===null||body.jenjang_id===""?null:body.jenjang_id;
+ if(jenjang!==null&&jenjang!=="ula"&&jenjang!=="wustho")error(400,"Jenjang tidak dikenal.");
+ const jabatan=body.jabatan,teacher=body.asatidz_id;
+ if(typeof jabatan!=="string"||!ORGANISATION_ROLES.includes(jabatan as typeof ORGANISATION_ROLES[number]))error(400,"Jabatan tidak dikenal.");
+ if(typeof teacher!=="string"||!uuid(teacher))error(400,"Guru tidak valid.");
+ if(jabatan==="Kepala Madrasah")error(400,"Kepala Madrasah ditetapkan melalui bagian Kepala per Jenjang agar riwayat tidak ganda.");
+ const mulai=validDate(body.tanggal_mulai),selesai=validDate(body.tanggal_selesai);
+ if(mulai&&selesai&&selesai<mulai)error(400,"Tanggal selesai sebelum tanggal mulai.");
+ const row=await transaction(async db=>{
+  const ok=await db.query("SELECT id FROM asatidz WHERE id=$1 AND aktif",[teacher]);if(!ok.rowCount)error(400,"Guru tidak aktif.");
+  const q=id?await db.query("UPDATE madrasah_organisasi SET jenjang_id=$2,jabatan=$3,asatidz_id=$4,tanggal_mulai=$5,tanggal_selesai=$6 WHERE id=$1 AND aktif RETURNING id",[id,jenjang,jabatan,teacher,mulai,selesai]):await db.query("INSERT INTO madrasah_organisasi(jenjang_id,jabatan,asatidz_id,tanggal_mulai,tanggal_selesai) VALUES($1,$2,$3,$4,$5) RETURNING id",[jenjang,jabatan,teacher,mulai,selesai]);
+  if(!q.rowCount)error(404,"Penugasan tidak ditemukan.");await audit(db,actor,id?"ubah":"tambah","organisasi",q.rows[0].id,{jabatan,jenjang_id:jenjang});return q.rows[0].id;
+ });return json({ok:true,id:row});
+}
+async function institutionalDocuments(request:Request,actor:Actor):Promise<Response>{
+ if(request.method==="GET"){
+  const path=new URL(request.url).pathname.split("/").filter(Boolean),id=path[3];
+  if(id){
+   if(!uuid(id))error(400,"ID tidak valid.");
+   const r=await pool.query("SELECT mime,data FROM madrasah_dokumen WHERE id=$1",[id]);if(!r.rowCount)error(404,"Dokumen tidak ditemukan.");
+   const x=r.rows[0],ext=x.mime==="application/pdf"?"pdf":x.mime==="image/png"?"png":x.mime==="image/webp"?"webp":"jpg";
+   return new Response(new Uint8Array(x.data),{headers:{"Content-Type":x.mime,"Content-Disposition":'attachment; filename="dokumen-lembaga.'+ext+'"',"Cache-Control":"private,no-store","X-Content-Type-Options":"nosniff"}});
+  }
+  const r=await pool.query("SELECT id,kategori,nama_berkas,mime,ukuran,dibuat FROM madrasah_dokumen ORDER BY dibuat DESC LIMIT 200");
+  return json({items:r.rows});
+ }
+ if(actor.role!=="admin")error(403,"Dokumen kelembagaan hanya dapat diubah Admin.");
+ const path=new URL(request.url).pathname.split("/").filter(Boolean),id=path[3];
+ if(request.method==="DELETE"){
+  if(!id||!uuid(id))error(400,"ID tidak valid.");
+  await transaction(async db=>{const r=await db.query("DELETE FROM madrasah_dokumen WHERE id=$1 RETURNING id",[id]);if(!r.rowCount)error(404,"Dokumen tidak ditemukan.");await audit(db,actor,"hapus","dokumen-lembaga",id);});return json({ok:true});
+ }
+ if(request.method!=="POST")error(405,"Metode tidak didukung.");
+ const form=await request.formData(),file=form.get("file"),kategori=form.get("kategori");
+ if(!(file instanceof File)||!INSTITUTION_DOCUMENT_CATEGORIES.includes(kategori as typeof INSTITUTION_DOCUMENT_CATEGORIES[number])||file.size<1||file.size>3145728||!INSTITUTION_DOCUMENT_MIMES.includes(file.type as typeof INSTITUTION_DOCUMENT_MIMES[number]))error(400,"Dokumen harus PDF atau gambar maksimal 3 MB.");
+ const bytes=new Uint8Array(await file.arrayBuffer());
+ if(file.type==="application/pdf"?!(bytes[0]===37&&bytes[1]===80&&bytes[2]===68&&bytes[3]===70&&bytes[4]===45):!hasSignature(bytes,file.type))error(400,"Isi dokumen tidak valid.");
+ await transaction(async db=>{const r=await db.query("INSERT INTO madrasah_dokumen(kategori,nama_berkas,mime,ukuran,data,diunggah_oleh) VALUES($1,$2,$3,$4,$5,$6) RETURNING id",[kategori,file.name.slice(0,180),file.type,file.size,Buffer.from(bytes),actor.id]);await audit(db,actor,"unggah","dokumen-lembaga",r.rows[0].id,{kategori,mime:file.type});});
+ return json({ok:true},201);
 }
 async function kepalaJenjang(request:Request,actor:Actor):Promise<Response>{
  if(request.method==="GET"){
@@ -753,7 +813,9 @@ export async function handleSchoolApi(request:Request):Promise<Response>{
    if(!["GET","HEAD"].includes(method))sameOrigin(request);
    if(path==="dashboard"&&method==="GET")return await dashboard(actor);
    if(path==="aktivitas"&&method==="GET")return await activity(actor);
-   if(path==="kepala-jenjang"&&["GET","PATCH"].includes(method))return await kepalaJenjang(request,actor);
+   if((path==="organisasi"||path.startsWith("organisasi/"))&&["GET","POST","PATCH","DELETE"].includes(method))return await organisation(request,actor);
+    if((path==="dokumen-lembaga"||path.startsWith("dokumen-lembaga/"))&&["GET","POST","DELETE"].includes(method))return await institutionalDocuments(request,actor);
+    if(path==="kepala-jenjang"&&["GET","PATCH"].includes(method))return await kepalaJenjang(request,actor);
    if(path==="profil"&&["GET","PATCH"].includes(method))return await profile(request,actor);
    if(path==="logo"&&method==="POST")return await logo(request,actor);
    const parts=path.split("/");
