@@ -133,7 +133,7 @@ export function MasterBoard({resource}:{resource:MasterKey}) {
     {keyword?<button className="btn outline sm" type="button" onClick={()=>{setSearch("");setKeyword("");setPage(1);}}>Reset</button>:null}
    </form>
    {resource==="santri"?<div className="school-toolbar-actions"><select aria-label="Filter jenjang" value={filterJenjang} onChange={e=>{setFilterJenjang(e.target.value);setFilterKelas("");setPage(1);}}><option value="">Semua jenjang</option><option value="ula">Ula</option><option value="wustho">Wustho</option></select><select aria-label="Filter kelas" value={filterKelas} onChange={e=>{setFilterKelas(e.target.value);setPage(1);}}><option value="">Semua kelas</option>{(lookups.kelas_id??[]).filter(c=>!filterJenjang||c.label.toLowerCase().includes("("+filterJenjang+")")).map(c=><option key={c.value} value={c.value}>{c.label}</option>)}</select></div>:null}
-   {config.excel?<div className="school-toolbar-actions">
+   {config.excel&&(resource!=="santri"||["admin","operator"].includes(user?.role??""))?<div className="school-toolbar-actions">
     <button type="button" className="btn outline sm" onClick={()=>void exportExcel()}>Ekspor Excel</button>
     {writable?<label className="btn outline sm" style={{cursor:"pointer"}}>Impor Excel<input type="file" accept=".xlsx" hidden onChange={e=>{const f=e.target.files?.[0];if(f)void importExcel(f,resource==="santri");e.target.value="";}}/></label>:null}
    </div>:null}
@@ -201,7 +201,7 @@ function EditMaster({resource,item,config,lookups,onClose,onSaved}:{
        <option value="">Pilih…</option>{optionsFor(field).map(opt=><option key={opt.value} value={opt.value}>{opt.label}</option>)}
       </select>:
       <input required={field.required} type={field.kind==="date"?"date":field.kind==="time"?"time":field.kind==="integer"?"number":"text"}
-       min={field.kind==="integer"?0:undefined} readOnly={resource==="santri"&&Boolean(item)&&field.name==="nis"} maxLength={field.kind==="text"&&resource==="santri"&&["nik","nomor_kk"].includes(field.name)?16:field.name==="nisn"?10:undefined} value={String(values[field.name]??"")}
+       min={field.kind==="integer"?(field.name==="anak_ke"?1:0):undefined} readOnly={resource==="santri"&&Boolean(item)&&field.name==="nis"} maxLength={field.kind==="text"&&resource==="santri"&&["nik","nomor_kk"].includes(field.name)?16:field.name==="nisn"?10:undefined} value={String(values[field.name]??"")}
        onChange={e=>setValues(s=>({...s,[field.name]:e.target.value}))}/>}
    </label>)}
    <div className="dialog-actions">

@@ -39,6 +39,7 @@ export function SantriDetail({student,onClose,onEdit,onGuardians,canManage}:{stu
  async function uploadPhoto(file:File){setBusy(true);const form=new FormData();form.set("file",file);
   try{const response=await fetch("/api/madrasah/santri/"+student.id+"/foto",{method:"POST",body:form});if(!response.ok){const r=await response.json() as {error?:string};throw new Error(r.error??"Foto gagal diunggah.");}setPhotoVersion(n=>n+1);await load();notify("Foto santri diperbarui.");}
   catch(e){notify(e instanceof Error?e.message:"Foto gagal diunggah.");}finally{setBusy(false);}}
+ async function removePhoto(){setBusy(true);try{await api("/api/madrasah/santri/"+student.id+"/foto",{method:"DELETE"});setPhotoVersion(x=>x+1);await load();notify("Foto santri dihapus.");}catch(e){notify(e instanceof Error?e.message:"Gagal menghapus foto.");}finally{setBusy(false);}}
  async function remove(id:string){setBusy(true);try{await api("/api/madrasah/santri/"+student.id+"/dokumen/"+id,{method:"DELETE"});await load();notify("Dokumen dihapus.");}catch(e){notify(e instanceof Error?e.message:"Gagal menghapus.");}finally{setBusy(false);}}
  const fields=MASTER_CONFIG.santri.fields;
  const tabs=[...groups.map(x=>({key:x.key,label:x.label})),{key:"orangtua",label:"Orang Tua"},{key:"pendidikan",label:"Pendidikan"},...(canManage?[{key:"dokumen",label:"Dokumen"}]:[])];
@@ -48,6 +49,7 @@ export function SantriDetail({student,onClose,onEdit,onGuardians,canManage}:{stu
    <span><strong>NIS {String(row.nis??"—")}</strong><small style={{display:"block"}}>{row.aktif?"Aktif":"Nonaktif"} · Umur: {age(row.tanggal_lahir)}</small></span>
   </div>
   {canManage?<label className="btn outline sm" style={{display:"inline-flex",cursor:"pointer",margin:"8px 0"}}>Unggah Foto (maks. 1 MB)<input hidden type="file" accept="image/png,image/jpeg,image/webp" disabled={busy} onChange={e=>{const file=e.target.files?.[0];if(file)void uploadPhoto(file);e.target.value="";}}/></label>:null}
+  {canManage&&row.foto_tersedia?<button type="button" className="btn outline sm" disabled={busy} onClick={()=>void removePhoto()}>Hapus Foto</button>:null}
   {completion?<div className="school-panel"><strong>Kelengkapan data: {completion.filled}/{completion.total} ({Math.round(100*completion.filled/completion.total)}%)</strong>
    {completion.sections.map(x=><div key={x.name}><small>{x.name}: {x.filled}/{x.total}</small><progress value={x.filled} max={x.total} style={{width:"100%"}}/></div>)}
   </div>:null}

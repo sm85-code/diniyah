@@ -218,7 +218,7 @@ async function readBody(request:Request):Promise<Record<string,unknown>>{
  try{return object(JSON.parse(raw));}catch(e){if(e instanceof ApiError)throw e;error(400,"JSON tidak valid.");}
 }
 function uuid(id:string):boolean{return /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(id);}
-function stripPhoto(row:Record<string,unknown>):Record<string,unknown>{const {foto_data,...rest}=row;return {...rest,foto_tersedia:Boolean(foto_data)};}
+function stripPhoto(row:Record<string,unknown>):Record<string,unknown>{const {foto_data,...rest}=row;return {...rest,foto_tersedia:Boolean(row.foto_tersedia||foto_data)};}
 function financeStudent(row:Record<string,unknown>):Record<string,unknown>{
  const allowed=["id","nis","nama","jenis_kelamin","tempat_lahir","tanggal_lahir","alamat","aktif","dibuat","kelas"];
  return Object.fromEntries(Object.entries(row).filter(([key])=>allowed.includes(key)));
@@ -642,7 +642,7 @@ async function santriAssets(request:Request,actor:Actor,path:string[]):Promise<R
      return new Response(new Uint8Array(row.foto_data),{headers:{"Content-Type":row.foto_mime,"Cache-Control":"private,no-store","X-Content-Type-Options":"nosniff"}});
    }
    if(actor.role!=="admin"&&actor.role!=="operator")error(403,"Unggah foto oleh Admin atau Operator.");
-   if(request.method==="DELETE"){await pool.query("UPDATE santri_master SET foto_mime=NULL,foto_data=NULL WHERE id=$1",[id]);return json({ok:true});}
+   if(request.method==="DELETE"){await transaction(async db=>{await db.query("UPDATE santri_master SET foto_mime=NULL,foto_data=NULL WHERE id=$1",[id]);await audit(db,actor,"hapus","santri-foto",id);});return json({ok:true});}
    if(request.method!=="POST")error(405,"Metode tidak didukung.");
    const file=(await request.formData()).get("file");
    if(!(file instanceof File)||file.size>1_000_000||file.size<20||!["image/jpeg","image/png","image/webp"].includes(file.type))error(400,"Foto harus JPG, PNG atau WebP maksimal 1 MB.");
@@ -654,7 +654,8 @@ async function santriAssets(request:Request,actor:Actor,path:string[]):Promise<R
    if(path.length===4&&uuid(path[3])&&request.method==="GET"){
      if(actor.role!=="admin"&&actor.role!=="operator")error(403,"Dokumen pribadi hanya untuk Admin atau Operator.");
      const r=await pool.query("SELECT mime,data,nama_berkas FROM santri_dokumen WHERE id=$1 AND santri_id=$2",[path[3],id]);if(!r.rowCount)error(404,"Dokumen tidak ditemukan.");
-     return new Response(new Uint8Array(r.rows[0].data),{headers:{"Content-Type":r.rows[0].mime,"Content-Disposition":"attachment; filename=\"dokumen-santri\"","Cache-Control":"private,no-store","X-Content-Type-Options":"nosniff"}});
+     const ext=r.rows[0].mime==="application/pdf"?"pdf":r.rows[0].mime==="image/png"?"png":r.rows[0].mime==="image/webp"?"webp":"jpg";
+     return new Response(new Uint8Array(r.rows[0].data),{headers:{"Content-Type":r.rows[0].mime,"Content-Disposition":`attachment; filename="dokumen-santri.${ext}"`,"Cache-Control":"private,no-store","X-Content-Type-Options":"nosniff"}});
    }
    if(actor.role!=="admin"&&actor.role!=="operator")error(403,"Dokumen pribadi hanya untuk Admin atau Operator.");
    if(path.length===4&&uuid(path[3])&&request.method==="DELETE"){
