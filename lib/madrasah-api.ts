@@ -5,7 +5,7 @@ import type {PoolClient} from "pg";
 import {normalizeIdentifier,completeness,validateImportHeaders,SANTRI_DOCUMENT_CATEGORIES,SANTRI_DOCUMENT_MIMES} from "./santri-plan1";
 import {normalizeTeacherNIK,teacherCompleteness,validateTeacherImportHeaders} from "./asatidz-plan2";
 import {handleAsatidzPlan2} from "./asatidz-api";
-import {validateGuardianImportHeaders} from "./wali-plan2";
+import {normalizeGuardianNIK,validateGuardianImportHeaders} from "./wali-plan2";
 import {INSTITUTION_DOCUMENT_CATEGORIES,INSTITUTION_DOCUMENT_MIMES,ORGANISATION_ROLES,identityForAuthenticatedUser} from "./master-lembaga";
 
 type Kind = "text"|"date"|"bool"|"integer"|"choice"|"uuid"|"email"|"time";
@@ -162,7 +162,7 @@ function normalize(resource:string,data:Record<string,unknown>,creating:boolean)
    out[field.name]=validateField(field,data[field.name]);
    if(field.required && out[field.name]===null)error(400,field.label+" wajib diisi.");
  }
- if(resource==="wali"&&Object.hasOwn(out,"nik"))try{out.nik=normalizeIdentifier(out.nik,16,"NIK");}catch(e){error(400,(e as Error).message);}
+ if(resource==="wali"&&Object.hasOwn(out,"nik"))try{out.nik=normalizeGuardianNIK(out.nik);}catch(e){error(400,(e as Error).message);}
  if(!Object.keys(out).length)error(400,"Tidak ada data untuk disimpan.");
  return out;
 }
