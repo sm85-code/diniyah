@@ -27,14 +27,14 @@ export function Dialog({
     document.addEventListener("keydown", onKey);
     const previous = document.body.style.overflow;
     document.body.style.overflow = "hidden";
-    if (!mounted) return null;
-  return createPortal() => {
+    return () => {
       document.removeEventListener("keydown", onKey);
       document.body.style.overflow = previous;
     };
   }, [onClose]);
 
-  return (
+  if (!mounted) return null;
+  return createPortal(
     <div className="backdrop app-dialog-overlay" onMouseDown={onClose}>
       <div
         className="dialog app-dialog"
