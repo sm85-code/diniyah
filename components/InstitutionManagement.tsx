@@ -4,19 +4,20 @@ import {api} from "@/lib/api";
 import {useAuth,useToast} from "./Providers";
 import {INSTITUTION_DOCUMENT_CATEGORIES,ORGANISATION_ROLES} from "@/lib/master-lembaga";
 type Teacher={id:string;nama:string};
-type Organisation={id:string;jenjang_id:string|null;jabatan:string;asatidz_id:string;nama:string;tanggal_mulai:string|null;tanggal_selesai:string|null};
+type Organisation={id:string;jenjang_id:string|null;jabatan:string;asatidz_id:string;nama:string;tanggal_mulai:string|null;tanggal_selesai:string|null;aktif:boolean};
 type Document={id:string;kategori:string;nama_berkas:string;mime:string;ukuran:number;dibuat:string};
 const blank={jenjang_id:"",jabatan:"Sekretaris",asatidz_id:"",tanggal_mulai:"",tanggal_selesai:""};
 export function InstitutionManagement({teachers}:{teachers:Teacher[]}){
  const {user}=useAuth(),notify=useToast(),[org,setOrg]=useState<Organisation[]>([]),[docs,setDocs]=useState<Document[]>([]);
  const [item,setItem]=useState<typeof blank>(blank),[editing,setEditing]=useState<string|null>(null),[category,setCategory]=useState<string>(INSTITUTION_DOCUMENT_CATEGORIES[0]);
  const [busy,setBusy]=useState(false),[error,setError]=useState("");
+ const [showHistory,setShowHistory]=useState(false);
  const admin=user?.role==="admin";
  async function refresh(){
-  const [a,b]=await Promise.all([api<{items:Organisation[]}>("/api/madrasah/organisasi"),api<{items:Document[]}>("/api/madrasah/dokumen-lembaga")]);
+  const [a,b]=await Promise.all([api<{items:Organisation[]}>("/api/madrasah/organisasi"+(admin&&showHistory?"?riwayat=1":"")),api<{items:Document[]}>("/api/madrasah/dokumen-lembaga")]);
   setOrg(a.items);setDocs(b.items);
  }
- useEffect(()=>{void refresh().catch(e=>setError(e instanceof Error?e.message:"Data kelembagaan gagal dimuat."));},[]);
+ useEffect(()=>{void refresh().catch(e=>setError(e instanceof Error?e.message:"Data kelembagaan gagal dimuat."));},[showHistory,admin]);
  async function save(e:FormEvent){e.preventDefault();if(busy)return;setBusy(true);setError("");
   try{await api("/api/madrasah/organisasi"+(editing?"/"+editing:""),{method:editing?"PATCH":"POST",body:JSON.stringify({...item,jenjang_id:item.jenjang_id||null,tanggal_mulai:item.tanggal_mulai||null,tanggal_selesai:item.tanggal_selesai||null})});setItem(blank);setEditing(null);await refresh();notify("Penugasan organisasi disimpan.");}
   catch(e){setError(e instanceof Error?e.message:"Gagal menyimpan penugasan.");}finally{setBusy(false);}
@@ -37,9 +38,10 @@ export function InstitutionManagement({teachers}:{teachers:Teacher[]}){
  <section className="school-panel" style={{marginTop:16}}>
   <h2>Struktur Organisasi</h2>
   <p>Penugasan per jenjang atau seluruh lembaga. Kepala madrasah Ula dan Wustho ditetapkan pada bagian kepala jenjang agar riwayat tidak ganda.</p>
-  <div className="table-shell" role="region" aria-label="Struktur organisasi" tabIndex={0}><table className="data school-table"><thead><tr><th>Jabatan</th><th>Nama</th><th>Jenjang</th><th>Mulai</th>{admin?<th>Aksi</th>:null}</tr></thead><tbody>
-  {org.map(x=><tr key={x.id}><td>{x.jabatan}</td><td>{x.nama}</td><td>{x.jenjang_id?.toUpperCase()||"Seluruh lembaga"}</td><td>{x.tanggal_mulai?.slice(0,10)||"—"}</td>{admin?<td><div className="actions"><button type="button" className="btn outline sm" onClick={()=>{setEditing(x.id);setItem({jenjang_id:x.jenjang_id||"",jabatan:x.jabatan,asatidz_id:x.asatidz_id,tanggal_mulai:x.tanggal_mulai?.slice(0,10)||"",tanggal_selesai:x.tanggal_selesai?.slice(0,10)||""});}}>Ubah</button><button type="button" className="btn outline sm" disabled={busy} onClick={()=>void stop(x.id)}>Akhiri</button></div></td>:null}</tr>)}
-  {!org.length?<tr><td colSpan={admin?5:4}>Belum ada penugasan organisasi tambahan.</td></tr>:null}
+  {admin?<label><input type="checkbox" checked={showHistory} onChange={e=>setShowHistory(e.target.checked)}/> Tampilkan riwayat penugasan</label>:null}
+  <div className="table-shell" role="region" aria-label="Struktur organisasi" tabIndex={0}><table className="data school-table"><thead><tr><th>Jabatan</th><th>Nama</th><th>Jenjang</th><th>Mulai</th>{showHistory&&admin?<th>Status</th>:null}{admin?<th>Aksi</th>:null}</tr></thead><tbody>
+  {org.map(x=><tr key={x.id}><td>{x.jabatan}</td><td>{x.nama}</td><td>{x.jenjang_id?.toUpperCase()||"Seluruh lembaga"}</td><td>{x.tanggal_mulai?.slice(0,10)||"—"}</td>{showHistory&&admin?<td>{x.aktif?"Aktif":"Selesai"}{x.tanggal_selesai?" · "+String(x.tanggal_selesai).slice(0,10):""}</td>:null}{admin?<td><div className="actions"><button type="button" className="btn outline sm" disabled={!x.aktif} onClick={()=>{setEditing(x.id);setItem({jenjang_id:x.jenjang_id||"",jabatan:x.jabatan,asatidz_id:x.asatidz_id,tanggal_mulai:x.tanggal_mulai?.slice(0,10)||"",tanggal_selesai:x.tanggal_selesai?.slice(0,10)||""});}}>Ubah</button><button type="button" className="btn outline sm" disabled={busy||!x.aktif} onClick={()=>void stop(x.id)}>Akhiri</button></div></td>:null}</tr>)}
+  {!org.length?<tr><td colSpan={admin?(showHistory?6:5):4}>Belum ada penugasan organisasi tambahan.</td></tr>:null}
   </tbody></table></div>
   {admin?<form className="form-grid" onSubmit={e=>void save(e)} style={{marginTop:16}}>
     <h3>{editing?"Ubah":"Tambah"} penugasan</h3><div className="school-settings-grid">

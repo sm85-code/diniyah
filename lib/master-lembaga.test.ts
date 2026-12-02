@@ -30,4 +30,17 @@ describe("Plan 4 institutional master and NIK rules",()=>{
   expect(code).not.toContain("maskIdentifier(");
   expect(code).not.toContain("maskTeacherNIK(");
  });
+ it("does not invent history when head account changes",()=>{
+  const api=readFileSync(join(here,"madrasah-api.ts"),"utf8");
+  expect(api).toContain('if(prev&&prev.asatidz_id===asatidz)');
+  expect(api).toContain('await db.query("UPDATE kepala_jenjang SET user_id=$2 WHERE id=$1"');
+  expect(api).toContain('Tanggal mulai pengganti wajib diisi');
+  expect(api).not.toContain('tanggal_selesai=coalesce(tanggal_selesai,greatest(current_date,tanggal_mulai))');
+ });
+ it("supports admin read-only history without widening scoped access",()=>{
+  const api=readFileSync(join(here,"madrasah-api.ts"),"utf8");
+  expect(api).toContain('actor.role==="admin"&&new URL(request.url).searchParams.get("riwayat")==="1"');
+  expect(api).toContain('history?"":" AND k.aktif"');
+ });
+
 });

@@ -466,7 +466,8 @@ async function institutionalDocuments(request:Request,actor:Actor):Promise<Respo
 async function kepalaJenjang(request:Request,actor:Actor):Promise<Response>{
  if(request.method==="GET"){
   const scope=scopedJenjang(actor),args=scope?[scope]:[];
-  const r=await pool.query("SELECT k.id,k.jenjang_id,k.asatidz_id,a.nama AS kepala,k.user_id,k.tanggal_mulai,k.tanggal_selesai,k.aktif,k.dibuat FROM kepala_jenjang k JOIN asatidz a ON a.id=k.asatidz_id WHERE k.aktif"+(scope?" AND k.jenjang_id=$1":"")+" ORDER BY k.jenjang_id",args);
+  const history=actor.role==="admin"&&new URL(request.url).searchParams.get("riwayat")==="1";
+  const r=await pool.query("SELECT k.id,k.jenjang_id,k.asatidz_id,a.nama AS kepala,k.user_id,k.tanggal_mulai,k.tanggal_selesai,k.aktif,k.dibuat FROM kepala_jenjang k JOIN asatidz a ON a.id=k.asatidz_id WHERE 1=1"+(history?"":" AND k.aktif")+(scope?" AND k.jenjang_id=$1":"")+" ORDER BY k.jenjang_id,k.aktif DESC,k.dibuat DESC",args);
   const teachers=actor.role==="admin"?(await pool.query("SELECT id,nama FROM asatidz WHERE aktif ORDER BY nama")).rows:[];
   const accounts=actor.role==="admin"?(await pool.query("SELECT id,display_name FROM users WHERE active AND role='kepala_madrasah' ORDER BY display_name")).rows:[];
   return json({items:r.rows,asatidz:teachers,akun:accounts});
@@ -496,6 +497,7 @@ async function kepalaJenjang(request:Request,actor:Actor):Promise<Response>{
   if(prev){
    if(mulai===null)error(409,"Tanggal mulai pengganti wajib diisi agar riwayat kepala sebelumnya tidak dikarang.");
    if(prev.tanggal_mulai!==null&&String(prev.tanggal_mulai).slice(0,10)>mulai)error(409,"Tanggal pengganti lebih awal dari kepala sebelumnya.");
+   if(mulai>new Date().toISOString().slice(0,10))error(409,"Tanggal pengganti belum terjadi.");
    await db.query("UPDATE kepala_jenjang SET aktif=false,tanggal_selesai=$2::date WHERE id=$1",[prev.id,mulai]);
   }
   const row=await db.query("INSERT INTO kepala_jenjang(jenjang_id,asatidz_id,user_id,tanggal_mulai) VALUES($1,$2,$3,$4) RETURNING id",[jenjang,asatidz,user,mulai]);

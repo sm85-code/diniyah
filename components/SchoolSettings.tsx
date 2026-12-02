@@ -14,13 +14,15 @@ export function SchoolSettings(){
  const [logoVersion,setLogoVersion]=useState(0),[busy,setBusy]=useState(false),[error,setError]=useState("");
  const notify=useToast(),{user}=useAuth();
  const [heads,setHeads]=useState<HeadsResponse>({items:[],asatidz:[],akun:[]});
+ const [headHistory,setHeadHistory]=useState<Head[]>([]);
  const [assignments,setAssignments]=useState<Record<string,{asatidz_id:string;user_id:string;tanggal_mulai:string}>>({});
  const loadHeads=async()=>{const r=await api<HeadsResponse>("/api/madrasah/kepala-jenjang");setHeads(r);setAssignments(Object.fromEntries(r.items.map(i=>[i.jenjang_id,{asatidz_id:i.asatidz_id,user_id:i.user_id??"",tanggal_mulai:i.tanggal_mulai?String(i.tanggal_mulai).slice(0,10):""}])));};
  useEffect(()=>{void loadHeads().catch(e=>setError(e instanceof Error?e.message:"Data kepala madrasah gagal dimuat."));},[]);
+ useEffect(()=>{if(user?.role!=="admin")return;void api<HeadsResponse>("/api/madrasah/kepala-jenjang?riwayat=1").then(r=>setHeadHistory(r.items)).catch(e=>setError(e instanceof Error?e.message:"Riwayat kepala gagal dimuat."));},[user?.role]);
  async function saveHead(jenjang_id:string){
   const input=assignments[jenjang_id];if(!input?.asatidz_id){setError("Pilih nama guru untuk kepala jenjang.");return;}
   setBusy(true);setError("");
-  try{await api("/api/madrasah/kepala-jenjang",{method:"PATCH",body:JSON.stringify({jenjang_id,asatidz_id:input.asatidz_id,user_id:input.user_id||null,tanggal_mulai:input.tanggal_mulai||null})});await loadHeads();notify("Kepala jenjang "+jenjang_id.toUpperCase()+" berhasil disimpan.");}
+  try{await api("/api/madrasah/kepala-jenjang",{method:"PATCH",body:JSON.stringify({jenjang_id,asatidz_id:input.asatidz_id,user_id:input.user_id||null,tanggal_mulai:input.tanggal_mulai||null})});await loadHeads();if(user?.role==="admin"){const history=await api<HeadsResponse>("/api/madrasah/kepala-jenjang?riwayat=1");setHeadHistory(history.items);}notify("Kepala jenjang "+jenjang_id.toUpperCase()+" berhasil disimpan.");}
   catch(e){setError(e instanceof Error?e.message:"Gagal menyimpan kepala jenjang.");}finally{setBusy(false);}
  }
  useEffect(()=>{void api<{item:Profile}>("/api/madrasah/profil").then(r=>setProfile({...emptyProfile,...Object.fromEntries(Object.keys(emptyProfile).map(k=>[k,k==="tanggal_izin"||k==="tanggal_pendirian"?String(r.item[k as keyof Profile]??"").slice(0,10):r.item[k as keyof Profile]??""]))} as Profile)).catch(e=>setError(e instanceof Error?e.message:"Tidak dapat memuat profil."));},[]);
@@ -72,12 +74,13 @@ export function SchoolSettings(){
       </label>
       <label>Akun kepala jenjang (opsional)
        <select value={selected.user_id} onChange={e=>setAssignments(x=>({...x,[j]:{...selected,user_id:e.target.value}}))}>
-        <option value="">Belum dihubungkan</option>{heads.akun.map(a=><option key={a.id} value={a.id}>{a.display_name}</option>)}
+        <option value="">Belum dihubungkan</option>{heads.akun.filter(a=>!heads.items.some(h=>h.jenjang_id!==j&&h.user_id===a.id)).map(a=><option key={a.id} value={a.id}>{a.display_name}</option>)}
        </select>
       </label>
       <label>Tanggal mulai jabatan (opsional)
-       <input type="date" value={selected.tanggal_mulai} onChange={e=>setAssignments(x=>({...x,[j]:{...selected,tanggal_mulai:e.target.value}}))}/>
+       <input type="date" value={selected.tanggal_mulai} readOnly={Boolean(existing?.tanggal_mulai&&existing?.asatidz_id===selected.asatidz_id)} onChange={e=>setAssignments(x=>({...x,[j]:{...selected,tanggal_mulai:e.target.value}}))}/>
       </label>
+      {existing?.asatidz_id!==selected.asatidz_id?<p className="desc">Penggantian kepala mengakhiri riwayat sebelumnya; wajib isi tanggal mulai kepala pengganti. Tanggal tidak diisi otomatis.</p>:null}
       <button type="button" className="btn" disabled={busy||!selected.asatidz_id} onClick={()=>void saveHead(j)}>Simpan Kepala {j==="ula"?"Ula":"Wustho"}</button>
      </>:<p><strong>{existing?.kepala??"Belum ditetapkan"}</strong></p>}
      <small>Akun: {existing?.user_id?"Terhubung":"Belum terhubung"} · Masa jabatan: {existing?.tanggal_mulai?String(existing.tanggal_mulai).slice(0,10):"Belum ditentukan"}</small>
@@ -85,6 +88,7 @@ export function SchoolSettings(){
    })}
    </div>
   </div>
+  {user?.role==="admin"&&headHistory.some(h=>!h.aktif)?<div className="school-panel"><h2>Riwayat Kepala Jenjang</h2><div className="table-shell" role="region" aria-label="Riwayat kepala jenjang" tabIndex={0}><table className="data school-table"><thead><tr><th>Jenjang</th><th>Nama</th><th>Mulai</th><th>Selesai</th><th>Status</th></tr></thead><tbody>{headHistory.map(h=><tr key={h.id}><td>{h.jenjang_id.toUpperCase()}</td><td>{h.kepala}</td><td>{h.tanggal_mulai?String(h.tanggal_mulai).slice(0,10):"—"}</td><td>{h.tanggal_selesai?String(h.tanggal_selesai).slice(0,10):"—"}</td><td>{h.aktif?"Aktif":"Selesai"}</td></tr>)}</tbody></table></div></div>:null}
   <InstitutionManagement teachers={heads.asatidz}/>
  </section>;
 }
