@@ -59,6 +59,7 @@ const groups:{label:string;items:NavigationItem[]}[]=[
  {label:"PENGATURAN",items:[
   {label:"Jenjang Ula & Wustho",href:"/pengaturan/jenjang",roles:["admin","kepala_madrasah","operator","bendahara","asatidz"],glyph:"settings"},
   {label:"Profil Madrasah",href:"/pengaturan/profil",roles:["admin","kepala_madrasah"],glyph:"settings"},
+  {label:"Jabatan Organisasi",href:"/master/jabatan-organisasi",roles:["admin","kepala_madrasah","operator"],glyph:"users"},
   {label:"Pengguna",href:"/pengguna",roles:["admin"],glyph:"users"},
   {label:"Log Aktivitas",href:"/aktivitas",roles:["admin"],glyph:"history"},
   {label:"Penugasan Asatidz",href:"/pembelajaran/penugasan",roles:["admin","kepala_madrasah"],glyph:"calendar"},

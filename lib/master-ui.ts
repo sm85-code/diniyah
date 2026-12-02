@@ -41,11 +41,13 @@ export const MASTER_CONFIG:Record<string,MasterConfig>={
   text("sekolah_formal","Sekolah formal"),text("npsn_sekolah_formal","NPSN sekolah formal"),text("kelas_sekolah_formal","Kelas sekolah formal"),
   text("asal_madrasah","Asal madrasah"),text("madrasah_tujuan","Tujuan mutasi"),text("alasan_mutasi","Alasan mutasi"),
   {name:"tanggal_lulus",label:"Tanggal lulus",kind:"date"},text("nomor_syahadah","Nomor syahadah")]},
- "tahun-ajaran":{title:"Tahun Ajaran",subtitle:"Aktifkan satu tahun ajaran; periode lain tetap tercatat.",fields:[
+ "tahun-ajaran":{title:"Tahun Ajaran",subtitle:"Periode, status aktif, jumlah penerimaan, kenaikan kelas, kelulusan, dan histori tersimpan.",fields:[
   text("nama","Tahun ajaran",true),{name:"mulai",label:"Tanggal mulai",kind:"date"},{name:"selesai",label:"Tanggal selesai",kind:"date"},yes("aktif","Tahun berjalan")]},
- semester:{title:"Semester",subtitle:"Semester 1 dan 2 mengikuti tahun ajaran yang dipilih.",fields:[
+ semester:{title:"Semester",subtitle:"Semester 1 dan 2 terhubung ke tahun ajaran dan memiliki riwayat perubahan.",fields:[
   select("tahun_ajaran_id","Tahun ajaran"),select("nomor","Semester",[{value:"1",label:"Semester 1"},{value:"2",label:"Semester 2"}]),
   {name:"mulai",label:"Tanggal mulai",kind:"date"},{name:"selesai",label:"Tanggal selesai",kind:"date"},yes("aktif","Semester berjalan")]},
+ "jabatan-organisasi":{title:"Master Jabatan Organisasi",subtitle:"Katalog jabatan terpisah dari akun serta hak akses. Penugasan orang dan SK dikelola di Profil Madrasah.",fields:[
+   text("nama","Nama jabatan",true),select("jenis_tugas","Jenis tugas",[{value:"Pokok",label:"Pokok"},{value:"Tambahan",label:"Tambahan"}]),text("uraian","Uraian tugas"),yes()]},
  jenjang:{title:"Pengaturan Jenjang",subtitle:"Data jenjang Ula dan Wustho beserta kepala, kelas, mata pelajaran, kurikulum, dan status aktif.",canAdd:false,fields:[
   text("nama","Nama jenjang",true),{name:"urutan",label:"Urutan",kind:"integer"},yes()]},
  "mata-pelajaran":{title:"Mata Pelajaran",subtitle:"Daftar pelajaran disusun terpisah per jenjang Ula dan Wustho, tanpa contoh mapel fiktif.",fields:[

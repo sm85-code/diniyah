@@ -39,8 +39,8 @@ function format(row:Row,field:UIField,lookups:Record<string,SelectOption[]>):str
 function canWrite(role:string|undefined,key:string):boolean{
  if(!role)return false;
  if(["santri","wali","asatidz","riwayat"].includes(key))return role==="admin"||role==="operator";
- if(key==="jenjang")return role==="admin";
- if(["tahun-ajaran","semester","kurikulum"].includes(key))return role==="admin"||role==="kepala_madrasah";
+ if(["jenjang","tahun-ajaran","semester","jabatan-organisasi"].includes(key))return role==="admin";
+ if(key==="kurikulum")return role==="admin"||role==="kepala_madrasah";
  return ["admin","kepala_madrasah","operator"].includes(role);
 }
 function canRead(role:string|undefined,key:string):boolean{
@@ -69,6 +69,7 @@ export function MasterBoard({resource}:{resource:MasterKey}) {
  const [detail,setDetail]=useState<Row|null>(null);
  const [teacherDetail,setTeacherDetail]=useState<Row|null>(null);
  const [curriculumDetail,setCurriculumDetail]=useState<Row|null>(null);
+ const [periodDetail,setPeriodDetail]=useState<Row|null>(null);
  const [filterTahun,setFilterTahun]=useState("");
  const [importFile,setImportFile]=useState<File|null>(null),[importPreview,setImportPreview]=useState<{created:number;updated:number;rows:number}|null>(null);
  const allowed=canRead(user?.role,resource),writable=canWrite(user?.role,resource);
@@ -102,7 +103,7 @@ export function MasterBoard({resource}:{resource:MasterKey}) {
   });
   return()=>{live=false;};
  },[resource,allowed,config]);
- const columns=useMemo(()=>resource==="kurikulum"?([...config.fields.filter(f=>["nama","jenjang_id","tahun_ajaran_id","aktif"].includes(f.name)),{name:"jumlah_kelas",label:"Kelas",kind:"integer" as const},{name:"jumlah_mapel",label:"Mapel",kind:"integer" as const},{name:"total_jp",label:"JP/minggu",kind:"integer" as const},{name:"jumlah_revisi",label:"Riwayat",kind:"integer" as const}]):resource==="mata-pelajaran"?([...config.fields.filter(f=>f.name!=="deskripsi"),{name:"jumlah_guru",label:"Guru terjadwal",kind:"integer" as const},{name:"jumlah_kurikulum",label:"Kurikulum",kind:"integer" as const},{name:"jumlah_jadwal",label:"Jadwal aktif",kind:"integer" as const}]):resource==="kelas"?([{name:"kode",label:"Kode",kind:"text" as const},...config.fields.filter(f=>["nama","jenjang_id","tingkat","urutan"].includes(f.name)),{name:"wali_kelas",label:"Wali kelas",kind:"text" as const},{name:"kapasitas",label:"Kapasitas",kind:"integer" as const},{name:"jumlah_santri",label:"Santri aktif",kind:"integer" as const},{name:"jumlah_mapel",label:"Alokasi mapel",kind:"integer" as const},{name:"jumlah_jadwal",label:"Jadwal aktif",kind:"integer" as const},...config.fields.filter(f=>f.name==="aktif")]):resource==="jenjang"?([{name:"kode",label:"Kode",kind:"text" as const},{name:"nama",label:"Nama Jenjang",kind:"text" as const},{name:"kepala",label:"Kepala Jenjang",kind:"text" as const},{name:"jumlah_kelas",label:"Kelas Aktif",kind:"integer" as const},{name:"jumlah_mapel",label:"Mata Pelajaran Aktif",kind:"integer" as const},{name:"jumlah_kurikulum",label:"Kurikulum Aktif",kind:"integer" as const},...config.fields.filter(f=>["urutan","aktif"].includes(f.name))]):resource==="wali"?config.fields.filter(f=>["nama","telepon","pekerjaan","aktif"].includes(f.name)):resource==="asatidz"?config.fields.filter(f=>["nama","nomor_induk","nik","telepon","aktif"].includes(f.name)):resource==="santri"?[...config.fields.filter(f=>["nis","nama","jenis_kelamin","nik","aktif"].includes(f.name)),{name:"kelas",label:"Kelas",kind:"text" as const}]:config.fields.filter(f=>f.name!=="alamat"&&f.name!=="catatan"&&f.name!=="pekerjaan"&&f.name!=="tempat_lahir"),[config,resource]);
+ const columns=useMemo(()=>resource==="tahun-ajaran"?([...config.fields,{name:"jumlah_semester",label:"Semester",kind:"integer" as const},{name:"jumlah_santri",label:"Riwayat santri",kind:"integer" as const},{name:"jumlah_pendaftaran",label:"Pendaftaran",kind:"integer" as const},{name:"jumlah_kurikulum",label:"Kurikulum",kind:"integer" as const}]):resource==="semester"?([...config.fields.filter(x=>x.name!=="tahun_ajaran_id"),{name:"tahun_ajaran_nama",label:"Tahun ajaran",kind:"text" as const},{name:"jumlah_jadwal",label:"Jadwal",kind:"integer" as const},{name:"jumlah_ujian",label:"Ujian",kind:"integer" as const},{name:"jumlah_presensi",label:"Presensi",kind:"integer" as const}]):resource==="jabatan-organisasi"?([...config.fields,{name:"jumlah_penugasan",label:"Penugasan aktif",kind:"integer" as const}]):resource==="kurikulum"?([...config.fields.filter(f=>["nama","jenjang_id","tahun_ajaran_id","aktif"].includes(f.name)),{name:"jumlah_kelas",label:"Kelas",kind:"integer" as const},{name:"jumlah_mapel",label:"Mapel",kind:"integer" as const},{name:"total_jp",label:"JP/minggu",kind:"integer" as const},{name:"jumlah_revisi",label:"Riwayat",kind:"integer" as const}]):resource==="mata-pelajaran"?([...config.fields.filter(f=>f.name!=="deskripsi"),{name:"jumlah_guru",label:"Guru terjadwal",kind:"integer" as const},{name:"jumlah_kurikulum",label:"Kurikulum",kind:"integer" as const},{name:"jumlah_jadwal",label:"Jadwal aktif",kind:"integer" as const}]):resource==="kelas"?([{name:"kode",label:"Kode",kind:"text" as const},...config.fields.filter(f=>["nama","jenjang_id","tingkat","urutan"].includes(f.name)),{name:"wali_kelas",label:"Wali kelas",kind:"text" as const},{name:"kapasitas",label:"Kapasitas",kind:"integer" as const},{name:"jumlah_santri",label:"Santri aktif",kind:"integer" as const},{name:"jumlah_mapel",label:"Alokasi mapel",kind:"integer" as const},{name:"jumlah_jadwal",label:"Jadwal aktif",kind:"integer" as const},...config.fields.filter(f=>f.name==="aktif")]):resource==="jenjang"?([{name:"kode",label:"Kode",kind:"text" as const},{name:"nama",label:"Nama Jenjang",kind:"text" as const},{name:"kepala",label:"Kepala Jenjang",kind:"text" as const},{name:"jumlah_kelas",label:"Kelas Aktif",kind:"integer" as const},{name:"jumlah_mapel",label:"Mata Pelajaran Aktif",kind:"integer" as const},{name:"jumlah_kurikulum",label:"Kurikulum Aktif",kind:"integer" as const},...config.fields.filter(f=>["urutan","aktif"].includes(f.name))]):resource==="wali"?config.fields.filter(f=>["nama","telepon","pekerjaan","aktif"].includes(f.name)):resource==="asatidz"?config.fields.filter(f=>["nama","nomor_induk","nik","telepon","aktif"].includes(f.name)):resource==="santri"?[...config.fields.filter(f=>["nis","nama","jenis_kelamin","nik","aktif"].includes(f.name)),{name:"kelas",label:"Kelas",kind:"text" as const}]:config.fields.filter(f=>f.name!=="alamat"&&f.name!=="catatan"&&f.name!=="pekerjaan"&&f.name!=="tempat_lahir"),[config,resource]);
  async function remove(row:Row){
   if(!(await confirm({title:"Hapus data?",description:"Data yang masih memiliki relasi tidak dapat dihapus. Hapus "+String(row.nama??row.id)+"?",confirmLabel:"Hapus",destructive:true})))return;
   try{await api("/api/madrasah/"+resource+"/"+row.id,{method:"DELETE"});notify("Data dihapus.");void load();}
@@ -167,8 +168,9 @@ export function MasterBoard({resource}:{resource:MasterKey}) {
     <td>{(page-1)*50+i+1}</td>{columns.map(f=><td key={f.name}>{resource==="santri"&&f.name==="nama"?<button type="button" className="btn outline sm" onClick={()=>setDetail(row)}>{String(row.nama)}</button>:resource==="asatidz"&&f.name==="nama"?<button className="btn outline sm" type="button" onClick={()=>setTeacherDetail(row)}>{String(row.nama)}</button>:resource==="santri"&&f.name==="aktif"?(row.aktif?"Aktif":"Nonaktif"):format(row,f,lookups)}</td>)}
     {(writable||resource==="kurikulum")?<td><div className="actions">{writable?<button className="icon-btn" type="button" title="Ubah" onClick={()=>setEditing(row)}><Icon name="pencil"/></button>:null}
      {resource==="kurikulum"?<button className="btn outline sm" type="button" onClick={()=>setCurriculumDetail(row)}>Rincian & Riwayat</button>:null}
+     {["tahun-ajaran","semester","jabatan-organisasi"].includes(resource)?<button className="btn outline sm" type="button" onClick={()=>setPeriodDetail(row)}>Riwayat</button>:null}
      {resource==="santri"?<button className="btn outline sm" type="button" onClick={()=>setDetail(row)}>Detail</button>:resource==="asatidz"?<button className="btn outline sm" type="button" onClick={()=>setTeacherDetail(row)}>Detail</button>:null}
-     {!["jenjang","kelas","mata-pelajaran","kurikulum"].includes(resource)?<button className="icon-btn danger" title="Hapus" type="button" onClick={()=>void remove(row)}><Icon name="trash"/></button>:null}
+     {!["jenjang","kelas","mata-pelajaran","kurikulum","tahun-ajaran","semester","jabatan-organisasi"].includes(resource)?<button className="icon-btn danger" title="Hapus" type="button" onClick={()=>void remove(row)}><Icon name="trash"/></button>:null}
     </div></td>:null}
    </tr>)}
    </tbody></table>
@@ -180,10 +182,19 @@ export function MasterBoard({resource}:{resource:MasterKey}) {
   {editing?<EditMaster resource={resource} item={editing==="new"?null:editing} config={config} lookups={lookups}
      onClose={()=>setEditing(null)} onSaved={()=>{setEditing(null);notify("Data berhasil disimpan.");void load();}}/>:null}
   {curriculumDetail?<CurriculumDetail item={curriculumDetail} onClose={()=>setCurriculumDetail(null)}/>:null}
+  {periodDetail?<MasterHistory resource={resource} item={periodDetail} onClose={()=>setPeriodDetail(null)}/>:null}
   {teacherDetail?<AsatidzDetail teacher={teacherDetail} canManage={user?.role==="admin"||user?.role==="operator"} onClose={()=>setTeacherDetail(null)} onEdit={r=>{setTeacherDetail(null);setEditing(r);}}/>:null}
   {detail?<SantriDetail student={detail} canManage={user?.role==="admin"||user?.role==="operator"} onClose={()=>setDetail(null)} onEdit={r=>{setDetail(null);setEditing(r);}} onGuardians={r=>{setDetail(null);setRelation(r);}}/>:null}
   {relation?<StudentGuardians student={relation} onClose={()=>setRelation(null)}/>:null}
  </section>;
+}
+function MasterHistory({resource,item,onClose}:{resource:string;item:Row;onClose:()=>void}){
+ const [data,setData]=useState<{riwayat:{id:number;aksi:string;dibuat:string;sebelum:unknown;sesudah:unknown}[]}|null>(null),[error,setError]=useState("");
+ useEffect(()=>{let live=true;void api<{riwayat:{id:number;aksi:string;dibuat:string;sebelum:unknown;sesudah:unknown}[]}>("/api/madrasah/"+resource+"/"+item.id+"?detail=1").then(x=>{if(live)setData(x);}).catch(e=>{if(live)setError(e instanceof Error?e.message:"Riwayat gagal dimuat.");});return()=>{live=false;};},[resource,item.id]);
+ return <Dialog title={"Riwayat — "+String(item.nama??item.tahun_ajaran_nama??item.nomor)} onClose={onClose} description={false}>
+  <p>Snapshot awal adalah kondisi saat pencatatan histori diaktifkan, bukan rekonstruksi perubahan sebelumnya.</p>
+  {error?<p className="alert" role="alert">{error}</p>:!data?<p>Memuat riwayat…</p>:<div className="school-relation">{data.riwayat.length?data.riwayat.map(h=><details className="school-relation-row" key={h.id}><summary>{h.aksi==="BASELINE"?"Snapshot awal":h.aksi==="INSERT"?"Pencatatan baru":"Perubahan"} · {new Date(h.dibuat).toLocaleString("id-ID")}</summary><pre style={{whiteSpace:"pre-wrap",overflowWrap:"anywhere"}}>{JSON.stringify({sebelum:h.sebelum,sesudah:h.sesudah},null,2)}</pre></details>):<p>Belum ada catatan perubahan.</p>}</div>}
+ </Dialog>;
 }
 function EditMaster({resource,item,config,lookups,onClose,onSaved}:{
  resource:string;item:Row|null;config:typeof MASTER_CONFIG[string];lookups:Record<string,SelectOption[]>;onClose:()=>void;onSaved:()=>void;
@@ -213,6 +224,8 @@ function EditMaster({resource,item,config,lookups,onClose,onSaved}:{
  return <Dialog title={(item?"Ubah ":"Tambah ")+config.title} onClose={onClose}>
   <form className="form-grid school-form" onSubmit={e=>void submit(e)}>
    {error?<p className="alert">{error}</p>:null}
+   {["tahun-ajaran","semester"].includes(resource)?<p className="desc">Isi tanggal mulai dan selesai untuk periode baru. Periode berelasi tidak dapat dihapus; riwayat perubahan tetap tersimpan. Aktivasi periode berlaku untuk seluruh jenjang.</p>:null}
+   {resource==="jabatan-organisasi"?<p className="desc">Jabatan tidak otomatis memberikan hak akses pengguna. Kepala Madrasah ditetapkan per jenjang. Penugasan, masa jabatan, dan SK dicatat pada Profil Madrasah.</p>:null}
    {resource==="kurikulum"?<p className="desc">Identitas jenjang dan tahun ajaran tidak dapat dipindahkan jika kurikulum sudah memiliki alokasi. Perubahan rincian dicatat dalam riwayat revisi.</p>:null}
    {resource==="alokasi-mapel"?<p className="desc">JP per minggu 1–40. Capaian pembelajaran boleh kosong sampai diketahui. Perubahan JP, urutan dan capaian akan terekam dalam riwayat kurikulum.</p>:null}
    {resource==="kelas"?<p className="desc">Kode kelas opsional, tetapi jika ditetapkan tidak dapat diganti. Kelas yang digunakan oleh data pendidikan tidak dapat dipindah jenjang atau dinonaktifkan. Wali kelas dipilih dari asatidz aktif.</p>:null}
@@ -227,7 +240,7 @@ function EditMaster({resource,item,config,lookups,onClose,onSaved}:{
       field.kind==="select"?<select required={field.required} value={String(values[field.name]??"")} onChange={e=>setValues(s=>({...s,[field.name]:e.target.value}))}>
        <option value="">Pilih…</option>{optionsFor(field).map(opt=><option key={opt.value} value={opt.value}>{opt.label}</option>)}
       </select>:
-      field.name==="capaian_pembelajaran"?<textarea rows={4} maxLength={3000} value={String(values[field.name]??"")} onChange={e=>setValues(s=>({...s,[field.name]:e.target.value}))}/>:<input required={field.required} type={field.kind==="date"?"date":field.kind==="time"?"time":field.kind==="integer"?"number":"text"}
+      field.name==="capaian_pembelajaran"?<textarea rows={4} maxLength={3000} value={String(values[field.name]??"")} onChange={e=>setValues(s=>({...s,[field.name]:e.target.value}))}/>:<input required={field.required||(!item&&["tahun-ajaran","semester"].includes(resource)&&field.kind==="date")} type={field.kind==="date"?"date":field.kind==="time"?"time":field.kind==="integer"?"number":"text"}
        min={field.kind==="integer"?(field.name==="anak_ke"||resource==="kelas"&&["tingkat","urutan"].includes(field.name)?1:0):undefined} readOnly={resource==="santri"&&Boolean(item)&&field.name==="nis"} maxLength={field.name==="nik"&&["asatidz","wali"].includes(resource)?16:field.kind==="text"&&resource==="santri"&&["nik","nomor_kk"].includes(field.name)?16:field.name==="nisn"?10:undefined} value={String(values[field.name]??"")}
        onChange={e=>setValues(s=>({...s,[field.name]:e.target.value}))}/>}
    </label>)}
