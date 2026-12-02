@@ -570,3 +570,15 @@ input:focus, select:focus, button:focus-visible, a:focus-visible {
   .backdrop { place-items: center; }
   table.data th, table.data td { padding: 0.7rem 0.9rem; }
 }
+
+/* Portal dialogs must sit above the mobile header and bottom navigation. */
+.app-dialog-overlay { z-index: 100; place-items: center; padding: max(.65rem, env(safe-area-inset-top)) max(.65rem, env(safe-area-inset-right)) max(.65rem, env(safe-area-inset-bottom)) max(.65rem, env(safe-area-inset-left)); }
+.app-dialog-overlay .app-dialog { display: flex; flex-direction: column; min-height: 0; max-height: 100%; width: min(36rem, 100%); padding: 0; overflow: hidden; }
+.app-dialog-header { display:flex; align-items:center; justify-content:space-between; gap:.75rem; padding:.85rem 1rem; border-bottom:1px solid #e0e5db; flex-shrink:0; }
+.app-dialog-header h2 { min-width:0; overflow-wrap:anywhere; font-size:1.05rem; }
+.app-dialog-header button { flex-shrink:0; min-width:40px; min-height:40px; font-size:1.4rem; }
+.app-dialog-body { min-height:0; overflow-y:auto; overscroll-behavior:contain; padding:.85rem 1rem; }
+.app-dialog-body progress { accent-color:var(--green-700); }
+.app-dialog-footer { flex-shrink:0; border-top:1px solid #e0e5db; padding:.65rem 1rem; background:var(--paper); }
+.app-dialog-footer .dialog-actions { margin:0; justify-content:flex-end; }
+@media(max-width:600px){ .app-dialog-overlay .app-dialog { max-height:calc(100dvh - 1.5rem - env(safe-area-inset-top) - env(safe-area-inset-bottom)); } .app-dialog-body { padding:.65rem .8rem; } }
