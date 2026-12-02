@@ -1,4 +1,5 @@
 import { db, type DiniyahDatabase } from "./db";
+import { validHeadAssignment } from "./jenjang-permissions";
 import { hitungIuran, type JenisKelamin } from "./iuran";
 import { hitungNonKhataman } from "./non-khataman";
 import { hashPassword, verifyPassword } from "./password";
@@ -507,6 +508,11 @@ async function login(request: Request, env: Env): Promise<Response> {
     }
     throw new HttpError(401, "Nama pengguna atau kata sandi salah.");
   }
+  if (user.role === "kepala_madrasah") {
+    const linked = await env.DB.prepare("SELECT jenjang_id FROM kepala_jenjang WHERE user_id = ? AND aktif")
+      .bind(user.id).first<{jenjang_id:string}>();
+    if (!validHeadAssignment(user.role, linked?.jenjang_id)) throw new HttpError(403, "Akun kepala madrasah belum ditetapkan ke jenjang oleh Admin.");
+  }
   await env.DB.prepare("DELETE FROM login_attempts WHERE username = ?").bind(username).run();
   await env.DB.prepare("DELETE FROM sessions WHERE user_id = ? AND expires_at <= ?").bind(user.id, current).run();
   return json({ user: toPublic(user) }, 200, await issueSession(env, user, request));
@@ -608,6 +614,11 @@ async function currentUser(request: Request, env: Env): Promise<UserRow | null> 
   )
     .bind(await sha256Hex(token), now())
     .first<UserRow>();
+  if (row?.role === "kepala_madrasah") {
+    const linked = await env.DB.prepare("SELECT jenjang_id FROM kepala_jenjang WHERE user_id = ? AND aktif")
+      .bind(row.id).first<{jenjang_id:string}>();
+    if (!validHeadAssignment(row.role, linked?.jenjang_id)) return null;
+  }
   return row ?? null;
 }
 

@@ -39,19 +39,19 @@ const groups:{label:string;items:NavigationItem[]}[]=[
   {label:"Rekap Perkembangan",href:"/pembelajaran/rekap",roles:["admin","kepala_madrasah","operator","asatidz"],glyph:"grid"}
  ]},
  {label:"KEUANGAN",items:[
-  {label:"Ringkasan Keuangan",href:"/keuangan",roles:["admin","kepala_madrasah","bendahara"],glyph:"dashboard"},
-  {label:"Buku Kas & Bank",href:"/keuangan/transaksi",roles:["admin","kepala_madrasah","bendahara"],glyph:"report"},
-  {label:"Tagihan & Iuran",href:"/keuangan/tagihan",roles:["admin","kepala_madrasah","bendahara"],glyph:"report"},
-  {label:"Bisyarah Asatidz",href:"/keuangan/bisyarah",roles:["admin","kepala_madrasah","bendahara"],glyph:"users"},
-  {label:"Anggaran",href:"/keuangan/anggaran",roles:["admin","kepala_madrasah","bendahara"],glyph:"grid"},
-  {label:"Bagan Akun",href:"/keuangan/akun",roles:["admin","kepala_madrasah","bendahara"],glyph:"book"},
-  {label:"Anggaran Kegiatan",href:"/keuangan/kegiatan",roles:["admin","kepala_madrasah","bendahara"],glyph:"calendar"}
+  {label:"Ringkasan Keuangan",href:"/keuangan",roles:["admin","bendahara"],glyph:"dashboard"},
+  {label:"Buku Kas & Bank",href:"/keuangan/transaksi",roles:["admin","bendahara"],glyph:"report"},
+  {label:"Tagihan & Iuran",href:"/keuangan/tagihan",roles:["admin","bendahara"],glyph:"report"},
+  {label:"Bisyarah Asatidz",href:"/keuangan/bisyarah",roles:["admin","bendahara"],glyph:"users"},
+  {label:"Anggaran",href:"/keuangan/anggaran",roles:["admin","bendahara"],glyph:"grid"},
+  {label:"Bagan Akun",href:"/keuangan/akun",roles:["admin","bendahara"],glyph:"book"},
+  {label:"Anggaran Kegiatan",href:"/keuangan/kegiatan",roles:["admin","bendahara"],glyph:"calendar"}
  ]},
  {label:"ADMINISTRASI",items:[
-  {label:"Ringkasan Administrasi",href:"/administrasi",roles:["admin","kepala_madrasah","operator"],glyph:"dashboard"},
-  {label:"PPDB & Pendaftaran",href:"/administrasi/pendaftaran",roles:["admin","kepala_madrasah","operator"],glyph:"users"},
-  {label:"Surat Madrasah",href:"/administrasi/surat",roles:["admin","kepala_madrasah","operator"],glyph:"report"},
-  {label:"Arsip",href:"/administrasi/arsip",roles:["admin","kepala_madrasah","operator"],glyph:"history"}
+  {label:"Ringkasan Administrasi",href:"/administrasi",roles:["admin","operator"],glyph:"dashboard"},
+  {label:"PPDB & Pendaftaran",href:"/administrasi/pendaftaran",roles:["admin","operator"],glyph:"users"},
+  {label:"Surat Madrasah",href:"/administrasi/surat",roles:["admin","operator"],glyph:"report"},
+  {label:"Arsip",href:"/administrasi/arsip",roles:["admin","operator"],glyph:"history"}
  ]},
  {label:"PORTAL WALI",items:[
   {label:"Portal Wali Santri",href:"/portal",roles:["wali"],glyph:"users"}
@@ -60,7 +60,7 @@ const groups:{label:string;items:NavigationItem[]}[]=[
   {label:"Jenjang Ula & Wustho",href:"/pengaturan/jenjang",roles:["admin","kepala_madrasah","operator","bendahara","asatidz"],glyph:"settings"},
   {label:"Profil Madrasah",href:"/pengaturan/profil",roles:["admin","kepala_madrasah"],glyph:"settings"},
   {label:"Pengguna",href:"/pengguna",roles:["admin"],glyph:"users"},
-  {label:"Log Aktivitas",href:"/aktivitas",roles:["admin","kepala_madrasah"],glyph:"history"},
+  {label:"Log Aktivitas",href:"/aktivitas",roles:["admin"],glyph:"history"},
   {label:"Penugasan Asatidz",href:"/pembelajaran/penugasan",roles:["admin","kepala_madrasah"],glyph:"calendar"},
   {label:"Pemetaan Akun",href:"/pembelajaran/akun",roles:["admin"],glyph:"users"}
  ]}

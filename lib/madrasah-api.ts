@@ -496,7 +496,8 @@ async function linkGuardian(request:Request,actor:Actor,studentId:string,guardia
  error(405,"Metode tidak didukung.");
 }
 async function activity(actor:Actor):Promise<Response>{
- authorize(actor,managers);
+ // Activity history is global; do not expose other levels to a scoped principal.
+ authorize(actor,["admin"]);
  const result=await pool.query("SELECT l.id,l.aksi,l.entitas,l.entitas_id,l.rincian,l.waktu,u.display_name AS pengguna FROM aktivitas_log l LEFT JOIN users u ON u.id=l.actor_id ORDER BY l.waktu DESC,l.id DESC LIMIT 100");
  return json({items:result.rows});
 }
