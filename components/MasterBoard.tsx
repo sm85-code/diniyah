@@ -7,6 +7,7 @@ import {Dialog} from "./Dialog";
 import {Icon} from "./Icons";
 import {SantriDetail} from "./SantriDetail";
 import {AsatidzDetail} from "./AsatidzDetail";
+import {CurriculumDetail} from "./CurriculumDetail";
 
 type Row=Record<string,unknown>&{id:string};
 type ListResult={items:Row[];total:number;page:number};
