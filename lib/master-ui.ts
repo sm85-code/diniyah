@@ -8,9 +8,17 @@ const yes=(name="aktif",label="Aktif"):UIField=>({name,label,kind:"bool"});
 const jenjang=[{value:"ula",label:"Ula"},{value:"wustho",label:"Wustho"}];
 export const MASTER_CONFIG:Record<string,MasterConfig>={
  santri:{title:"Data Santri",subtitle:"Satu identitas santri untuk riwayat Ula dan Wustho; tidak digandakan saat naik jenjang.",excel:true,fields:[
-  text("nis","NIS"),text("nama","Nama santri",true),select("jenis_kelamin","Jenis kelamin",[{value:"L",label:"Laki-laki"},{value:"P",label:"Perempuan"}]),
+  text("nis","NIS",true),text("nama","Nama santri",true),select("jenis_kelamin","Jenis kelamin",[{value:"L",label:"Laki-laki"},{value:"P",label:"Perempuan"}]),
   text("tempat_lahir","Tempat lahir"),{name:"tanggal_lahir",label:"Tanggal lahir",kind:"date"},
-  text("alamat","Alamat"),yes()]},
+  text("alamat","Alamat"),yes(),
+  text("nisn","NISN"),text("nik","NIK"),text("nomor_kk","Nomor KK"),text("agama","Agama"),
+  {name:"anak_ke",label:"Anak ke",kind:"integer"},{name:"jumlah_saudara",label:"Jumlah saudara",kind:"integer"},
+  text("rt","RT"),text("rw","RW"),text("dusun","Dusun"),text("desa_kelurahan","Desa / kelurahan"),
+  text("kecamatan","Kecamatan"),text("kabupaten_kota","Kabupaten / kota"),text("provinsi","Provinsi"),text("kode_pos","Kode pos"),
+  optionalSelect("jenis_tempat_tinggal","Jenis tempat tinggal",["Orang Tua","Wali","Pesantren","Lainnya"].map(x=>({value:x,label:x}))),
+  optionalSelect("status_mukim","Status mukim",["Mukim","Nonmukim"].map(x=>({value:x,label:x}))),
+  text("telepon","Nomor HP"),text("email","Email"),text("kebutuhan_khusus","Kebutuhan khusus"),
+  text("keterangan_kebutuhan_khusus","Keterangan kebutuhan khusus")]},
  wali:{title:"Data Wali Santri",subtitle:"Data kontak wali disimpan satu kali dan dapat dihubungkan ke beberapa santri.",excel:true,fields:[
   text("nama","Nama wali",true),text("telepon","Nomor HP"),text("alamat","Alamat"),text("pekerjaan","Pekerjaan"),yes()]},
  asatidz:{title:"Data Asatidz",subtitle:"Daftar tenaga pendidik aktif dan riwayat identitasnya.",excel:true,fields:[
@@ -21,7 +29,10 @@ export const MASTER_CONFIG:Record<string,MasterConfig>={
   select("santri_id","Santri"),select("kelas_id","Kelas"),select("tahun_ajaran_id","Tahun ajaran"),
   {name:"tanggal_masuk",label:"Tanggal masuk",kind:"date"},{name:"tanggal_keluar",label:"Tanggal keluar",kind:"date"},
   select("status","Status",["Aktif","Naik Kelas","Lulus","Pindah","Nonaktif"].map(x=>({value:x,label:x}))),
-  text("catatan","Catatan")]},
+  text("catatan","Catatan"),optionalSelect("jenis_pendaftaran","Jenis pendaftaran",["Baru","Pindahan"].map(x=>({value:x,label:x}))),
+  text("sekolah_formal","Sekolah formal"),text("npsn_sekolah_formal","NPSN sekolah formal"),text("kelas_sekolah_formal","Kelas sekolah formal"),
+  text("asal_madrasah","Asal madrasah"),text("madrasah_tujuan","Tujuan mutasi"),text("alasan_mutasi","Alasan mutasi"),
+  {name:"tanggal_lulus",label:"Tanggal lulus",kind:"date"},text("nomor_syahadah","Nomor syahadah")]},
  "tahun-ajaran":{title:"Tahun Ajaran",subtitle:"Aktifkan satu tahun ajaran; periode lain tetap tercatat.",fields:[
   text("nama","Tahun ajaran",true),{name:"mulai",label:"Tanggal mulai",kind:"date"},{name:"selesai",label:"Tanggal selesai",kind:"date"},yes("aktif","Tahun berjalan")]},
  semester:{title:"Semester",subtitle:"Semester 1 dan 2 mengikuti tahun ajaran yang dipilih.",fields:[
