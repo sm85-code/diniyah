@@ -20,6 +20,7 @@ function choose(v:unknown,options:readonly string[],name:string){if(typeof v!=="
 function bool(v:unknown,def=true):boolean{if(v===undefined)return def;if(v===true||v===false)return v;return bad(400,"Nilai aktif tidak valid")}
 async function auth(r:Request):Promise<Actor>{
  const a=await getActor(r.headers.get("cookie")??"");if(!a)throw new FinanceError(401,"Silakan login");
+ if(a.role==="kepala_madrasah")throw new FinanceError(403,"Keuangan global dikelola Admin dan Bendahara sampai tersedia pemisahan transaksi per jenjang.");
  if(!isFinanceReader(a.role))bad(403,"Keuangan hanya untuk bendahara, administrator dan kepala madrasah");
  return a as Actor;
 }

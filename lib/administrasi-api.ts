@@ -15,6 +15,7 @@ const nullableDate=(v:unknown):string|null=>v==null||v===""?null:date(v);
 const select=(v:unknown,items:readonly string[],label:string)=>{if(typeof v!=="string"||!items.includes(v))bad(400,label+" tidak valid");return v as string};
 async function auth(r:Request){
  const a=await getActor(r.headers.get("cookie")??"");if(!a)throw new AdminError(401,"Silakan login");
+ if(a.role==="kepala_madrasah")throw new AdminError(403,"Arsip dan surat global belum memiliki jenjang; akses dikelola Admin.");
  if(!isSchoolAdministrator(a.role))bad(403,"Hanya petugas madrasah");
  return a as Actor;
 }
