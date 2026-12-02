@@ -197,7 +197,7 @@ function scopePredicate(key:string,scope:string,alias="t"):string {
  case "asatidz":return "(EXISTS(SELECT 1 FROM asatidz_penugasan p JOIN kelas cl ON cl.id=p.kelas_id WHERE p.asatidz_id="+c+"id AND cl.jenjang_id="+v+") OR EXISTS(SELECT 1 FROM kepala_jenjang kj WHERE kj.asatidz_id="+c+"id AND kj.aktif AND kj.jenjang_id="+v+"))";
  case "alokasi-mapel":case "jadwal":case "riwayat":return "EXISTS(SELECT 1 FROM kelas cl WHERE cl.id="+c+"kelas_id AND cl.jenjang_id="+v+")";
  case "kalender":return "("+c+"jenjang_id="+v+" OR "+c+"jenjang_id IS NULL)";
- case "tahun-ajaran":case "semester":return "true";
+ case "tahun-ajaran":case "semester":case "jabatan-organisasi":return "true";
  default:error(403,"Sumber data belum mendukung pembatasan jenjang.");
  }
 }
