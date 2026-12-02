@@ -251,7 +251,7 @@ async function getResource(request:Request,actor:Actor,key:string,id?:string):Pr
  const page=Math.max(1,Math.min(100000,Number(new URL(request.url).searchParams.get("page"))||1));
  const size=Math.min(100,Math.max(1,Number(new URL(request.url).searchParams.get("size"))||50));
  const q=new URL(request.url).searchParams.get("q")?.trim()??"";
- const filter=q&&["santri","wali","asatidz","kelas"].includes(key)?(key==="santri"?"(t.nama ILIKE $1 OR t.nis ILIKE $1)":"t.nama ILIKE $1"):"";
+ const filter=q&&["santri","wali","asatidz","kelas","mata-pelajaran"].includes(key)?(key==="santri"?"(t.nama ILIKE $1 OR t.nis ILIKE $1)":key==="mata-pelajaran"?"(t.nama ILIKE $1 OR t.kode ILIKE $1 OR t.kelompok ILIKE $1)":"t.nama ILIKE $1"):"";
  const params=filter?["%"+q.slice(0,100)+"%"]:[];
  const scope=scopedJenjang(actor);
  const conditions=[...(filter?[filter]:[]),...(scope?["("+scopePredicate(key,scope)+")"]:[])];
@@ -262,7 +262,7 @@ async function getResource(request:Request,actor:Actor,key:string,id?:string):Pr
  }
  if(key==="kelas"||key==="mata-pelajaran"){
    const jenjang=new URL(request.url).searchParams.get("jenjang")??"";
-   if(jenjang){if(!["ula","wustho"].includes(jenjang))error(400,"Jenjang kelas tidak valid.");params.push(jenjang);conditions.push("t.jenjang_id=$"+params.length);}
+   if(jenjang){if(!["ula","wustho"].includes(jenjang))error(400,"Jenjang tidak valid.");params.push(jenjang);conditions.push("t.jenjang_id=$"+params.length);}
  }
  if(key==="asatidz"){
    const jenjang=new URL(request.url).searchParams.get("jenjang")??"";
@@ -332,6 +332,8 @@ async function saveResource(request:Request,actor:Actor,key:string,id?:string):P
      const old=id?(await client.query("SELECT * FROM mata_pelajaran WHERE id=$1 FOR UPDATE",[id])).rows[0]:null;
      if(id&&!old)error(404,"Mata pelajaran tidak ditemukan.");
      const next={...old,...data};
+     const level=await client.query("SELECT aktif FROM jenjang WHERE id=$1",[next.jenjang_id]);
+     if(!level.rowCount||!level.rows[0].aktif)error(409,"Jenjang mata pelajaran harus aktif.");
      const refs=id?(await client.query("SELECT (SELECT COUNT(*)::integer FROM kurikulum_mapel WHERE mata_pelajaran_id=$1)+(SELECT COUNT(*)::integer FROM jadwal_pelajaran WHERE mata_pelajaran_id=$1)+(SELECT COUNT(*)::integer FROM ujian_jadwal WHERE mata_pelajaran_id=$1)+(SELECT COUNT(*)::integer FROM bank_soal WHERE mata_pelajaran_id=$1)+(SELECT COUNT(*)::integer FROM penilaian_nilai WHERE mata_pelajaran_id=$1) AS n",[id])).rows[0].n:0;
      try{validateMapelChange(next,old,Number(refs));}catch(e){error(409,(e as Error).message);}
      const dup=await client.query("SELECT 1 FROM mata_pelajaran WHERE jenjang_id=$1 AND lower(kode)=lower($2) AND id IS DISTINCT FROM $3::uuid",[next.jenjang_id,next.kode,id??null]);
