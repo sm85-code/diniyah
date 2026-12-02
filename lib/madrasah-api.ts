@@ -10,6 +10,7 @@ import {validateJenjangChange} from "./jenjang-master";
 import {validateKelasChange,normalizeKelasCode} from "./kelas-master";
 import {validateMapelChange} from "./mapel-master";
 import {validateCurriculumChange,validateAllocationChange} from "./kurikulum-master";
+import {day,validateRange,validateSemesterWithinYear,preventLinkedIdentityChange,preventOverlap} from "./periode-master";
 import {INSTITUTION_DOCUMENT_CATEGORIES,INSTITUTION_DOCUMENT_MIMES,ORGANISATION_ROLES,identityForAuthenticatedUser} from "./master-lembaga";
 
 type Kind = "text"|"date"|"bool"|"integer"|"choice"|"uuid"|"email"|"time";
@@ -23,11 +24,13 @@ const f=(name:string,label:string,kind:Kind,required=false,max?:number,options?:
 export const RESOURCES:Record<string,Resource>={
  "jenjang":{table:"jenjang",order:"urutan,nama",read:academics,write:["admin"],fields:[
    f("nama","Nama jenjang","text",true,70),f("urutan","Urutan","integer",true),f("aktif","Aktif","bool",true)]},
- "tahun-ajaran":{table:"tahun_ajaran",order:"nama DESC",read:academics,write:managers,fields:[
+ "tahun-ajaran":{table:"tahun_ajaran",order:"aktif DESC,nama DESC",read:academics,write:["admin"],fields:[
    f("nama","Tahun ajaran","text",true,35),f("mulai","Tanggal mulai","date"),f("selesai","Tanggal selesai","date"),f("aktif","Tahun berjalan","bool",true)]},
- "semester":{table:"semester",order:"tahun_ajaran_id DESC,nomor",read:academics,write:managers,fields:[
+ "semester":{table:"semester",order:"aktif DESC,tahun_ajaran_id DESC,nomor",read:academics,write:["admin"],fields:[
    f("tahun_ajaran_id","Tahun ajaran","uuid",true),f("nomor","Semester","choice",true,undefined,["1","2"]),
    f("mulai","Mulai","date"),f("selesai","Selesai","date"),f("aktif","Semester berjalan","bool",true)]},
+ "jabatan-organisasi":{table:"madrasah_jabatan",order:"aktif DESC,nama",read:staff,write:["admin"],fields:[
+   f("nama","Nama jabatan","text",true,100),f("jenis_tugas","Jenis tugas","choice",true,undefined,["Pokok","Tambahan"]),f("uraian","Uraian tugas","text",false,1000),f("aktif","Aktif","bool",true)]},
  "kelas":{table:"kelas",order:"jenjang_id,urutan,nama",read:academics,write:staff,fields:[
    f("jenjang_id","Jenjang","choice",true,undefined,["ula","wustho"]),f("nama","Nama kelas","text",true,60),
    f("urutan","Urutan","integer",true),f("aktif","Aktif","bool",true),
@@ -252,7 +255,7 @@ async function getResource(request:Request,actor:Actor,key:string,id?:string):Pr
  const page=Math.max(1,Math.min(100000,Number(new URL(request.url).searchParams.get("page"))||1));
  const size=Math.min(100,Math.max(1,Number(new URL(request.url).searchParams.get("size"))||50));
  const q=new URL(request.url).searchParams.get("q")?.trim()??"";
- const filter=q&&["santri","wali","asatidz","kelas","mata-pelajaran","kurikulum"].includes(key)?(key==="santri"?"(t.nama ILIKE $1 OR t.nis ILIKE $1)":key==="mata-pelajaran"?"(t.nama ILIKE $1 OR t.kode ILIKE $1 OR t.kelompok ILIKE $1)":"t.nama ILIKE $1"):"";
+ const filter=q&&["santri","wali","asatidz","kelas","mata-pelajaran","kurikulum","tahun-ajaran","jabatan-organisasi"].includes(key)?(key==="santri"?"(t.nama ILIKE $1 OR t.nis ILIKE $1)":key==="mata-pelajaran"?"(t.nama ILIKE $1 OR t.kode ILIKE $1 OR t.kelompok ILIKE $1)":"t.nama ILIKE $1"):"";
  const params=filter?["%"+q.slice(0,100)+"%"]:[];
  const scope=scopedJenjang(actor);
  const conditions=[...(filter?[filter]:[]),...(scope?["("+scopePredicate(key,scope)+")"]:[])];
@@ -281,10 +284,19 @@ async function getResource(request:Request,actor:Actor,key:string,id?:string):Pr
  const kelasFields="t.*,(SELECT a.nama FROM asatidz a WHERE a.id=t.wali_kelas_id) AS wali_kelas,(SELECT COUNT(*)::integer FROM riwayat_pendidikan r WHERE r.kelas_id=t.id AND r.status='Aktif') AS jumlah_santri,(SELECT COUNT(*)::integer FROM kurikulum_mapel km WHERE km.kelas_id=t.id) AS jumlah_mapel,(SELECT COUNT(*)::integer FROM jadwal_pelajaran jp WHERE jp.kelas_id=t.id AND jp.aktif) AS jumlah_jadwal";
  const mapelFields="t.*,(SELECT COUNT(DISTINCT j.asatidz_id)::integer FROM jadwal_pelajaran j WHERE j.mata_pelajaran_id=t.id AND j.aktif) AS jumlah_guru,(SELECT COUNT(DISTINCT k.kurikulum_id)::integer FROM kurikulum_mapel k WHERE k.mata_pelajaran_id=t.id) AS jumlah_kurikulum,(SELECT COUNT(*)::integer FROM jadwal_pelajaran j WHERE j.mata_pelajaran_id=t.id AND j.aktif) AS jumlah_jadwal";
  const kurikulumFields="t.*,(SELECT y.nama FROM tahun_ajaran y WHERE y.id=t.tahun_ajaran_id) AS tahun_ajaran_nama,(SELECT COUNT(DISTINCT km.kelas_id)::integer FROM kurikulum_mapel km WHERE km.kurikulum_id=t.id) AS jumlah_kelas,(SELECT COUNT(DISTINCT km.mata_pelajaran_id)::integer FROM kurikulum_mapel km WHERE km.kurikulum_id=t.id) AS jumlah_mapel,(SELECT COALESCE(SUM(km.jam_per_minggu),0)::integer FROM kurikulum_mapel km WHERE km.kurikulum_id=t.id) AS total_jp,(SELECT COUNT(*)::integer FROM kurikulum_riwayat kr WHERE kr.kurikulum_id=t.id) AS jumlah_revisi";
+ const tahunFields="t.*,(SELECT COUNT(*)::integer FROM semester s WHERE s.tahun_ajaran_id=t.id) AS jumlah_semester,(SELECT COUNT(*)::integer FROM riwayat_pendidikan r WHERE r.tahun_ajaran_id=t.id) AS jumlah_santri,(SELECT COUNT(*)::integer FROM administrasi_pendaftaran a WHERE a.tahun_ajaran_id=t.id) AS jumlah_pendaftaran,(SELECT COUNT(*)::integer FROM kurikulum k WHERE k.tahun_ajaran_id=t.id) AS jumlah_kurikulum,(SELECT COUNT(*)::integer FROM ujian_periode p WHERE p.tahun_ajaran_id=t.id) AS jumlah_ujian";
+ const semesterFields="t.*,(SELECT y.nama FROM tahun_ajaran y WHERE y.id=t.tahun_ajaran_id) AS tahun_ajaran_nama,(SELECT COUNT(*)::integer FROM jadwal_pelajaran j WHERE j.semester_id=t.id) AS jumlah_jadwal,(SELECT COUNT(*)::integer FROM ujian_periode p WHERE p.semester_id=t.id) AS jumlah_ujian,(SELECT COUNT(*)::integer FROM presensi_harian p WHERE p.semester_id=t.id) AS jumlah_presensi";
+ const jabatanFields="t.*,(SELECT COUNT(*)::integer FROM madrasah_organisasi o WHERE o.jabatan=t.nama AND o.aktif) AS jumlah_penugasan";
  const jenjangFields="t.*,t.id AS kode,(SELECT a.nama FROM kepala_jenjang k JOIN asatidz a ON a.id=k.asatidz_id WHERE k.jenjang_id=t.id AND k.aktif LIMIT 1) AS kepala,(SELECT COUNT(*)::integer FROM kelas c WHERE c.jenjang_id=t.id AND c.aktif) AS jumlah_kelas,(SELECT COUNT(*)::integer FROM mata_pelajaran m WHERE m.jenjang_id=t.id AND m.aktif) AS jumlah_mapel,(SELECT COUNT(*)::integer FROM kurikulum k WHERE k.jenjang_id=t.id AND k.aktif) AS jumlah_kurikulum";
  if(id) {
-   const row=await pool.query((key==="kurikulum"?"SELECT "+kurikulumFields+" FROM ":key==="mata-pelajaran"?"SELECT "+mapelFields+" FROM ":key==="kelas"?"SELECT "+kelasFields+" FROM ":key==="jenjang"?"SELECT "+jenjangFields+" FROM ":key==="santri"?"SELECT t.id,t.dibuat,"+config.fields.map(f=>"t."+f.name).join(",")+",(t.foto_mime IS NOT NULL) AS foto_tersedia FROM ":key==="asatidz"?"SELECT t.id,t.dibuat,"+config.fields.map(f=>"t."+f.name).join(",")+",(t.foto_mime IS NOT NULL) AS foto_tersedia FROM ":"SELECT * FROM ")+config.table+" t WHERE id=$1"+(scope?" AND ("+scopePredicate(key,scope)+")":""),[id]);
+   const row=await pool.query((key==="tahun-ajaran"?"SELECT "+tahunFields+" FROM ":key==="semester"?"SELECT "+semesterFields+" FROM ":key==="jabatan-organisasi"?"SELECT "+jabatanFields+" FROM ":key==="kurikulum"?"SELECT "+kurikulumFields+" FROM ":key==="mata-pelajaran"?"SELECT "+mapelFields+" FROM ":key==="kelas"?"SELECT "+kelasFields+" FROM ":key==="jenjang"?"SELECT "+jenjangFields+" FROM ":key==="santri"?"SELECT t.id,t.dibuat,"+config.fields.map(f=>"t."+f.name).join(",")+",(t.foto_mime IS NOT NULL) AS foto_tersedia FROM ":key==="asatidz"?"SELECT t.id,t.dibuat,"+config.fields.map(f=>"t."+f.name).join(",")+",(t.foto_mime IS NOT NULL) AS foto_tersedia FROM ":"SELECT * FROM ")+config.table+" t WHERE id=$1"+(scope?" AND ("+scopePredicate(key,scope)+")":""),[id]);
    if(!row.rowCount)error(404,"Data tidak ditemukan.");
+   if(["tahun-ajaran","semester","jabatan-organisasi"].includes(key)&&new URL(request.url).searchParams.get("detail")==="1"){
+     const entitas=key==="jabatan-organisasi"?"jabatan":key;
+     const table=key==="jabatan-organisasi"?"master_organisasi_riwayat":"master_periode_riwayat";
+     const riwayat=await pool.query("SELECT id,aksi,sebelum,sesudah,dibuat FROM "+table+" WHERE entitas=$1 AND record_id=$2 ORDER BY id DESC LIMIT 100",[entitas,id]);
+     return json({item:row.rows[0],riwayat:riwayat.rows});
+   }
    if(key==="kurikulum"&&new URL(request.url).searchParams.get("detail")==="1"){
      const alokasi=await pool.query("SELECT km.id,km.kelas_id,c.nama AS kelas,km.mata_pelajaran_id,m.kode,m.nama AS mata_pelajaran,km.jam_per_minggu,km.urutan,km.capaian_pembelajaran FROM kurikulum_mapel km JOIN kelas c ON c.id=km.kelas_id JOIN mata_pelajaran m ON m.id=km.mata_pelajaran_id WHERE km.kurikulum_id=$1 ORDER BY c.urutan,km.urutan,m.nama",[id]);
      const riwayat=await pool.query("SELECT id,sumber,aksi,sebelum,sesudah,dibuat FROM kurikulum_riwayat WHERE kurikulum_id=$1 ORDER BY id DESC LIMIT 100",[id]);
@@ -305,7 +317,7 @@ async function getResource(request:Request,actor:Actor,key:string,id?:string):Pr
    return json({item:key==="wali"?guardianPublic(row.rows[0],actor):row.rows[0]});
  }
  const count=await pool.query<{n:string}>("SELECT COUNT(*)::text AS n FROM "+config.table+" t"+where,params);
- const rows=await pool.query((key==="kurikulum"?"SELECT "+kurikulumFields+" FROM ":key==="mata-pelajaran"?"SELECT "+mapelFields+" FROM ":key==="kelas"?"SELECT "+kelasFields+" FROM ":key==="jenjang"?"SELECT "+jenjangFields+" FROM ":key==="santri"?"SELECT t.id,t.dibuat,"+config.fields.map(f=>"t."+f.name).join(",")+",(t.foto_mime IS NOT NULL) AS foto_tersedia,(SELECT c.nama FROM riwayat_pendidikan r JOIN kelas c ON c.id=r.kelas_id WHERE r.santri_id=t.id AND r.status='Aktif' ORDER BY r.dibuat DESC LIMIT 1) AS kelas FROM ":key==="asatidz"?"SELECT t.id,t.dibuat,"+config.fields.map(f=>"t."+f.name).join(",")+",(t.foto_mime IS NOT NULL) AS foto_tersedia FROM ":"SELECT * FROM ")+config.table+" t"+where+" ORDER BY "+config.order+" LIMIT "+size+" OFFSET "+((page-1)*size),params);
+ const rows=await pool.query((key==="tahun-ajaran"?"SELECT "+tahunFields+" FROM ":key==="semester"?"SELECT "+semesterFields+" FROM ":key==="jabatan-organisasi"?"SELECT "+jabatanFields+" FROM ":key==="kurikulum"?"SELECT "+kurikulumFields+" FROM ":key==="mata-pelajaran"?"SELECT "+mapelFields+" FROM ":key==="kelas"?"SELECT "+kelasFields+" FROM ":key==="jenjang"?"SELECT "+jenjangFields+" FROM ":key==="santri"?"SELECT t.id,t.dibuat,"+config.fields.map(f=>"t."+f.name).join(",")+",(t.foto_mime IS NOT NULL) AS foto_tersedia,(SELECT c.nama FROM riwayat_pendidikan r JOIN kelas c ON c.id=r.kelas_id WHERE r.santri_id=t.id AND r.status='Aktif' ORDER BY r.dibuat DESC LIMIT 1) AS kelas FROM ":key==="asatidz"?"SELECT t.id,t.dibuat,"+config.fields.map(f=>"t."+f.name).join(",")+",(t.foto_mime IS NOT NULL) AS foto_tersedia FROM ":"SELECT * FROM ")+config.table+" t"+where+" ORDER BY "+config.order+" LIMIT "+size+" OFFSET "+((page-1)*size),params);
  return json({items:key==="santri"?rows.rows.map(row=>sanitizeStudent(row,actor)):key==="asatidz"?rows.rows.map(row=>teacherPublic(row,actor)):key==="wali"?rows.rows.map(row=>guardianPublic(row,actor)):rows.rows,total:Number(count.rows[0]?.n??0),page,size});
 }
 async function saveResource(request:Request,actor:Actor,key:string,id?:string):Promise<Response> {
@@ -339,6 +351,35 @@ async function saveResource(request:Request,actor:Actor,key:string,id?:string):P
    if(scopedJenjang(actor)){
     const existing=id?(await client.query("SELECT * FROM "+config.table+" WHERE id=$1",[id])).rows[0]??{}:{};
     await scopeWrite(client,actor,key,{...existing,...data,id});
+   }
+   if(key==="tahun-ajaran"){
+     const old=id?(await client.query("SELECT * FROM tahun_ajaran WHERE id=$1 FOR UPDATE",[id])).rows[0]:null;
+     const next={...old,...data};
+     try{validateRange(next,old);}catch(e){error(400,(e as Error).message);}
+     const used=id?(await client.query("SELECT (SELECT COUNT(*) FROM riwayat_pendidikan WHERE tahun_ajaran_id=$1)+(SELECT COUNT(*) FROM kurikulum WHERE tahun_ajaran_id=$1)+(SELECT COUNT(*) FROM administrasi_pendaftaran WHERE tahun_ajaran_id=$1)+(SELECT COUNT(*) FROM ujian_periode WHERE tahun_ajaran_id=$1) n",[id])).rows[0].n:0;
+     if(old)try{preventLinkedIdentityChange(old,next,Number(used),["nama"]);}catch(e){error(409,(e as Error).message);}
+     const children=id?(await client.query("SELECT mulai,selesai,aktif FROM semester WHERE tahun_ajaran_id=$1",[id])).rows:[];
+     for(const child of children){if(next.mulai&&child.mulai&&day(child.mulai)!<day(next.mulai)!||next.selesai&&child.selesai&&day(child.selesai)!>day(next.selesai)!)error(409,"Rentang tahun ajaran tidak boleh mengeluarkan semester yang sudah tercatat.");}
+     if(next.aktif===false&&children.some(x=>x.aktif))error(409,"Nonaktifkan semester berjalan terlebih dahulu.");
+   }
+   if(key==="semester"){
+     const old=id?(await client.query("SELECT * FROM semester WHERE id=$1 FOR UPDATE",[id])).rows[0]:null;
+     const next={...old,...data};
+     const year=(await client.query("SELECT * FROM tahun_ajaran WHERE id=$1",[next.tahun_ajaran_id])).rows[0];
+     if(!year)error(400,"Tahun ajaran tidak ditemukan.");
+     try{validateRange(next,old);if(day(next.mulai)&&day(next.selesai))validateSemesterWithinYear(next,year);}catch(e){error(400,(e as Error).message);}
+     const used=id?(await client.query("SELECT (SELECT COUNT(*) FROM jadwal_pelajaran WHERE semester_id=$1)+(SELECT COUNT(*) FROM asatidz_penugasan WHERE semester_id=$1)+(SELECT COUNT(*) FROM ujian_periode WHERE semester_id=$1)+(SELECT COUNT(*) FROM presensi_harian WHERE semester_id=$1)+(SELECT COUNT(*) FROM capaian_santri WHERE semester_id=$1)+(SELECT COUNT(*) FROM catatan_kesiswaan WHERE semester_id=$1) n",[id])).rows[0].n:0;
+     if(old)try{preventLinkedIdentityChange(old,next,Number(used),["tahun_ajaran_id","nomor"]);}catch(e){error(409,(e as Error).message);}
+     const others=(await client.query("SELECT mulai,selesai FROM semester WHERE tahun_ajaran_id=$1 AND id IS DISTINCT FROM $2::uuid",[next.tahun_ajaran_id,id??null])).rows;
+     if(day(next.mulai)&&day(next.selesai)&&others.some(x=>preventOverlap(day(next.mulai)!,day(next.selesai)!,x.mulai,x.selesai)))error(409,"Tanggal semester dalam satu tahun ajaran tidak boleh tumpang tindih.");
+     if(next.aktif===true&&old&&next.tahun_ajaran_id!==old.tahun_ajaran_id&&Number(used))error(409,"Semester yang sudah digunakan tidak dapat dipindahkan tahun ajaran.");
+   }
+   if(key==="jabatan-organisasi"){
+     const old=id?(await client.query("SELECT * FROM madrasah_jabatan WHERE id=$1 FOR UPDATE",[id])).rows[0]:null;
+     const next={...old,...data};
+     const used=old?(await client.query("SELECT COUNT(*)::integer AS n FROM madrasah_organisasi WHERE jabatan=$1",[old.nama])).rows[0].n:0;
+     if(old&&Number(used)>0&&(old.nama!==next.nama||next.aktif===false))error(409,"Jabatan yang tercatat pada penugasan tidak dapat diganti nama atau dinonaktifkan.");
+     if(old?.nama==="Kepala Madrasah"&&next.aktif===false)error(409,"Jabatan Kepala Madrasah dikelola melalui kepala jenjang.");
    }
    if(key==="kurikulum"){
      const old=id?(await client.query("SELECT * FROM kurikulum WHERE id=$1 FOR UPDATE",[id])).rows[0]:null;
@@ -445,6 +486,7 @@ async function removeResource(actor:Actor,key:string,id:string):Promise<Response
  if(key==="jenjang")error(403,"Jenjang pokok tidak dapat dihapus.");
  if(key==="mata-pelajaran")error(403,"Gunakan status nonaktif untuk menjaga riwayat mata pelajaran.");
  if(key==="kurikulum")error(403,"Kurikulum tidak dihapus agar revisi, alokasi, jadwal, dan laporan tetap terjaga.");
+ if(["tahun-ajaran","semester","jabatan-organisasi"].includes(key))error(403,"Master periode atau jabatan tidak boleh dihapus. Gunakan status nonaktif agar histori terjaga.");
  if(key==="kelas")error(403,"Kelas tidak dihapus agar riwayat dan relasi pendidikan terjaga; gunakan status nonaktif bila tidak memiliki relasi.");
  if(!uuid(id))error(400,"ID tidak valid.");
  await transaction(async client=>{
@@ -494,7 +536,7 @@ async function organisation(request:Request,actor:Actor):Promise<Response>{
  if(request.method==="GET"){
   const scope=scopedJenjang(actor);
   const withHistory=actor.role==="admin"&&new URL(request.url).searchParams.get("riwayat")==="1";
-  const r=await pool.query("SELECT o.id,o.jenjang_id,o.jabatan,o.asatidz_id,a.nama AS nama,o.tanggal_mulai,o.tanggal_selesai,o.aktif,o.dibuat FROM madrasah_organisasi o JOIN asatidz a ON a.id=o.asatidz_id WHERE 1=1"+(withHistory?"":" AND o.aktif")+(scope?" AND (o.jenjang_id=$1 OR o.jenjang_id IS NULL)":"")+" ORDER BY o.aktif DESC,o.jenjang_id NULLS FIRST,o.jabatan,a.nama",scope?[scope]:[]);
+  const r=await pool.query("SELECT o.id,o.jenjang_id,o.jabatan,o.asatidz_id,a.nama AS nama,o.tanggal_mulai,o.tanggal_selesai,o.nomor_sk,o.uraian_tugas,o.jenis_tugas,o.aktif,o.dibuat FROM madrasah_organisasi o JOIN asatidz a ON a.id=o.asatidz_id WHERE 1=1"+(withHistory?"":" AND o.aktif")+(scope?" AND (o.jenjang_id=$1 OR o.jenjang_id IS NULL)":"")+" ORDER BY o.aktif DESC,o.jenjang_id NULLS FIRST,o.jabatan,a.nama",scope?[scope]:[]);
   return json({items:r.rows});
  }
  if(actor.role!=="admin")error(403,"Pengelolaan organisasi hanya untuk Admin.");
@@ -968,6 +1010,10 @@ export async function handleSchoolApi(request:Request):Promise<Response>{
    if(path==="dashboard"&&method==="GET")return await dashboard(actor);
    if(path==="aktivitas"&&method==="GET")return await activity(actor);
    if((path==="organisasi"||path.startsWith("organisasi/"))&&["GET","POST","PATCH","DELETE"].includes(method))return await organisation(request,actor);
+   if(path==="organisasi-riwayat"&&method==="GET"){
+     authorize(actor,["admin"]);const id=new URL(request.url).searchParams.get("id");if(!id||!uuid(id))error(400,"ID penugasan tidak valid.");
+     const records=await pool.query("SELECT id,aksi,sebelum,sesudah,dibuat FROM master_organisasi_riwayat WHERE entitas='penugasan' AND record_id=$1 ORDER BY id DESC LIMIT 100",[id]);return json({items:records.rows});
+   }
     if((path==="dokumen-lembaga"||path.startsWith("dokumen-lembaga/"))&&["GET","POST","DELETE"].includes(method))return await institutionalDocuments(request,actor);
     if(path==="kepala-jenjang"&&["GET","PATCH"].includes(method))return await kepalaJenjang(request,actor);
    if(path==="profil"&&["GET","PATCH"].includes(method))return await profile(request,actor);
