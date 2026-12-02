@@ -51,13 +51,13 @@ export const MASTER_CONFIG:Record<string,MasterConfig>={
  "mata-pelajaran":{title:"Mata Pelajaran",subtitle:"Daftar pelajaran disusun terpisah per jenjang Ula dan Wustho, tanpa contoh mapel fiktif.",fields:[
    text("kode","Kode mapel",true),text("nama","Nama mata pelajaran",true),select("jenjang_id","Jenjang",jenjang),
    text("kelompok","Kelompok"),text("deskripsi","Deskripsi"),{name:"urutan",label:"Urutan",kind:"integer"},yes()]},
- kurikulum:{title:"Kurikulum",subtitle:"Kurikulum disimpan per jenjang dan tahun ajaran, dengan pilihan pelajaran per kelas.",fields:[
+ kurikulum:{title:"Kurikulum",subtitle:"Kurikulum per jenjang dan tahun ajaran, dengan rincian JP, capaian pembelajaran dan histori revisi.",fields:[
    text("nama","Nama kurikulum",true),select("jenjang_id","Jenjang",jenjang),
    select("tahun_ajaran_id","Tahun ajaran"),text("keterangan","Keterangan"),yes()]},
  "alokasi-mapel":{title:"Alokasi Mata Pelajaran",subtitle:"Hubungkan kurikulum, kelas, dan pelajaran. Satuan jam per minggu dapat disesuaikan.",fields:[
    select("kurikulum_id","Kurikulum"),select("mata_pelajaran_id","Mata pelajaran"),
    select("kelas_id","Kelas"),{name:"jam_per_minggu",label:"Jam per minggu",kind:"integer"},
-   {name:"urutan",label:"Urutan",kind:"integer"}]},
+   {name:"urutan",label:"Urutan",kind:"integer"},text("capaian_pembelajaran","Capaian pembelajaran (opsional)") ]},
  jadwal:{title:"Jadwal Pelajaran",subtitle:"Atur hari, jam, kelas, mapel dan asatidz. Sistem menolak jadwal guru/kelas yang berbenturan.",fields:[
    select("kelas_id","Kelas"),select("mata_pelajaran_id","Mata pelajaran"),
    select("asatidz_id","Asatidz"),select("semester_id","Semester"),
