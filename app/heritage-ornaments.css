@@ -1,5 +1,6 @@
-/* Diniyah Heritage — visible, restrained Islamic architectural silhouettes.
-   Decoration is painted behind tables/controls and cannot receive pointer events. */
+/* Diniyah Heritage — desktop silhouettes and shared card decoration.
+   Phone workspace silhouettes are owned exclusively by ui-refinement.css.
+   Decoration stays behind controls and cannot intercept pointer events. */
 .diniyah-layout.is-authenticated .diniyah-main{
   position:relative;
   isolation:isolate;
@@ -66,26 +67,11 @@
  text-shadow:0 1px 0 rgba(255,255,255,.6);
 }
 @media(max-width:920px){
- .diniyah-layout.is-authenticated .diniyah-main::before{
-  background-size:660px auto;
-  background-position:right -190px top 3px;
-  opacity:.43;
- }
- .diniyah-layout.is-authenticated .diniyah-main::after{
-  background-size:230px;background-position:right -35px top 0;opacity:.055;
- }
  .diniyah-layout.is-authenticated .diniyah-main .school-kpi::before{
   width:103px!important;height:130px!important;opacity:.19!important;
  }
  .diniyah-layout.is-authenticated .diniyah-main :is(.school-panel,.card,.exam-panel):not(:has(> .table-shell))::before{
   width:95px;height:95px;opacity:.11;
- }
-}
-@media(max-width:490px){
- .diniyah-layout.is-authenticated .diniyah-main::before{
-  background-size:570px auto;
-  background-position:right -172px top 0;
-  opacity:.40;
  }
 }
 @media print{
