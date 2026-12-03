@@ -68,6 +68,10 @@
    padding:.43rem .82rem!important;
    line-height:1.4;
  }
+ .diniyah-layout.is-authenticated .diniyah-main .card > .table-shell table.data :is(th,td).col-no {
+   padding-left:.25rem!important;
+   padding-right:.25rem!important;
+ }
  .diniyah-layout.is-authenticated .diniyah-main .card > .table-shell table.school-table tbody td > .btn.outline.sm {
    min-height:39px;
    padding:.36rem .65rem;
