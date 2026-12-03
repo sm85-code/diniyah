@@ -8,7 +8,7 @@
     min-height:75px;
     background:linear-gradient(111deg,#103e32 0%,#15503c 56%,#1f6046 100%)!important;
     border-bottom:2px solid #bd9a5d!important;
-    box-shadow:0 7px 24px rgba(14,51,37,.18),inset 0 1px rgba(250,229,175,.12);
+    box-shadow:0 4px 15px rgba(14,51,37,.12),inset 0 1px rgba(250,229,175,.12);
   }
   .diniyah-layout.is-authenticated .diniyah-topbar::before {
     content:"";
@@ -83,13 +83,13 @@
   .diniyah-layout.is-authenticated .diniyah-main :is(.card,.school-panel,.exam-panel) {
     border:1px solid #e1d6bf;
     border-radius:15px;
-    box-shadow:0 15px 38px rgba(25,70,48,.085),0 1px rgba(255,255,255,.82) inset;
+    box-shadow:0 5px 18px rgba(25,70,48,.05),0 1px rgba(255,255,255,.82) inset;
     background:rgba(255,255,253,.97);
   }
   .diniyah-layout.is-authenticated .diniyah-main .school-kpi {
     background:linear-gradient(146deg,#fffefb 0%,#f8f4e9 100%)!important;
     border-color:#decba7;
-    box-shadow:0 12px 29px rgba(36,70,43,.10);
+    box-shadow:0 5px 18px rgba(36,70,43,.06);
   }
   .diniyah-layout.is-authenticated .diniyah-main .school-kpi::before {
     width:133px!important;
@@ -104,7 +104,7 @@
   .diniyah-layout.is-authenticated .diniyah-main .school-welcome {
     border:1px solid rgba(210,179,104,.62);
     background:linear-gradient(120deg,#10392f 0%,#17533d 66%,#1f6247 100%);
-    box-shadow:0 18px 38px rgba(13,61,42,.20);
+    box-shadow:0 8px 24px rgba(13,61,42,.12);
   }
   .diniyah-layout.is-authenticated .diniyah-main .school-welcome::after {
     opacity:.62;
@@ -131,7 +131,7 @@
   .diniyah-bottom-nav {
     border-top:1px solid rgba(181,146,83,.5);
     background:linear-gradient(180deg,rgba(255,254,249,.98),rgba(249,246,235,.99));
-    box-shadow:0 -9px 28px rgba(13,58,37,.12),inset 0 1px #fff8e6;
+    box-shadow:0 -3px 14px rgba(13,58,37,.08),inset 0 1px #fff8e6;
   }
   .diniyah-bottom-item {color:#6a7c6d;}
   .diniyah-bottom-item[aria-current="page"] {
