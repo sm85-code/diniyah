@@ -121,7 +121,7 @@ function Navigation({children}:{children:ReactNode}){
    <main id="isi" className="diniyah-main">{children}</main>
    <footer className="school-footer">© Madrasah Diniyah Bani Husen Pangandaran · Sistem Administrasi Pendidikan</footer>
    {user?<nav className="diniyah-bottom-nav" aria-label="Navigasi utama ponsel">
-    {quickNavigation.map(item=><Link key={item.href} href={item.href} className="diniyah-bottom-item" aria-current={currentMobileTab===item.label?"page":undefined} onClick={()=>setOpen(false)}><span className="diniyah-bottom-icon"><NavGlyph name={item.glyph}/></span><span className="diniyah-bottom-label">{item.label}</span></Link>)}
+    {quickNavigation.map(item=><Link key={item.href} href={item.href} className="diniyah-bottom-item" aria-current={!open&&currentMobileTab===item.label?"page":undefined} onClick={()=>setOpen(false)}><span className="diniyah-bottom-icon"><NavGlyph name={item.glyph}/></span><span className="diniyah-bottom-label">{item.label}</span></Link>)}
     <button type="button" className="diniyah-bottom-item" aria-label="Lainnya: buka semua menu" aria-expanded={open} aria-controls="diniyah-navigation" aria-current={open||currentMobileTab==="Lainnya"?"page":undefined} onClick={()=>setOpen(value=>!value)}><span className="diniyah-bottom-icon"><NavGlyph name="menu"/></span><span className="diniyah-bottom-label">Lainnya</span></button>
    </nav>:null}
   </div>
