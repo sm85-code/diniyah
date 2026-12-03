@@ -1,5 +1,5 @@
-/* Mobile polish: restore hero greeting contrast and quiet backdrop details.
- * Loaded after royal-mobile.css; no changes to table geometry or functionality. */
+/* Mobile polish: restore hero greeting contrast and dashboard colors.
+ * Workspace background and silhouettes live only in ui-refinement.css. */
 .diniyah-layout.is-authenticated .diniyah-main .school-welcome h1{
   color:#fff9ec;
   -webkit-text-fill-color:#fff9ec;
@@ -30,12 +30,6 @@
   color:#64786a;
 }
 @media screen and (max-width:920px){
-  .diniyah-layout.is-authenticated .diniyah-main::before{
-    opacity:.32;
-  }
-  .diniyah-layout.is-authenticated .diniyah-main::after{
-    opacity:.045;
-  }
   .diniyah-layout.is-authenticated .diniyah-main .school-welcome{
     background:linear-gradient(120deg,#10382d 0%,#124a37 64%,#1c5a42 100%);
   }
@@ -61,10 +55,5 @@
   }
   .diniyah-layout.is-authenticated .diniyah-main .school-kpi-foot small{
     color:#627666;
-  }
-}
-@media screen and (max-width:490px){
-  .diniyah-layout.is-authenticated .diniyah-main::before{
-    opacity:.30;
   }
 }

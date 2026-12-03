@@ -1,5 +1,5 @@
-/* Royal Islamic Emerald & Gold — mobile-only visual refinement.
- * Global mobile accents; content remains readable and tables stay tables. */
+/* Royal Islamic Emerald & Gold — mobile component accents only.
+ * Workspace backdrop and silhouette positioning live in ui-refinement.css. */
 @media screen and (max-width:920px) {
   .diniyah-layout.is-authenticated .diniyah-topbar {
     position:sticky;
@@ -54,20 +54,6 @@
     background:rgba(10,54,37,.56);
     border:1px solid rgba(229,204,148,.58);
     box-shadow:0 0 0 3px rgba(255,241,200,.06);
-  }
-  .diniyah-layout.is-authenticated .diniyah-main {
-    background:
-      radial-gradient(ellipse at 100% 13%,rgba(197,166,96,.22),transparent 54%),
-      radial-gradient(ellipse at 0% 70%,rgba(60,112,83,.13),transparent 54%),
-      linear-gradient(160deg,#faf8ef 0%,#eff3eb 56%,#faf7ef 100%)!important;
-  }
-  .diniyah-layout.is-authenticated .diniyah-main::before {
-    background-position:right -116px top 2px;
-    background-size:740px auto;
-    opacity:.48;
-  }
-  .diniyah-layout.is-authenticated .diniyah-main::after {
-    opacity:.075;
   }
   .diniyah-layout.is-authenticated .diniyah-main .page,
   .diniyah-layout.is-authenticated .diniyah-main .school-page.page {
@@ -172,11 +158,6 @@
 }
 @media screen and (max-width:490px) {
   .diniyah-layout.is-authenticated .diniyah-topbar {min-height:71px;}
-  .diniyah-layout.is-authenticated .diniyah-main::before {
-    background-size:610px auto;
-    background-position:right -145px top 0;
-    opacity:.47;
-  }
   .diniyah-layout.is-authenticated .diniyah-main .section-head h1 {font-size:1.65rem;}
   .diniyah-layout.is-authenticated .diniyah-main .school-kpi::before {
     width:105px!important;height:126px!important;opacity:.22!important;

@@ -17,6 +17,8 @@
  .diniyah-main table.data tbody td {color:#293f33;}
  .diniyah-main :where(input,select,textarea):focus-visible {outline:2px solid #23684e;outline-offset:2px;}
 }
+/* Sole mobile workspace background/ornament owner. Earlier stylesheets only
+   define desktop heritage; mobile overlays must never repeat across content. */
 @media screen and (max-width:920px) {
  .diniyah-layout.is-authenticated .diniyah-main {
    background:#f7f7f2!important;isolation:isolate;position:relative;
