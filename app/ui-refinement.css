@@ -7,6 +7,7 @@
  .diniyah-layout.is-authenticated .diniyah-main .hint {color:#43594b;}
  .diniyah-layout .school-footer {color:#536456;}
  .diniyah-main .login-card .school-eyebrow {color:#70572b;}
+ .skip:focus-visible {top:.5rem;min-height:44px;min-width:44px;display:inline-flex;align-items:center;justify-content:center;padding:.6rem .85rem;z-index:100;}
  .diniyah-main .login-card .lede {color:#455a4d;}
  .diniyah-topbar .diniyah-brand small {color:#526558;}
  .diniyah-main .school-kpi-foot small,
