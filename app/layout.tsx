@@ -10,6 +10,7 @@ import "./heritage-ornaments.css";
 import "./royal-mobile.css";
 import "./dashboard-polish.css";
 import "./compact-typography.css";
+import "./ui-refinement.css";
 const display=Cormorant_Garamond({subsets:["latin"],weight:["500","600","700"],variable:"--font-display",display:"swap"});
 const sans=Plus_Jakarta_Sans({subsets:["latin"],weight:["400","500","600","700","800"],variable:"--font-sans",display:"swap"});
 export const metadata:Metadata={title:"Madrasah Diniyah Bani Husen",description:"Sistem administrasi pendidikan Madrasah Diniyah Bani Husen Pangandaran, jenjang Ula dan Wustho.",icons:{icon:[{url:"/api/madrasah/logo",type:"image/png"}],apple:[{url:"/api/madrasah/logo",type:"image/png"}]}};
