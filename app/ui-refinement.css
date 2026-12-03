@@ -1,0 +1,78 @@
+/* Diniyah UI refinement — visual-only, preserves academic workflows and printed pages.
+   On phones the heritage silhouette appears ONLY at the very top and bottom
+   of the workspace; the central reading area stays clean. */
+@media screen {
+ .diniyah-layout.is-authenticated .diniyah-main .lede,
+ .diniyah-layout.is-authenticated .diniyah-main .school-panel p,
+ .diniyah-layout.is-authenticated .diniyah-main .hint {color:#43594b;}
+ .diniyah-layout .school-footer {color:#536456;}
+ .diniyah-main .login-card .school-eyebrow {color:#70572b;}
+ .diniyah-main .login-card .lede {color:#455a4d;}
+ .diniyah-topbar .diniyah-brand small {color:#526558;}
+ .diniyah-main .school-kpi-foot small,
+ .diniyah-main .school-kpi>small {color:#4d6454;}
+ .diniyah-main .school-quicklinks a {min-height:44px;}
+ .diniyah-main table.data thead th {color:#fff!important;}
+ .diniyah-main table.data tbody td {color:#293f33;}
+ .diniyah-main :where(input,select,textarea):focus-visible {outline:2px solid #23684e;outline-offset:2px;}
+}
+@media screen and (max-width:920px) {
+ .diniyah-layout.is-authenticated .diniyah-main {
+   background:#f7f7f2!important;isolation:isolate;position:relative;
+ }
+ /* Two isolated non-repeating silhouettes, no repeat-y or patterns in between. */
+ .diniyah-layout.is-authenticated .diniyah-main::before {
+   content:"";display:block;position:absolute;z-index:0;pointer-events:none;
+   top:0;left:0;right:0;bottom:auto;height:210px;
+   background-image:url("/diniyah-heritage-silhouette.svg");
+   background-repeat:no-repeat;background-position:right -118px top -12px;
+   background-size:580px auto;opacity:.24!important;
+   -webkit-mask-image:linear-gradient(to bottom,#000 0%,rgba(0,0,0,.7) 38%,transparent 100%);
+   mask-image:linear-gradient(to bottom,#000 0%,rgba(0,0,0,.7) 38%,transparent 100%);
+ }
+ .diniyah-layout.is-authenticated .diniyah-main::after {
+   content:"";display:block;position:absolute;z-index:0;pointer-events:none;
+   top:auto;left:0;right:0;bottom:0;height:195px;
+   background-image:url("/diniyah-heritage-silhouette.svg");
+   background-repeat:no-repeat;background-position:left -150px bottom -30px;
+   background-size:520px auto;opacity:.15!important;
+   -webkit-mask-image:linear-gradient(to top,#000 0%,rgba(0,0,0,.64) 35%,transparent 100%);
+   mask-image:linear-gradient(to top,#000 0%,rgba(0,0,0,.64) 35%,transparent 100%);
+ }
+ .diniyah-layout.is-authenticated .diniyah-main > * {position:relative;z-index:1;}
+ .diniyah-layout.is-authenticated .diniyah-main :is(.school-panel,.card,.exam-panel):not(:has(> .table-shell))::before {
+   opacity:.055; width:75px;height:75px;
+ }
+ .diniyah-layout.is-authenticated .diniyah-main .school-kpi::before {opacity:.10!important;}
+ .diniyah-layout.is-authenticated .diniyah-main :is(.card,.school-panel,.exam-panel) {
+   box-shadow:0 4px 18px rgba(25,70,48,.05);
+ }
+ .diniyah-layout.is-authenticated .diniyah-main .school-kpi {
+   box-shadow:0 5px 18px rgba(36,70,43,.07);
+ }
+ .diniyah-bottom-nav {box-shadow:0 -3px 14px rgba(13,58,37,.08);}
+ .diniyah-main .school-kpi-head>span:first-child,
+ .diniyah-main .school-kpi-foot small {color:#3e5948!important;}
+ .diniyah-main .school-panel p, .diniyah-main .lede {font-size:13px;line-height:1.55;}
+ .diniyah-main table.data tbody td,.diniyah-main .school-table {font-size:13px;line-height:1.5;}
+ .diniyah-main table.data thead th {font-size:12px;}
+ .diniyah-main label,.diniyah-main .btn,.diniyah-main .btn.sm {font-size:13px;}
+ .diniyah-main :where(input,select,textarea) {font-size:14px;}
+ .diniyah-bottom-label {font-size:11px;}
+}
+@media screen and (max-width:490px) {
+ .diniyah-layout.is-authenticated .diniyah-main::before {
+   height:175px;background-size:480px auto;background-position:right -124px top -8px;opacity:.22!important;
+ }
+ .diniyah-layout.is-authenticated .diniyah-main::after {
+   height:155px;background-size:460px auto;background-position:left -148px bottom -20px;opacity:.13!important;
+ }
+ .diniyah-main .school-kpi {min-height:145px!important;padding:.88rem .95rem!important;}
+ .diniyah-main .school-kpi-icon {width:34px;height:34px;}
+ .diniyah-main .school-kpi-foot {margin-top:.6rem;padding-top:.52rem;}
+ .diniyah-main .school-kpi strong {font-size:25px;}
+}
+@media print {
+ .diniyah-layout.is-authenticated .diniyah-main::before,
+ .diniyah-layout.is-authenticated .diniyah-main::after {display:none!important;}
+}
