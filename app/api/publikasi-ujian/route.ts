@@ -2,6 +2,7 @@ import {pool} from "@/lib/db";
 import {getActor,scopedJenjang} from "@/lib/school-auth";
 import {examResult,publicRows} from "@/lib/publikasi-core";
 import {validCorrection} from "@/lib/koreksi-ujian";
+import {invalidatePublicSummary} from "@/lib/public-summary-cache";
 import {createHash,randomBytes} from "node:crypto";
 export const dynamic="force-dynamic";
 const reply=(d:unknown,status=200)=>Response.json(d,{status,headers:{"Cache-Control":"private, no-store"}});
@@ -80,7 +81,7 @@ async function handler(r:Request){
  await c.query("INSERT INTO ujian_publikasi(jadwal_id,status,snapshot,actor_id,alasan) VALUES($1,$2,$3,$4,$5) ON CONFLICT(jadwal_id) DO UPDATE SET status=excluded.status,snapshot=excluded.snapshot,actor_id=excluded.actor_id,alasan=excluded.alasan,revisi=ujian_publikasi.revisi+1,diubah=now()",[j.id,next,JSON.stringify(snap),a.id,b.alasan]);
  await c.query("INSERT INTO ujian_riwayat_publikasi(jadwal_id,revisi,status,snapshot,actor_id,alasan,diubah) SELECT jadwal_id,revisi,status,snapshot,actor_id,alasan,diubah FROM ujian_publikasi WHERE jadwal_id=$1",[j.id]);
  }
- await c.query("INSERT INTO aktivitas_log(actor_id,aksi,entitas,entitas_id,rincian) VALUES($1,$2,'ujian-publikasi',$3,$4)",[a.id,action,j.id,JSON.stringify({alasan:b.alasan??"",jumlah:b.items?.length??0})]);await c.query("COMMIT");return reply({ok:true});
+ await c.query("INSERT INTO aktivitas_log(actor_id,aksi,entitas,entitas_id,rincian) VALUES($1,$2,'ujian-publikasi',$3,$4)",[a.id,action,j.id,JSON.stringify({alasan:b.alasan??"",jumlah:b.items?.length??0})]);await c.query("COMMIT");if(["verifikasi","publikasi","tarik"].includes(action))invalidatePublicSummary();return reply({ok:true});
  }catch(e){await c.query("ROLLBACK");return e instanceof Fail?reply({error:e.message},e.status):reply({error:"Gagal memproses; muat ulang dan coba lagi"},(e as any)?.code==="40001"?409:500)}finally{c.release()}
 }
 export {handler as GET,handler as POST};
