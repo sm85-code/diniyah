@@ -19,7 +19,7 @@ async function layout(page,testInfo,name){
 async function save(page,button){
  const response=page.waitForResponse(r=>r.url().endsWith("/api/publikasi-ujian")&&r.request().method()==="POST");
  await page.getByRole("button",{name:button,exact:true}).click();
- expect((await response).status()).toBe(200);
+ const result=await response;expect(result.status(),await result.text()).toBe(200);
 }
 test("alur publikasi internal dan publik, desktop dan mobile",async({browser},info)=>{
  const anon=await browser.newContext();const guest=await anon.newPage();

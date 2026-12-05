@@ -20,7 +20,13 @@ async function handler(r:Request){
  try{
  await c.query("BEGIN ISOLATION LEVEL REPEATABLE READ");
  const isWrite=r.method==="POST";
- if(isWrite&&r.headers.get("origin")!==u.origin)throw new Fail(403,"Origin ditolak");
+ if(isWrite){
+ const host=r.headers.get("host")??u.host;
+ const forwardedProto=r.headers.get("x-forwarded-proto");
+ const proto=forwardedProto==="https"||forwardedProto==="http"?forwardedProto:u.protocol.slice(0,-1);
+ let expected:string;try{expected=new URL(proto+"://"+host).origin}catch{throw new Fail(403,"Origin ditolak")}
+ if(r.headers.get("origin")!==expected)throw new Fail(403,"Origin ditolak");
+ }
  let b:any={};if(isWrite){const raw=await r.text();if(raw.length>120000)throw new Fail(413,"Data terlalu besar");try{b=JSON.parse(raw)}catch{throw new Fail(400,"JSON tidak valid")}}
  const key=isWrite?b.jadwal:id;
  if(!key&&!isWrite){const list=await c.query("SELECT j.id,p.nama AS periode,p.jenjang_id AS jenjang,c.nama AS kelas,m.nama AS mapel,coalesce(pub.status,'Draf') AS status"+base+" ORDER BY p.mulai DESC,c.nama,m.nama",args);await c.query("COMMIT");return reply({items:list.rows,role:a.role})}
