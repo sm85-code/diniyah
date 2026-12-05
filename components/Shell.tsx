@@ -28,7 +28,7 @@ const groups:{label:string;items:NavigationItem[]}[]=[
   {label:"Semester",href:"/akademik/semester",roles:["admin","kepala_madrasah","operator","bendahara","asatidz"],glyph:"book"}
  ]},
  {label:"UJIAN & HASIL BELAJAR",items:[
-  {label:"Ujian",href:"/ujian",roles:["admin","kepala_madrasah","operator"],glyph:"exam"},
+  {label:"Ujian",href:"/ujian",roles:["admin","kepala_madrasah","operator","asatidz"],glyph:"exam"},
   {label:"Publikasi Hasil Ujian",href:"/ujian/publikasi",roles:["admin","kepala_madrasah","operator","asatidz"],glyph:"report"},
   {label:"Leger & Rapor",href:"/rapor",roles:["admin","kepala_madrasah","operator"],glyph:"report"}
  ]},
@@ -96,7 +96,7 @@ function Navigation({children}:{children:ReactNode}){
   {label:"Beranda",href:"/",glyph:"dashboard",roles:["admin","kepala_madrasah","operator","bendahara","asatidz","wali"]},
   {label:"Santri",href:"/master/santri",glyph:"users",roles:["admin","kepala_madrasah","operator","bendahara","asatidz","wali"]},
   {label:"Akademik",href:"/akademik/mata-pelajaran",glyph:"book",roles:["admin","kepala_madrasah","operator","bendahara","asatidz"]},
-  {label:"Ujian",href:"/ujian",glyph:"exam",roles:["admin","kepala_madrasah","operator"]}
+  {label:"Ujian",href:"/ujian",glyph:"exam",roles:["admin","kepala_madrasah","operator","asatidz"]}
  ].filter(item=>user&&item.roles.includes(user.role));
  const currentMobileTab=path==="/"?"Beranda":path.startsWith("/master/santri")?"Santri":path.startsWith("/akademik/")?"Akademik":path.startsWith("/ujian")||path.startsWith("/rapor")?"Ujian":"Lainnya";
  const current=visible.flatMap(group=>group.items).find(item=>item.href===path)??visible.flatMap(group=>group.items).find(item=>item.href!=="/"&&path.startsWith(item.href+"/"));
