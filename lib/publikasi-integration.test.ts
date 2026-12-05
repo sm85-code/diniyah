@@ -7,7 +7,7 @@ vi.mock("next/headers",()=>({cookies:async()=>({toString:()=>nav.cookie})}));
 vi.mock("next/navigation",()=>({redirect:nav.redirect}));
 vi.mock("@/components/ExamDashboard",()=>({ExamDashboard:()=>null}));
 const url=process.env.DINIYAH_TEST_DATABASE_URL;
-const suite=url?describe.sequential:describe.skip;
+const suite=url?describe:describe.skip;
 suite("publikasi integrasi PostgreSQL",()=>{
  let db:Pool,api:typeof import("../app/api/publikasi-ujian/route"),pub:typeof import("../app/api/hasil-ujian/route"),legacy:typeof import("./ujian-api"),page:typeof import("../app/ujian/page"),auth:typeof import("./school-auth");
  let year:string,sem:string,cls:string,other:string,subject:string,subject2:string,period:string,jadwal:string,crossClass:string,crossMapel:string,student:string,participant:string,component:string,teacher:string;
