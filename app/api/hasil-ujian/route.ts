@@ -1,10 +1,16 @@
 import {pool} from "@/lib/db";
 import {createHash} from "node:crypto";
 import {isIP} from "node:net";
-import {validCode,publicRows} from "@/lib/publikasi-core";
+import {validCode,publicRows,publicSummaryRows} from "@/lib/publikasi-core";
 export const dynamic="force-dynamic";
 const reply=(data:unknown,status=200)=>Response.json(data,{status,headers:{"Cache-Control":"private, no-store","X-Robots-Tag":"noindex, nofollow"}});
-export async function GET(){return reply({status:"Gunakan kode akses dari madrasah untuk melihat hasil yang telah dipublikasikan."})}
+export async function GET(){
+ try{
+ const result=await pool.query("SELECT p.snapshot FROM ujian_publikasi p WHERE p.status='Dipublikasikan'");
+ const items=result.rows.flatMap(x=>publicSummaryRows(x.snapshot));
+ return reply({items});
+ }catch{return reply({error:"Layanan sementara tidak tersedia"},503)}
+}
 export async function POST(r:Request){
  try{
  const body=await r.text();if(body.length>256)return reply({error:"Permintaan tidak valid"},400);

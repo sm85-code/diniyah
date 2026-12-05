@@ -51,7 +51,7 @@ suite("publikasi integrasi PostgreSQL",()=>{
   expect((await api.GET(req("/api/publikasi-ujian"))).status).toBe(401);
   expect((await api.GET(req("/api/publikasi-ujian","wali"))).status).toBe(403);
   expect((await legacy.handleExamsApi(req("/api/ujian/periode"))).status).toBe(401);
-  expect((await pub.GET()).status).toBe(200);expect((await lookup("a".repeat(32))).status).toBe(404);
+  expect((await (await pub.GET()).json()).items).toEqual([]);expect((await lookup("a".repeat(32))).status).toBe(404);
  });
  it("akses modul Ujian asatidz 3dd9626, tanpa membuka API administratif",async()=>{
   nav.cookie="";await expect(page.default()).rejects.toThrow("REDIRECT:/masuk");
@@ -84,15 +84,18 @@ suite("publikasi integrasi PostgreSQL",()=>{
   expect((await action("admin","verifikasi",{revisi:0,alasan:"QA verifikasi"})).status).toBe(200);
   expect((await lookup(code)).status).toBe(404);
   expect((await action("admin","publikasi",{revisi:1,alasan:"QA publish"})).status).toBe(200);
-  let r=await lookup(code);expect(r.status).toBe(200);expect(r.headers.get("cache-control")).toContain("no-store");let row=(await r.json()).items[0];expect(row.nilai).toBe(80);expect(row).not.toHaveProperty("peserta_id");expect(row).not.toHaveProperty("catatan");
+  let r=await lookup(code);expect(r.status).toBe(200);expect(r.headers.get("cache-control")).toContain("no-store");let row=(await r.json()).items[0];expect(row.nilai).toBe(80);expect(row).not.toHaveProperty("peserta_id");expect(row).not.toHaveProperty("catatan");expect(row.koreksi).toMatchObject({pg_benar:0,pg_salah:null,pg_kosong:2,esai:null,catatan:"QA internal"});
+  const listing=await (await pub.GET()).json();expect(listing.items).toEqual([{nama:"QA Santri",kelas:"QA A",mapel:"QA Mapel A",periode:"QA Ujian",jenjang:"ula",nilai:80}]);
   expect((await (await detail("admin")).json()).perubahan_setelah_publikasi).toBe(false);
-  expect((await mark(90)).status).toBe(200);expect((await (await lookup(code)).json()).items[0].nilai).toBe(80);
+  expect((await mark(90)).status).toBe(200);
+  expect((await action("asatidz","koreksi",{items:[{peserta_id:participant,pg_benar:9,pg_salah:1,pg_kosong:0,esai:90,catatan:"QA revised"}]})).status).toBe(200);
+  const old=(await (await lookup(code)).json()).items[0];expect(old.nilai).toBe(80);expect(old.koreksi.catatan).toBe("QA internal");expect((await (await pub.GET()).json()).items[0].nilai).toBe(80);
   expect((await (await detail("admin")).json()).perubahan_setelah_publikasi).toBe(true);expect((await (await detail("asatidz")).json()).perubahan_setelah_publikasi).toBe(true);
   expect((await action("admin","tarik",{revisi:1,alasan:"QA stale"})).status).toBe(409);
-  expect((await action("admin","tarik",{revisi:2,alasan:"QA tarik"})).status).toBe(200);expect((await lookup(code)).status).toBe(404);
+  expect((await action("admin","tarik",{revisi:2,alasan:"QA tarik"})).status).toBe(200);expect((await lookup(code)).status).toBe(404);expect((await (await pub.GET()).json()).items).toEqual([]);
   expect((await action("admin","verifikasi",{revisi:3,alasan:"QA revisi"})).status).toBe(200);
   expect((await action("admin","publikasi",{revisi:4,alasan:"QA publish revisi"})).status).toBe(200);
-  expect((await (await lookup(code)).json()).items[0].nilai).toBe(90);
+  const revised=(await (await lookup(code)).json()).items[0];expect(revised.nilai).toBe(90);expect(revised.koreksi.catatan).toBe("QA revised");expect((await (await pub.GET()).json()).items[0].nilai).toBe(90);
   const d=await (await detail("admin")).json();expect(d.history.map((x:any)=>x.revisi)).toEqual([5,4,3,2,1]);expect(d.preview[0].rows[0].nilai).toBe(90);expect(d.perubahan_setelah_publikasi).toBe(false);
   expect((await (await detail("asatidz")).json()).history).toEqual([]);
   expect((await db.query("SELECT snapshot FROM ujian_riwayat_publikasi WHERE jadwal_id=$1 AND revisi=2",[jadwal])).rows[0].snapshot[0].akhir).toBe(80);
