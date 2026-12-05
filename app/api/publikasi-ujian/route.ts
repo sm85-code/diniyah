@@ -2,6 +2,7 @@ import {pool} from "@/lib/db";
 import {getActor,scopedJenjang} from "@/lib/school-auth";
 import {examResult,publicRows} from "@/lib/publikasi-core";
 import {validCorrection} from "@/lib/koreksi-ujian";
+import {invalidatePublicSummary} from "@/lib/public-summary-cache";
 import {createHash,randomBytes} from "node:crypto";
 export const dynamic="force-dynamic";
 const reply=(d:unknown,status=200)=>Response.json(d,{status,headers:{"Cache-Control":"private, no-store"}});
@@ -20,7 +21,13 @@ async function handler(r:Request){
  try{
  await c.query("BEGIN ISOLATION LEVEL REPEATABLE READ");
  const isWrite=r.method==="POST";
- if(isWrite&&r.headers.get("origin")!==u.origin)throw new Fail(403,"Origin ditolak");
+ if(isWrite){
+ const host=r.headers.get("host")??u.host;
+ const forwardedProto=r.headers.get("x-forwarded-proto");
+ const proto=forwardedProto==="https"||forwardedProto==="http"?forwardedProto:u.protocol.slice(0,-1);
+ let expected:string;try{expected=new URL(proto+"://"+host).origin}catch{throw new Fail(403,"Origin ditolak")}
+ if(r.headers.get("origin")!==expected)throw new Fail(403,"Origin ditolak");
+ }
  let b:any={};if(isWrite){const raw=await r.text();if(raw.length>120000)throw new Fail(413,"Data terlalu besar");try{b=JSON.parse(raw)}catch{throw new Fail(400,"JSON tidak valid")}}
  const key=isWrite?b.jadwal:id;
  if(!key&&!isWrite){const list=await c.query("SELECT j.id,p.nama AS periode,p.jenjang_id AS jenjang,c.nama AS kelas,m.nama AS mapel,coalesce(pub.status,'Draf') AS status"+base+" ORDER BY p.mulai DESC,c.nama,m.nama",args);await c.query("COMMIT");return reply({items:list.rows,role:a.role})}
@@ -31,9 +38,10 @@ async function handler(r:Request){
  const parts=(await c.query("SELECT id,nama,bobot FROM penilaian_komponen WHERE periode_id=$1 AND aktif ORDER BY nama",[j.periode_id])).rows;
  const people=(await c.query("SELECT u.id,s.nama FROM ujian_peserta u JOIN santri_master s ON s.id=u.santri_id WHERE u.periode_id=$1 AND u.kelas_id=$2 AND u.status='Terdaftar' ORDER BY s.nama,u.id",[j.periode_id,j.kelas_id])).rows;
  const marks=(await c.query("SELECT peserta_id,komponen_id,nilai,catatan FROM penilaian_nilai WHERE periode_id=$1 AND mata_pelajaran_id=$2",[j.periode_id,j.mata_pelajaran_id])).rows;
- const snapshot=people.map(p=>{const own=marks.filter(n=>n.peserta_id===p.id);return {peserta_id:p.id,nama:p.nama,kelas:j.kelas,mapel:j.mapel,periode:j.periode,jenjang:j.jenjang,...examResult(parts,Object.fromEntries(own.map(n=>[n.komponen_id,Number(n.nilai)])))}}); 
+ const correctionRows=(await c.query("SELECT peserta_id,pg_benar,pg_salah,pg_kosong,esai,catatan FROM ujian_detail_koreksi WHERE jadwal_id=$1",[j.id])).rows;
+ const snapshot=people.map(p=>{const own=marks.filter(n=>n.peserta_id===p.id);const k=correctionRows.find(n=>n.peserta_id===p.id);const result=examResult(parts,Object.fromEntries(own.map(n=>[n.komponen_id,Number(n.nilai)])));return {peserta_id:p.id,nama:p.nama,kelas:j.kelas,mapel:j.mapel,periode:j.periode,jenjang:j.jenjang,...result,komponen:result.komponen.map((v,i)=>({...v,catatan:own.find(n=>n.komponen_id===parts[i].id)?.catatan??null})),koreksi:k?{pg_benar:k.pg_benar,pg_salah:k.pg_salah,pg_kosong:k.pg_kosong,esai:k.esai===null?null:Number(k.esai),catatan:k.catatan}:null}}); 
  const lead=["admin","kepala_madrasah"].includes(a.role);
- if(!isWrite){const details=(await c.query("SELECT peserta_id,pg_benar,pg_salah,pg_kosong,esai,catatan FROM ujian_detail_koreksi WHERE jadwal_id=$1",[j.id])).rows.filter(n=>people.some(p=>p.id===n.peserta_id));const source=Array.isArray(j.snapshot)&&(j.publikasi==="Dipublikasikan"||j.publikasi==="Terverifikasi")?j.snapshot:snapshot;const preview=lead?people.map(p=>({key:p.id,rows:publicRows(source,p.id)})).filter(p=>p.rows.length):[];const history=lead?(await c.query("SELECT revisi,status,actor_id,alasan,diubah,jsonb_array_length(snapshot) AS jumlah FROM ujian_riwayat_publikasi WHERE jadwal_id=$1 ORDER BY revisi DESC",[j.id])).rows:[];await c.query("COMMIT");return reply({perubahan_setelah_publikasi:j.publikasi==="Dipublikasikan"&&JSON.stringify(normalize(j.snapshot))!==JSON.stringify(normalize(snapshot)),preview,history,details,jadwal:{id:j.id,periode:j.periode,kelas:j.kelas,mapel:j.mapel,jenjang:j.jenjang,status:j.publikasi??"Draf",revisi:j.revisi??0},parts,items:snapshot,marks:marks.filter(n=>people.some(p=>p.id===n.peserta_id)),lead})}
+ if(!isWrite){const details=correctionRows.filter(n=>people.some(p=>p.id===n.peserta_id));const source=Array.isArray(j.snapshot)&&(j.publikasi==="Dipublikasikan"||j.publikasi==="Terverifikasi")?j.snapshot:snapshot;const preview=lead?people.map(p=>({key:p.id,rows:publicRows(source,p.id)})).filter(p=>p.rows.length):[];const history=lead?(await c.query("SELECT revisi,status,actor_id,alasan,diubah,jsonb_array_length(snapshot) AS jumlah FROM ujian_riwayat_publikasi WHERE jadwal_id=$1 ORDER BY revisi DESC",[j.id])).rows:[];await c.query("COMMIT");return reply({perubahan_setelah_publikasi:j.publikasi==="Dipublikasikan"&&JSON.stringify(normalize(j.snapshot))!==JSON.stringify(normalize(snapshot)),preview,history,details,jadwal:{id:j.id,periode:j.periode,kelas:j.kelas,mapel:j.mapel,jenjang:j.jenjang,status:j.publikasi??"Draf",revisi:j.revisi??0},parts,items:snapshot,marks:marks.filter(n=>people.some(p=>p.id===n.peserta_id)),lead})}
  const action=b.action;
  if(action==="koreksi"){
  if(j.periode_status==="Dikunci")throw new Fail(409,"Periode terkunci");
@@ -73,7 +81,7 @@ async function handler(r:Request){
  await c.query("INSERT INTO ujian_publikasi(jadwal_id,status,snapshot,actor_id,alasan) VALUES($1,$2,$3,$4,$5) ON CONFLICT(jadwal_id) DO UPDATE SET status=excluded.status,snapshot=excluded.snapshot,actor_id=excluded.actor_id,alasan=excluded.alasan,revisi=ujian_publikasi.revisi+1,diubah=now()",[j.id,next,JSON.stringify(snap),a.id,b.alasan]);
  await c.query("INSERT INTO ujian_riwayat_publikasi(jadwal_id,revisi,status,snapshot,actor_id,alasan,diubah) SELECT jadwal_id,revisi,status,snapshot,actor_id,alasan,diubah FROM ujian_publikasi WHERE jadwal_id=$1",[j.id]);
  }
- await c.query("INSERT INTO aktivitas_log(actor_id,aksi,entitas,entitas_id,rincian) VALUES($1,$2,'ujian-publikasi',$3,$4)",[a.id,action,j.id,JSON.stringify({alasan:b.alasan??"",jumlah:b.items?.length??0})]);await c.query("COMMIT");return reply({ok:true});
+ await c.query("INSERT INTO aktivitas_log(actor_id,aksi,entitas,entitas_id,rincian) VALUES($1,$2,'ujian-publikasi',$3,$4)",[a.id,action,j.id,JSON.stringify({alasan:b.alasan??"",jumlah:b.items?.length??0})]);await c.query("COMMIT");if(["verifikasi","publikasi","tarik"].includes(action))invalidatePublicSummary();return reply({ok:true});
  }catch(e){await c.query("ROLLBACK");return e instanceof Fail?reply({error:e.message},e.status):reply({error:"Gagal memproses; muat ulang dan coba lagi"},(e as any)?.code==="40001"?409:500)}finally{c.release()}
 }
 export {handler as GET,handler as POST};
