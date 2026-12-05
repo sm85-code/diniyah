@@ -1,6 +1,6 @@
 import {pool} from "@/lib/db";
 import {getActor,scopedJenjang} from "@/lib/school-auth";
-import {examResult} from "@/lib/publikasi-core";
+import {examResult,publicRows} from "@/lib/publikasi-core";
 import {validCorrection} from "@/lib/koreksi-ujian";
 import {createHash,randomBytes} from "node:crypto";
 export const dynamic="force-dynamic";
@@ -33,7 +33,7 @@ async function handler(r:Request){
  const marks=(await c.query("SELECT peserta_id,komponen_id,nilai,catatan FROM penilaian_nilai WHERE periode_id=$1 AND mata_pelajaran_id=$2",[j.periode_id,j.mata_pelajaran_id])).rows;
  const snapshot=people.map(p=>{const own=marks.filter(n=>n.peserta_id===p.id);return {peserta_id:p.id,nama:p.nama,kelas:j.kelas,mapel:j.mapel,periode:j.periode,jenjang:j.jenjang,...examResult(parts,Object.fromEntries(own.map(n=>[n.komponen_id,Number(n.nilai)])))}}); 
  const lead=["admin","kepala_madrasah"].includes(a.role);
- if(!isWrite){const details=(await c.query("SELECT peserta_id,pg_benar,pg_salah,pg_kosong,esai,catatan FROM ujian_detail_koreksi WHERE jadwal_id=$1",[j.id])).rows.filter(n=>people.some(p=>p.id===n.peserta_id));await c.query("COMMIT");return reply({details,jadwal:{id:j.id,periode:j.periode,kelas:j.kelas,mapel:j.mapel,jenjang:j.jenjang,status:j.publikasi??"Draf",revisi:j.revisi??0},parts,items:snapshot,marks:marks.filter(n=>people.some(p=>p.id===n.peserta_id)),lead})}
+ if(!isWrite){const details=(await c.query("SELECT peserta_id,pg_benar,pg_salah,pg_kosong,esai,catatan FROM ujian_detail_koreksi WHERE jadwal_id=$1",[j.id])).rows.filter(n=>people.some(p=>p.id===n.peserta_id));const source=Array.isArray(j.snapshot)&&(j.publikasi==="Dipublikasikan"||j.publikasi==="Terverifikasi")?j.snapshot:snapshot;const preview=lead?people.map(p=>({key:p.id,rows:publicRows(source,p.id)})).filter(p=>p.rows.length):[];const history=lead?(await c.query("SELECT revisi,status,actor_id,alasan,diubah,jsonb_array_length(snapshot) AS jumlah FROM ujian_riwayat_publikasi WHERE jadwal_id=$1 ORDER BY revisi DESC",[j.id])).rows:[];await c.query("COMMIT");return reply({preview,history,details,jadwal:{id:j.id,periode:j.periode,kelas:j.kelas,mapel:j.mapel,jenjang:j.jenjang,status:j.publikasi??"Draf",revisi:j.revisi??0},parts,items:snapshot,marks:marks.filter(n=>people.some(p=>p.id===n.peserta_id)),lead})}
  const action=b.action;
  if(action==="koreksi"){
  if(j.periode_status==="Dikunci")throw new Fail(409,"Periode terkunci");
@@ -71,6 +71,7 @@ async function handler(r:Request){
  else if(action==="tarik"){if(j.publikasi!=="Dipublikasikan")throw new Fail(409,"Belum dipublikasikan");next="Ditarik";snap=j.snapshot}
  else throw new Fail(400,"Aksi tidak dikenal");
  await c.query("INSERT INTO ujian_publikasi(jadwal_id,status,snapshot,actor_id,alasan) VALUES($1,$2,$3,$4,$5) ON CONFLICT(jadwal_id) DO UPDATE SET status=excluded.status,snapshot=excluded.snapshot,actor_id=excluded.actor_id,alasan=excluded.alasan,revisi=ujian_publikasi.revisi+1,diubah=now()",[j.id,next,JSON.stringify(snap),a.id,b.alasan]);
+ await c.query("INSERT INTO ujian_riwayat_publikasi(jadwal_id,revisi,status,snapshot,actor_id,alasan,diubah) SELECT jadwal_id,revisi,status,snapshot,actor_id,alasan,diubah FROM ujian_publikasi WHERE jadwal_id=$1",[j.id]);
  }
  await c.query("INSERT INTO aktivitas_log(actor_id,aksi,entitas,entitas_id,rincian) VALUES($1,$2,'ujian-publikasi',$3,$4)",[a.id,action,j.id,JSON.stringify({alasan:b.alasan??"",jumlah:b.items?.length??0})]);await c.query("COMMIT");return reply({ok:true});
  }catch(e){await c.query("ROLLBACK");return e instanceof Fail?reply({error:e.message},e.status):reply({error:"Gagal memproses; muat ulang dan coba lagi"},(e as any)?.code==="40001"?409:500)}finally{c.release()}
