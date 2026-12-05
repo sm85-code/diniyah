@@ -35,3 +35,24 @@ jobs:
         env:
           DINIYAH_TEST_DATABASE_URL: postgresql://qa:qa-only@127.0.0.1:5432/diniyah_publication_test
       - run: npm run build
+      - name: Install browser test runner
+        run: npm install --no-save --package-lock=false @playwright/test && npx playwright install --with-deps chromium
+      - name: Prepare isolated browser fixture
+        run: |
+          PGPASSWORD=qa-only psql -h 127.0.0.1 -U qa -d postgres -v ON_ERROR_STOP=1 -c 'CREATE DATABASE diniyah_browser_test'
+          node scripts/migrate.mjs
+          node scripts/qa-publication-browser.mjs
+        env:
+          DATABASE_URL: postgresql://qa:qa-only@127.0.0.1:5432/diniyah_browser_test
+      - name: Browser E2E
+        run: npx playwright test
+        env:
+          DATABASE_URL: postgresql://qa:qa-only@127.0.0.1:5432/diniyah_browser_test
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: publication-browser-evidence
+          path: |
+            playwright-report/
+            test-results/
+          if-no-files-found: ignore
