@@ -16,10 +16,12 @@ export async function POST(r:Request){
  const body=await r.text();if(body.length>256)return reply({error:"Permintaan tidak valid"},400);
  let code:unknown;try{code=JSON.parse(body).kode}catch{return reply({error:"Permintaan tidak valid"},400)}
  if(!validCode(code))return reply({error:"Kode tidak valid atau hasil belum tersedia"},404);
- // Trust these headers only behind the configured Cloudflare/reverse proxy.
- const cf=(r.headers.get("cf-connecting-ip")??"").trim();
- const forwarded=(r.headers.get("x-forwarded-for")??"").split(",")[0].trim();
- const visitor=(isIP(cf)?cf:isIP(forwarded)?forwarded:"unknown").toLowerCase();
+ // Caddy currently overwrites X-Forwarded-For with its direct peer IP.
+ // If Cloudflare is enabled later, configure Caddy to validate trusted proxies
+ // and overwrite X-Forwarded-For with exactly one verified client IP.
+ // Never trust a raw CF-Connecting-IP supplied to an exposed origin.
+ const forwarded=(r.headers.get("x-forwarded-for")??"").trim();
+ const visitor=(isIP(forwarded)?forwarded:"unknown").toLowerCase();
  const minute=Math.floor(Date.now()/60000);
  const bucket="ip:"+createHash("sha256").update(visitor).digest("hex")+":"+minute;
  const increment=(key:string)=>pool.query("INSERT INTO ujian_akses_limit(bucket,hits,expires_at) VALUES($1,1,now()+interval '2 minutes') ON CONFLICT(bucket) DO UPDATE SET hits=ujian_akses_limit.hits+1 RETURNING hits",[key]);

@@ -17,7 +17,7 @@ suite("publikasi integrasi PostgreSQL",()=>{
  const req=(path:string,role?:string,body?:any)=>new Request(base+path,{method:body===undefined?"GET":"POST",headers:{...(role?{cookie:cookie(role)}:{}),...(body===undefined?{}:{origin:base,"content-type":"application/json"})},...(body===undefined?{}:{body:JSON.stringify(body)})});
  const action=(role:string,action:string,extra:any={},j=jadwal)=>api.POST(req("/api/publikasi-ujian",role,{jadwal:j,action,...extra}));
  const detail=(role:string,j=jadwal)=>api.GET(req("/api/publikasi-ujian?jadwal="+j,role));
- const lookup=(kode:string,headers:Record<string,string>={"cf-connecting-ip":"192.0.2.1"})=>pub.POST(new Request(base+"/api/hasil-ujian",{method:"POST",headers:{"content-type":"application/json",...headers},body:JSON.stringify({kode})}));
+ const lookup=(kode:string,headers:Record<string,string>={"x-forwarded-for":"192.0.2.1"})=>pub.POST(new Request(base+"/api/hasil-ujian",{method:"POST",headers:{"content-type":"application/json",...headers},body:JSON.stringify({kode})}));
  async function id(sql:string,args:any[]=[]){return (await db.query(sql+" RETURNING id",args)).rows[0].id as string}
  beforeAll(async()=>{
   if(!url||new URL(url).pathname!=="/diniyah_publication_test"||!["localhost","127.0.0.1"].includes(new URL(url).hostname))throw Error("Refusing non-local fixture database");
@@ -100,18 +100,18 @@ suite("publikasi integrasi PostgreSQL",()=>{
   expect((await (await detail("asatidz")).json()).history).toEqual([]);
   expect((await db.query("SELECT snapshot FROM ujian_riwayat_publikasi WHERE jadwal_id=$1 AND revisi=2",[jadwal])).rows[0].snapshot[0].akhir).toBe(80);
  });
- it("rate limit per IP, prioritas CF, fallback dan format salah tanpa write",async()=>{
+ it("rate limit per IP Caddy, abaikan CF palsu, fallback dan format salah tanpa write",async()=>{
   const count=async()=>Number((await db.query("SELECT coalesce(sum(hits),0) AS n FROM ujian_akses_limit")).rows[0].n);
   const before=await count();
   expect((await lookup("invalid",{"cf-connecting-ip":"192.0.2.9"})).status).toBe(404);
   expect((await pub.POST(new Request(base+"/api/hasil-ujian",{method:"POST",body:"{"}))).status).toBe(400);
   expect(await count()).toBe(before);
   const ip="198.51.100.10";
-  for(let i=0;i<10;i++)expect((await lookup(code,{"cf-connecting-ip":ip,"x-forwarded-for":"203.0.113."+i})).status).toBe(200);
-  expect((await lookup(code,{"cf-connecting-ip":ip,"x-forwarded-for":"203.0.113.99"})).status).toBe(429);
-  expect((await lookup(code,{"cf-connecting-ip":"198.51.100.11"})).status).toBe(200);
-  expect((await lookup(code,{"x-forwarded-for":ip+", 203.0.113.5"})).status).toBe(429);
-  for(let i=0;i<10;i++)expect((await lookup(code,{})).status).toBe(200);
+  for(let i=0;i<10;i++)expect((await lookup(code,{"x-forwarded-for":ip,"cf-connecting-ip":"203.0.113."+i})).status).toBe(200);
+  expect((await lookup(code,{"x-forwarded-for":ip,"cf-connecting-ip":"203.0.113.99"})).status).toBe(429);
+  expect((await lookup(code,{"x-forwarded-for":"198.51.100.11"})).status).toBe(200);
+  expect((await lookup(code,{"x-forwarded-for":ip+", 203.0.113.5"})).status).toBe(200);
+  for(let i=0;i<9;i++)expect((await lookup(code,{"cf-connecting-ip":"203.0.113."+i})).status).toBe(200);
   expect((await lookup(code,{})).status).toBe(429);
  });
  it("regresi leger dan penguncian rapor",async()=>{
