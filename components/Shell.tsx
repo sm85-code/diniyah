@@ -127,4 +127,4 @@ function Navigation({children}:{children:ReactNode}){
   </div>
  </div>;
 }
-export function Shell({children}:{children:ReactNode}){return <Providers><Navigation>{children}</Navigation></Providers>;}
+export function Shell({children}:{children:ReactNode}){const path=usePathname();if(path==="/hasil-ujian")return <>{children}</>;return <Providers><Navigation>{children}</Navigation></Providers>;}
