@@ -1,6 +1,7 @@
 import {pool} from "@/lib/db";
 import {getActor,scopedJenjang} from "@/lib/school-auth";
 import {examResult} from "@/lib/publikasi-core";
+import {validCorrection} from "@/lib/koreksi-ujian";
 import {createHash,randomBytes} from "node:crypto";
 export const dynamic="force-dynamic";
 const reply=(d:unknown,status=200)=>Response.json(d,{status,headers:{"Cache-Control":"private, no-store"}});
@@ -32,9 +33,19 @@ async function handler(r:Request){
  const marks=(await c.query("SELECT peserta_id,komponen_id,nilai,catatan FROM penilaian_nilai WHERE periode_id=$1 AND mata_pelajaran_id=$2",[j.periode_id,j.mata_pelajaran_id])).rows;
  const snapshot=people.map(p=>{const own=marks.filter(n=>n.peserta_id===p.id);return {peserta_id:p.id,nama:p.nama,kelas:j.kelas,mapel:j.mapel,periode:j.periode,jenjang:j.jenjang,...examResult(parts,Object.fromEntries(own.map(n=>[n.komponen_id,Number(n.nilai)])))}}); 
  const lead=["admin","kepala_madrasah"].includes(a.role);
- if(!isWrite){await c.query("COMMIT");return reply({jadwal:{id:j.id,periode:j.periode,kelas:j.kelas,mapel:j.mapel,jenjang:j.jenjang,status:j.publikasi??"Draf",revisi:j.revisi??0},parts,items:snapshot,marks:marks.filter(n=>people.some(p=>p.id===n.peserta_id)),lead})}
+ if(!isWrite){const details=(await c.query("SELECT peserta_id,pg_benar,pg_salah,pg_kosong,esai,catatan FROM ujian_detail_koreksi WHERE jadwal_id=$1",[j.id])).rows.filter(n=>people.some(p=>p.id===n.peserta_id));await c.query("COMMIT");return reply({details,jadwal:{id:j.id,periode:j.periode,kelas:j.kelas,mapel:j.mapel,jenjang:j.jenjang,status:j.publikasi??"Draf",revisi:j.revisi??0},parts,items:snapshot,marks:marks.filter(n=>people.some(p=>p.id===n.peserta_id)),lead})}
  const action=b.action;
- if(action==="nilai"){
+ if(action==="koreksi"){
+ if(j.periode_status==="Dikunci")throw new Fail(409,"Periode terkunci");
+ if(!Array.isArray(b.items)||!b.items.length||b.items.length>100)throw new Fail(400,"Masukkan 1–100 detail koreksi");
+ const seen=new Set<string>();
+ for(const n of b.items){
+ if(!validCorrection(n)||!people.some(p=>p.id===n.peserta_id)||seen.has(n.peserta_id))throw new Fail(400,"Detail koreksi atau peserta tidak valid/duplikat");
+ seen.add(n.peserta_id);
+ const signed=await c.query("SELECT 1 FROM rapor_pengesahan WHERE periode_id=$1 AND peserta_id=$2 AND status='Disahkan'",[j.periode_id,n.peserta_id]);if(signed.rowCount)throw new Fail(409,"Rapor sudah disahkan");
+ await c.query("INSERT INTO ujian_detail_koreksi(jadwal_id,peserta_id,pg_benar,pg_salah,pg_kosong,esai,catatan,actor_id) VALUES($1,$2,$3,$4,$5,$6,$7,$8) ON CONFLICT(jadwal_id,peserta_id) DO UPDATE SET pg_benar=excluded.pg_benar,pg_salah=excluded.pg_salah,pg_kosong=excluded.pg_kosong,esai=excluded.esai,catatan=excluded.catatan,actor_id=excluded.actor_id,diubah=now()",[j.id,n.peserta_id,n.pg_benar,n.pg_salah,n.pg_kosong,n.esai,n.catatan,a.id]);
+ }
+ }else if(action==="nilai"){
  if(j.periode_status==="Dikunci")throw new Fail(409,"Periode terkunci");
  if(!Array.isArray(b.items)||!b.items.length||b.items.length>100)throw new Fail(400,"Masukkan 1–100 nilai");
  const seen=new Set<string>();
