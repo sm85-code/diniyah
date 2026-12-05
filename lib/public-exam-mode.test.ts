@@ -1,0 +1,11 @@
+import {describe,it,expect} from "vitest";
+import {emptyFilters,filterResults,groupBySubject} from "./public-exam-filter";
+import {publicRows} from "./publikasi-core";
+const base={peserta_id:"owner",nama:"QA",periode:"Semester 1",jenjang:"ula",kelas:"2",mapel:"Hadits",akhir:0,komponen:[]};
+const authorized=publicRows([base,{...base,mapel:"Al-Quran",akhir:80},{...base,periode:"Semester 2",akhir:null},{...base,peserta_id:"other",nama:"Other",mapel:"Rahasia",akhir:99}],"owner");
+describe("mode per mapel hasil pribadi",()=>{
+ it("kelompok unik dan urut tanpa peserta lain",()=>{const groups=groupBySubject(authorized);expect(groups.map(g=>g.mapel)).toEqual(["Al-Quran","Hadits"]);expect(groups.flatMap(g=>g.rows).every(r=>r.nama==="QA")).toBe(true)});
+ it("mempertahankan periode, nol dan null",()=>{const g=groupBySubject(authorized).find(g=>g.mapel==="Hadits");expect(g?.rows.map(r=>[r.periode,r.nilai])).toEqual([["Semester 1",0],["Semester 2",null]])});
+ it("menghormati filter aktif",()=>{const groups=groupBySubject(filterResults(authorized,{...emptyFilters(),periode:"Semester 2"}));expect(groups).toHaveLength(1);expect(groups[0].rows).toHaveLength(1);expect(groups[0].rows[0].nilai).toBeNull()});
+ it("hasil kosong tidak menciptakan kelompok",()=>{expect(groupBySubject([])).toEqual([]);expect(groupBySubject(filterResults(authorized,{...emptyFilters(),mapel:"Rahasia"}))).toEqual([])});
+});
