@@ -6,8 +6,9 @@ export const dynamic="force-dynamic";
 const reply=(d:unknown,status=200)=>Response.json(d,{status,headers:{"Cache-Control":"private, no-store"}});
 const uuid=(x:unknown):x is string=>typeof x==="string"&&/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(x);
 const allowed=["admin","kepala_madrasah","operator","asatidz"];
-const scopeSQL="($2::text IS NULL OR p.jenjang_id=$2) AND ($3::text <> 'asatidz' OR EXISTS (SELECT 1 FROM asatidz_akun a JOIN asatidz t ON t.id=a.asatidz_id AND t.aktif JOIN jadwal_pelajaran l ON l.asatidz_id=t.id AND l.aktif WHERE a.user_id=$1 AND l.kelas_id=j.kelas_id AND l.mata_pelajaran_id=j.mata_pelajaran_id AND l.semester_id=p.semester_id))";
+const scopeSQL="($1::text IS NOT NULL AND ($2::text IS NULL OR p.jenjang_id=$2)) AND ($3::text <> 'asatidz' OR EXISTS (SELECT 1 FROM asatidz_akun a JOIN asatidz t ON t.id=a.asatidz_id AND t.aktif JOIN jadwal_pelajaran l ON l.asatidz_id=t.id AND l.aktif WHERE a.user_id=$1 AND l.kelas_id=j.kelas_id AND l.mata_pelajaran_id=j.mata_pelajaran_id AND l.semester_id=p.semester_id))";
 const base=" FROM ujian_jadwal j JOIN ujian_periode p ON p.id=j.periode_id JOIN kelas c ON c.id=j.kelas_id JOIN mata_pelajaran m ON m.id=j.mata_pelajaran_id LEFT JOIN ujian_publikasi pub ON pub.jadwal_id=j.id WHERE "+scopeSQL;
+function normalize(v:any):any{if(Array.isArray(v))return v.map(normalize);if(v&&typeof v==="object")return Object.fromEntries(Object.keys(v).sort().map(k=>[k,normalize(v[k])]));return v}
 class Fail extends Error{constructor(public status:number,message:string){super(message)}}
 async function handler(r:Request){
  const a=await getActor(r.headers.get("cookie")??"");if(!a)return reply({error:"Silakan masuk"},401);
@@ -55,7 +56,7 @@ async function handler(r:Request){
  if(typeof b.alasan!=="string"||!b.alasan.trim()||b.alasan.length>500)throw new Fail(400,"Alasan wajib");
  let next:string,snap:any;
  if(action==="verifikasi"){if(!snapshot.length||snapshot.some(x=>x.akhir===null))throw new Fail(409,"Nilai belum lengkap atau bobot tidak 100%");next="Terverifikasi";snap=snapshot}
- else if(action==="publikasi"){if(j.publikasi!=="Terverifikasi"||JSON.stringify(j.snapshot)!==JSON.stringify(snapshot))throw new Fail(409,"Verifikasi ulang nilai terbaru");next="Dipublikasikan";snap=j.snapshot}
+ else if(action==="publikasi"){if(j.publikasi!=="Terverifikasi"||JSON.stringify(normalize(j.snapshot))!==JSON.stringify(normalize(snapshot)))throw new Fail(409,"Verifikasi ulang nilai terbaru");next="Dipublikasikan";snap=j.snapshot}
  else if(action==="tarik"){if(j.publikasi!=="Dipublikasikan")throw new Fail(409,"Belum dipublikasikan");next="Ditarik";snap=j.snapshot}
  else throw new Fail(400,"Aksi tidak dikenal");
  await c.query("INSERT INTO ujian_publikasi(jadwal_id,status,snapshot,actor_id,alasan) VALUES($1,$2,$3,$4,$5) ON CONFLICT(jadwal_id) DO UPDATE SET status=excluded.status,snapshot=excluded.snapshot,actor_id=excluded.actor_id,alasan=excluded.alasan,revisi=ujian_publikasi.revisi+1,diubah=now()",[j.id,next,JSON.stringify(snap),a.id,b.alasan]);
