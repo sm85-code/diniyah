@@ -1,10 +1,11 @@
 # SOP publikasi hasil ujian
 
 1. Admin menyiapkan periode, peserta, jadwal dan komponen dengan bobot resmi. Guru harus memiliki akun asatidz yang dipetakan dan jadwal pembelajaran aktif sesuai semester, kelas dan mapel.
-2. Guru membuka Publikasi Hasil Ujian, memilih jadwal, memasukkan nilai resmi per komponen. Nilai kosong tidak disimpan sebagai nol. Koreksi ChatGPT harus divalidasi guru, cocokkan identitas dan kelas sebelum input manual. Tidak ada impor otomatis.
-3. Admin/kepala memeriksa nilai akhir, memasukkan alasan, lalu verifikasi dan publikasi. Verifikasi ulang menonaktifkan snapshot publik sebelumnya sampai publikasi ulang. Publikasi tidak mengesahkan rapor.
-4. Buat kode pribadi per peserta dan serahkan secara aman hanya kepada wali terkait setelah otorisasi. Rotasi membatalkan kode lama. Jangan simpan kode di catatan publik.
-5. Wali membuka /hasil-ujian dan memasukkan kode. Tarik publikasi untuk menghentikan akses hasil terkait. Tidak ada daftar nama publik.
-6. Migrasi 0021 additive. Backup database sebelum deploy; rollback aplikasi ke commit sebelumnya bila gagal, pertahankan tabel tambahan agar histori tidak hilang. Jangan hapus tabel tanpa pemeriksaan dan persetujuan.
+2. Guru membuka Ujian > Publikasi Hasil Ujian, memilih jadwal, memasukkan nilai resmi per komponen serta detail koreksi PG benar/salah/kosong, esai dan catatan. Isian kosong bukan nol. Detail koreksi tidak otomatis mengubah bobot atau nilai resmi. Koreksi ChatGPT wajib divalidasi guru dan dicocokkan identitas serta kelasnya sebelum input manual.
+3. Admin/kepala memeriksa nilai akhir dan pratinjau privat per santri, memasukkan alasan, lalu verifikasi dan publikasi. Riwayat menyimpan snapshot, revisi, status, pelaksana, waktu dan alasan. Publikasi bukan pengesahan rapor.
+4. Guru tetap boleh mengubah nilai setelah publikasi jika periode belum dikunci dan rapor belum disahkan. Jika nilai resmi berbeda dari snapshot publik, halaman internal menampilkan pemberitahuan bahwa verifikasi dan publikasi ulang diperlukan. Wali tetap melihat snapshot lama sampai penarikan atau verifikasi ulang; verifikasi ulang menonaktifkan snapshot lama sampai publikasi ulang.
+5. Buat kode pribadi per peserta dan berikan secara aman hanya kepada wali terkait. Rotasi membatalkan kode lama. Wali membuka /hasil-ujian dan memasukkan kode. Tarik publikasi untuk menghentikan akses. Tidak ada daftar nama publik.
+6. API publik memvalidasi format sebelum menulis penghitung: maksimum 10 percobaan per IP per menit dan pengaman global 3000 per menit. Identitas IP memakai CF-Connecting-IP, fallback IP pertama X-Forwarded-For, lalu unknown; header harus berasal dari proxy tepercaya, bukan koneksi langsung ke origin. Bucket IP disimpan sebagai hash.
+7. Migrasi 0021–0023 additive. Backup sebelum deploy; rollback aplikasi ke commit sebelumnya jika gagal, pertahankan tabel tambahan agar histori tidak hilang. Jangan hapus tabel tanpa pemeriksaan dan persetujuan.
 
-Batasan implementasi awal: detail PG benar/salah/kosong, pratinjau snapshot dan riwayat UI masih perlu dilengkapi. Pengujian integrasi dengan fixture diperlukan sebelum merge.
+Detail koreksi, pratinjau dan riwayat sudah tersedia. CI menjalankan unit test serta fixture PostgreSQL 18 untuk RBAC, anonim/login, publikasi/tarik/revisi, data kosong, regresi rapor, rate limit dan indikator perubahan snapshot. Review kode, pengujian visual dan verifikasi produksi tetap diperlukan sebelum penyelesaian roadmap.
