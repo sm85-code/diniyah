@@ -104,3 +104,26 @@
  .diniyah-layout.is-authenticated .diniyah-main::before,
  .diniyah-layout.is-authenticated .diniyah-main::after {display:none!important;}
 }
+
+/* Public exam results: independent of administrative nowrap/sticky table rules. */
+.public-exam-results .public-exam-table-wrap{width:100%;min-width:0;overflow-x:auto;border:1px solid #dbe5de;border-radius:10px}
+.public-exam-results .public-exam-table{width:100%;table-layout:fixed;border-collapse:separate;border-spacing:0;font-size:.83rem;line-height:1.45}
+.public-exam-results .public-exam-table :is(th,td){position:static;box-sizing:border-box;padding:.7rem .55rem;white-space:normal;overflow:visible;overflow-wrap:anywhere;text-overflow:clip;text-align:left;vertical-align:middle;border:0}
+.public-exam-results .public-exam-table th{background:#174534;color:#fff;font-weight:700;font-size:.78rem}
+.public-exam-results .public-exam-table td{border-bottom:1px solid #e2e9e3;background:#fff}
+.public-exam-results .public-exam-table tbody tr:nth-child(even) td{background:#f4f8f5}
+.public-exam-results .public-exam-table tbody tr:last-child td{border-bottom:0}
+.public-exam-results .public-exam-table .exam-no{width:2.3rem;text-align:center;padding-left:.25rem;padding-right:.25rem;font-variant-numeric:tabular-nums}
+.public-exam-results .public-exam-table .exam-name{font-weight:650}
+.public-exam-results .public-exam-table .exam-class{width:4.4rem;text-align:center}
+.public-exam-results .public-exam-table .exam-subject{width:25%}
+.public-exam-results .public-exam-table .exam-score{width:3.5rem;text-align:center;font-weight:700;font-variant-numeric:tabular-nums}
+@media(max-width:600px){
+.public-exam-results .public-exam-table{font-size:.74rem}
+.public-exam-results .public-exam-table :is(th,td){padding:.55rem .3rem}
+.public-exam-results .public-exam-table th{font-size:.72rem}
+.public-exam-results .public-exam-table .exam-no{width:1.9rem}
+.public-exam-results .public-exam-table .exam-class{width:3.2rem}
+.public-exam-results .public-exam-table .exam-score{width:2.65rem}
+.public-exam-results .public-exam-table .exam-subject{width:23%}
+}
