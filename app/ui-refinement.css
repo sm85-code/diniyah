@@ -133,7 +133,7 @@
 .exam-portal .exam-hero{position:relative;isolation:isolate;overflow:hidden;border-radius:18px;padding:26px 30px;background:linear-gradient(125deg,#103a2e,#174c39 65%,#20634b);border:1px solid #967b47;color:#fff;box-shadow:0 10px 28px #123b2620;margin-bottom:18px}
 .exam-portal .exam-hero:after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:url("/diniyah-heritage-silhouette.svg") no-repeat right -80px bottom -24px/480px auto;opacity:.12}
 .exam-portal .exam-hero-brand{display:flex;align-items:center;gap:12px}
-.exam-portal .exam-hero-brand img{object-fit:contain;background:#fffdf5;border:1px solid #d6b875;border-radius:13px;padding:5px}
+.exam-portal .exam-hero-brand img{object-fit:contain;background:transparent;border:0;border-radius:0;padding:0;flex:none}
 .exam-portal .exam-hero-brand div{display:grid;gap:1px}
 .exam-portal .exam-eyebrow{font-size:10px;letter-spacing:.16em;color:#e9d19a;font-weight:700}
 .exam-portal .exam-hero-brand strong{font-family:var(--font-display),serif;font-size:25px;line-height:1.05;color:#fff}
