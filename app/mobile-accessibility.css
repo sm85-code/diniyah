@@ -1,3 +1,9 @@
+/* Shared secondary text on light surfaces; preserve layout and typography. */
+@media screen {
+  .diniyah-main .pg-sub,
+  .diniyah-main .school-quicklinks a span { color:#43584a!important; opacity:1!important; }
+}
+
 /* Mobile accessibility: actual non-overlapping hit boxes, compact table padding.
    Keep desktop and printed reports unchanged. */
 @media screen and (max-width: 920px) {
