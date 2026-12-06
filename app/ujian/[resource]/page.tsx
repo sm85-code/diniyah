@@ -5,8 +5,8 @@ import {EXAM_CONFIG} from "@/lib/ujian-ui";
 import {ExamBoard} from "@/components/ExamBoard";
 export const dynamic="force-dynamic";
 export default async function Page({params}:{params:Promise<{resource:string}>}){
- await requireSchoolAccess(["admin","kepala_madrasah","operator"]);
  const {resource}=await params;
+ await requireSchoolAccess(resource==="nilai"?["admin","kepala_madrasah","operator","asatidz"]:["admin","kepala_madrasah","operator"]);
  if(!Object.hasOwn(EXAM_CONFIG,resource))notFound();
  return <Suspense fallback={<div className="page">Memuat…</div>}><ExamBoard resource={resource}/></Suspense>;
 }

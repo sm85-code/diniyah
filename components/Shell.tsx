@@ -30,6 +30,7 @@ const groups:{label:string;items:NavigationItem[]}[]=[
  ]},
  {label:"UJIAN & HASIL BELAJAR",items:[
   {label:"Ujian",href:"/ujian",roles:["admin","kepala_madrasah","operator","asatidz"],glyph:"exam"},
+  {label:"Input Nilai",href:"/ujian/nilai",roles:["admin","kepala_madrasah","operator","asatidz"],glyph:"exam"},
   {label:"Publikasi Hasil Ujian",href:"/ujian/publikasi",roles:["admin","kepala_madrasah","operator","asatidz"],glyph:"report"},
   {label:"Kode Akses Santri",href:"/ujian/kode-akses",roles:["admin","kepala_madrasah"],glyph:"report"},
   {label:"Leger & Rapor",href:"/rapor",roles:["admin","kepala_madrasah","operator"],glyph:"report"}

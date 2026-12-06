@@ -36,7 +36,8 @@ export function ExamBoard({resource}:{resource:string}){
  const [selected,setSelected]=useState(params.get("periode_id")??""),[periods,setPeriods]=useState<RecordRow[]>([]);
  const [busy,setBusy]=useState(false),[error,setError]=useState(""),[edit,setEdit]=useState<RecordRow|"new"|null>(null);
  const [revision,setRevision]=useState(0),[lookups,setLookups]=useState<Record<string,Lookup[]>>({});
- const allowed=who(user?.role),isLead=["admin","kepala_madrasah"].includes(user?.role??"");
+ const isTeacher=user?.role==="asatidz";
+ const allowed=who(user?.role)||(isTeacher&&resource==="nilai"),isLead=["admin","kepala_madrasah"].includes(user?.role??"");
  const writable=allowed&&(resource!=="periode"||isLead);
  useEffect(()=>{void examFetch("periode").then(r=>setPeriods(r.items)).catch(()=>{});},[]);
  const load=useCallback(async()=>{
@@ -73,7 +74,7 @@ export function ExamBoard({resource}:{resource:string}){
   catch(e){notify(e instanceof Error?e.message:"Tidak dapat menghapus")}
  }
  if(loading)return <section className="page">Memuat…</section>;
- if(!user||!["admin","kepala_madrasah","operator"].includes(user.role))return <section className="page"><h1>Akses ditolak</h1></section>;
+ if(!user||!allowed)return <section className="page"><h1>Akses ditolak</h1></section>;
  return <section className="page school-page">
   <div className="section-head"><div><h1>{config.title}</h1></div>
   {writable?<button className="btn" type="button" onClick={()=>setEdit("new")}>Tambah Data</button>:null}</div>
@@ -81,7 +82,7 @@ export function ExamBoard({resource}:{resource:string}){
     {config.filter?<label className="school-filter">Periode ujian
      <select value={selected} onChange={e=>{setSelected(e.target.value);setPage(1)}}><option value="">Semua periode</option>{periods.map(p=><option key={p.id} value={p.id}>{String(p.nama)} ({String(p.jenjang_id)})</option>)}</select>
     </label>:null}
-    <div className="school-toolbar-actions"><Link className="btn outline sm" href="/ujian">Dashboard Ujian</Link><Link className="btn outline sm" href="/rapor">Leger & Rapor</Link></div>
+    {!isTeacher?<div className="school-toolbar-actions"><Link className="btn outline sm" href="/ujian">Dashboard Ujian</Link><Link className="btn outline sm" href="/rapor">Leger & Rapor</Link></div>:null}
   </div>
   {error?<p role="alert" className="alert">{error}</p>:null}
   <div className="card"><div className="table-shell" tabIndex={0} role="region" aria-label={config.title}>
@@ -92,7 +93,7 @@ export function ExamBoard({resource}:{resource:string}){
       {f.kind==="relation"&&item[f.name]!=null?(options(f).find(o=>o.value===String(item[f.name]))?.label??String(item[f.name]).slice(0,8)):stringify(item[f.name],f.kind)}
      </td>)}
     {writable?<td><div className="actions"><button type="button" className="btn outline sm" onClick={()=>setEdit(item)}>Ubah</button>
-      <button type="button" className="btn outline sm" onClick={()=>void destroy(item)}>Hapus</button>
+      {!isTeacher?<button type="button" className="btn outline sm" onClick={()=>void destroy(item)}>Hapus</button>:null}
       {resource==="naskah"?<Link className="btn outline sm" href={"/ujian/cetak/naskah?uid="+item.id}>Cetak</Link>:null}
     </div></td>:null}
    </tr>)}</tbody></table>
@@ -132,7 +133,7 @@ function Editor({resource,item,selected,fields,lookups,onClose,onSaved}:{resourc
       <option value="">Pilih…</option>{(f.options??lookups[f.lookup??""]??[]).map(x=><option key={x.value} value={x.value}>{x.label}</option>)}</select>:
      f.kind==="memo"?<textarea rows={3} value={data[f.name]??""} onChange={e=>setData(s=>({...s,[f.name]:e.target.value}))}/>:
      <input required={f.required} type={f.kind==="number"?"number":f.kind==="date"?"date":f.kind==="time"?"time":"text"}
-      step={f.kind==="number"?"0.01":undefined} min={f.kind==="number"?0:undefined} value={data[f.name]??""} onChange={e=>setData(s=>({...s,[f.name]:e.target.value}))}/>}
+      step={f.kind==="number"?(resource==="nilai"?"1":"0.01"):undefined} min={f.kind==="number"?0:undefined} value={data[f.name]??""} onChange={e=>setData(s=>({...s,[f.name]:e.target.value}))}/>}
     </label>)}
    <div className="dialog-actions"><button className="btn outline" type="button" disabled={saving} onClick={onClose}>Batal</button>
      <button className="btn" disabled={saving} type="submit">{saving?"Menyimpan…":"Simpan"}</button></div>
