@@ -18,7 +18,7 @@ export function LoginForm(){
  return <div className="page auth-page"><div className="login-wrap">
   <aside className="login-showcase" aria-label="Madrasah Diniyah Bani Husen">
    <span className="login-showcase-kicker">MADRASAH DINIYAH BANI HUSEN</span>
-   <div className="login-showcase-message"><span className="login-showcase-mark" aria-hidden="true">✦</span><h2>Ilmu yang tumbuh,<br/>adab yang terjaga.</h2><p>Ruang administrasi pendidikan Madrasah Diniyah Bani Husen, Pangandaran.</p></div>
+   <div className="login-showcase-message"><span className="login-showcase-mark" aria-hidden="true">✦</span><h2>Ilmu yang tumbuh, <br/>adab yang terjaga.</h2><p>Ruang administrasi pendidikan Madrasah Diniyah Bani Husen, Pangandaran.</p></div>
    <span className="login-showcase-foot">PANGANDARAN · JAWA BARAT</span>
   </aside>
   <form className="login-card form-grid" onSubmit={e=>void submit(e)}>
@@ -26,7 +26,8 @@ export function LoginForm(){
    {error?<p className="alert" role="alert">{error}</p>:null}
    <label>Nama pengguna<input autoComplete="username" value={username} required onChange={e=>setUsername(e.target.value)} placeholder="Nama pengguna"/></label>
    <label>Kata sandi<input type="password" autoComplete="current-password" value={password} required onChange={e=>setPassword(e.target.value)} placeholder="Kata sandi"/></label>
-   <button className="btn" disabled={busy} type="submit">{busy?"Memproses…":"Masuk ke Sistem"}<span aria-hidden="true">↗</span></button>
+   <button className="btn" disabled={busy} type="submit">{busy?"Memproses…":"Masuk ke Sistem"}<span aria-hidden="true">→</span></button>
+   <p className="login-note"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/></svg> Akses khusus pengguna terdaftar.</p>
   </form>
  </div></div>;
 }
