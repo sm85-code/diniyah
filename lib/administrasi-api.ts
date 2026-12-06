@@ -4,6 +4,9 @@ import {pool} from "./db";
 import {getActor,type Actor} from "./school-auth";
 import {isSchoolAdministrator,ADMISSION_STATES,LETTER_TYPES,validISODate} from "./plan6-8-core";
 import type {PoolClient} from "pg";
+import {isSameOrigin,ORIGIN_REJECTED} from "./same-origin";
+import {dbErrorReply} from "./db-errors";
+import {dateKey} from "./date-key";
 type DB={query:(sql:string,args?:any[])=>Promise<{rows:any[];rowCount:number|null}>};
 class AdminError extends Error{constructor(public status:number,message:string){super(message)}}
 const bad=(n:number,m:string):never=>{throw new AdminError(n,m)};
@@ -19,7 +22,7 @@ async function auth(r:Request){
  if(!isSchoolAdministrator(a.role))bad(403,"Hanya petugas madrasah");
  return a as Actor;
 }
-function origin(r:Request){const o=r.headers.get("origin");if(o){if(o!==new URL(r.url).origin)bad(403,"Origin ditolak");return}if(!["same-origin","none"].includes(r.headers.get("sec-fetch-site")??""))bad(403,"Asal permintaan ditolak")}
+function origin(r:Request){if(!isSameOrigin(r))bad(403,ORIGIN_REJECTED)}
 async function input(r:Request):Promise<Record<string,any>>{const t=await r.text();if(t.length>60000)bad(413,"Data terlalu besar");let v;try{v=JSON.parse(t)}catch{bad(400,"JSON tidak valid")}if(!v||typeof v!=="object"||Array.isArray(v))bad(400,"Data harus objek");return v}
 async function tx<T>(fn:(db:PoolClient)=>Promise<T>):Promise<T>{const db=await pool.connect();try{await db.query("BEGIN");const v=await fn(db);await db.query("COMMIT");return v}catch(e){await db.query("ROLLBACK");throw e}finally{db.release()}}
 async function one(db:DB,sql:string,args:any[],name="Data"){const x=(await db.query(sql,args)).rows[0];if(!x)bad(404,name+" tidak ditemukan");return x}
@@ -90,7 +93,7 @@ async function accept(db:DB,a:Actor,key:string,b:Record<string,any>){
  const kelas=await one(db,"SELECT * FROM kelas WHERE id=$1 AND aktif",[uuid(b.kelas_id)],"Kelas aktif");
  const schoolYear=await one(db,"SELECT mulai,selesai FROM tahun_ajaran WHERE id=$1",[record.tahun_ajaran_id],"Tahun ajaran");
  const entered=b.tanggal_masuk?date(b.tanggal_masuk):null;
- if(entered&&((schoolYear.mulai&&entered<String(schoolYear.mulai).slice(0,10))||(schoolYear.selesai&&entered>String(schoolYear.selesai).slice(0,10))))bad(400,"Tanggal masuk di luar tahun ajaran pendaftaran");
+ if(entered&&((schoolYear.mulai&&entered<dateKey(schoolYear.mulai)!)||(schoolYear.selesai&&entered>dateKey(schoolYear.selesai)!)))bad(400,"Tanggal masuk di luar tahun ajaran pendaftaran");
  if(kelas.jenjang_id!==record.jenjang_id)bad(400,"Kelas tidak sesuai jenjang pendaftaran");
  const duplicate=await db.query("SELECT id FROM santri_master WHERE nama=$1 AND jenis_kelamin=$2 AND tanggal_lahir IS NOT DISTINCT FROM $3::date LIMIT 1",[record.nama,record.jenis_kelamin,record.tanggal_lahir]);
  if(duplicate.rowCount)bad(409,"Ada santri beridentitas sama. Periksa data master sebelum menerima");
@@ -131,23 +134,20 @@ export async function handleAdminApi(r:Request):Promise<Response>{
  const u=new URL(r.url),p=u.pathname.replace(/^\/api\/administrasi\/?/,"").split("/").filter(Boolean),method=r.method.toUpperCase();
  try{
   const a=await auth(r);if(method!=="GET")origin(r);
-  if(method==="GET"&&p.length===1&&p[0]==="meta")return meta(pool as DB);
-  if(method==="GET"&&p.length===1&&p[0]==="dashboard")return summary(pool as DB);
-  if(method==="POST"&&p.length===3&&p[0]==="pendaftaran"&&p[2]==="status"){const b=await input(r);return tx(db=>status(db as DB,a,p[1],b))}
-  if(method==="POST"&&p.length===3&&p[0]==="pendaftaran"&&p[2]==="terima"){const b=await input(r);return tx(db=>accept(db as DB,a,p[1],b))}
-  if(method==="POST"&&p.length===3&&p[0]==="surat"&&p[2]==="terbit")return tx(db=>issue(db as DB,a,p[1]));
+  if(method==="GET"&&p.length===1&&p[0]==="meta")return await meta(pool as DB);
+  if(method==="GET"&&p.length===1&&p[0]==="dashboard")return await summary(pool as DB);
+  if(method==="POST"&&p.length===3&&p[0]==="pendaftaran"&&p[2]==="status"){const b=await input(r);return await tx(db=>status(db as DB,a,p[1],b))}
+  if(method==="POST"&&p.length===3&&p[0]==="pendaftaran"&&p[2]==="terima"){const b=await input(r);return await tx(db=>accept(db as DB,a,p[1],b))}
+  if(method==="POST"&&p.length===3&&p[0]==="surat"&&p[2]==="terbit")return await tx(db=>issue(db as DB,a,p[1]));
   if(!["pendaftaran","surat","arsip"].includes(p[0])||p.length>2)bad(404,"Layanan administrasi tidak dikenal");
   const k=p[0] as K;
-  if(method==="GET")return list(pool as DB,k,u,p[1]);
-  if(method==="POST"&&p.length===1){const b=await input(r);return tx(db=>save(db as DB,a,k,b))}
-  if(method==="PATCH"&&p.length===2){const b=await input(r);return tx(db=>save(db as DB,a,k,b,p[1]))}
-  return bad(405,"Metode tidak didukung");
+  if(method==="GET")return await list(pool as DB,k,u,p[1]);
+  if(method==="POST"&&p.length===1){const b=await input(r);return await tx(db=>save(db as DB,a,k,b))}
+  if(method==="PATCH"&&p.length===2){const b=await input(r);return await tx(db=>save(db as DB,a,k,b,p[1]))}
+  return await bad(405,"Metode tidak didukung");
  }catch(e){
   if(e instanceof AdminError)return J({error:e.message},e.status);
-  const code=(e as {code?:string}).code;
-  if(code==="23505")return J({error:"Nomor surat, arsip, atau pendaftaran sudah digunakan"},409);
-  if(code==="23503")return J({error:"Data rujukan tidak tersedia"},409);
-  if(["23514","22P02","22007"].includes(code??""))return J({error:"Data tidak memenuhi persyaratan"},400);
+  const db=dbErrorReply(e,"Nomor surat, arsip, atau pendaftaran sudah digunakan.");if(db)return J({error:db.error},db.status);
   console.error("admin api",e instanceof Error?e.message:String(e));
   return J({error:"Kesalahan server administrasi"},500);
  }

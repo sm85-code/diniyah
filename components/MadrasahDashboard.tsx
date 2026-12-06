@@ -3,6 +3,7 @@ import Link from "next/link";
 import {useEffect,useState} from "react";
 import {api} from "@/lib/api";
 import {useAuth} from "./Providers";
+import {canOpen} from "@/lib/page-access";
 
 type Summary={santri:number;asatidz:number;wali:number;kelas:number;terdaftar:number;tahun_ajaran:string|null;semester:number|null};
 
@@ -40,7 +41,7 @@ export function MadrasahDashboard(){
   </Link>)}</div>
   <div className="school-section-title school-section-title-secondary"><div><p className="school-eyebrow">AKSES CEPAT</p><h2>Pengelolaan Madrasah</h2></div></div>
   <div className="school-panels">{quickSections.map(section=><div key={section.title} className="school-panel">
-   <h2>{section.title}</h2><p>{section.description}</p><div className="school-quicklinks">{section.links.map(([label,href])=><Link key={href} href={href}>{label}<span aria-hidden="true">↗</span></Link>)}</div>
+   <h2>{section.title}</h2><p>{section.description}</p><div className="school-quicklinks">{section.links.filter(([,href])=>canOpen(user?.role,href)).map(([label,href])=><Link key={href} href={href}>{label}<span aria-hidden="true">↗</span></Link>)}</div>
   </div>)}</div>
  </section>;
 }

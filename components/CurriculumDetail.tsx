@@ -2,6 +2,7 @@
 import {useEffect,useState} from "react";
 import {api} from "@/lib/api";
 import {Dialog} from "./Dialog";
+import {useAuth} from "./Providers";
 
 type CurriculumRow=Record<string,unknown>&{id:string};
 type CurriculumDetails={
@@ -11,6 +12,7 @@ type CurriculumDetails={
  statistik:{jadwal:number;ujian:number;rapor_jenjang_tahun:number};
 };
 export function CurriculumDetail({item,onClose}:{item:CurriculumRow;onClose:()=>void}){
+ const {user}=useAuth(),staff=["admin","kepala_madrasah","operator"].includes(user?.role??"");
  const [data,setData]=useState<CurriculumDetails|null>(null),[error,setError]=useState("");
  useEffect(()=>{let active=true;void api<CurriculumDetails>("/api/madrasah/kurikulum/"+item.id+"?detail=1").then(x=>{if(active)setData(x);}).catch(e=>{if(active)setError(e instanceof Error?e.message:"Rincian kurikulum gagal dimuat.");});return()=>{active=false;};},[item.id]);
  return <Dialog title={"Rincian Kurikulum — "+String(item.nama)} onClose={onClose}>
@@ -20,7 +22,7 @@ export function CurriculumDetail({item,onClose}:{item:CurriculumRow;onClose:()=>
     <p><strong>{String(data.item.nama)}</strong> · {String(data.item.jenjang_id).toUpperCase()} · {String(data.item.tahun_ajaran_nama??data.item.tahun_ajaran_id)}.</p>
     <p><strong>{data.alokasi.length}</strong> alokasi · <strong>{data.alokasi.reduce((s,x)=>s+Number(x.jam_per_minggu),0)}</strong> JP/minggu (akumulasi seluruh kelas).</p>
     <p>{data.statistik.jadwal} jadwal aktif sesuai alokasi dan tahun · {data.statistik.ujian} jadwal ujian sesuai alokasi dan tahun · {data.statistik.rapor_jenjang_tahun} pengesahan rapor jenjang/tahun yang sama.</p>
-    <div className="actions"><a className="btn outline sm" href="/master/alokasi-mapel">Kelola Alokasi & Capaian</a><a className="btn outline sm" href="/master/jadwal">Jadwal</a><a className="btn outline sm" href="/ujian">Ujian</a><a className="btn outline sm" href="/rapor">Rapor</a></div>
+    <div className="actions"><a className="btn outline sm" href="/akademik/alokasi-mapel">Kelola Alokasi & Capaian</a><a className="btn outline sm" href="/akademik/jadwal">Jadwal</a>{staff?<><a className="btn outline sm" href="/ujian">Ujian</a><a className="btn outline sm" href="/rapor">Rapor</a></>:null}</div>
     <h3>Mapel per Kelas & Capaian Pembelajaran</h3>
     <div className="table-shell" role="region" aria-label="Alokasi Kurikulum" tabIndex={0}><table className="data school-table"><thead><tr><th>Kelas</th><th>Mata Pelajaran</th><th>JP/minggu</th><th>Capaian Pembelajaran</th></tr></thead><tbody>
       {data.alokasi.length?data.alokasi.map(x=><tr key={x.id}><td>{x.kelas}</td><td>{x.kode} · {x.mata_pelajaran}</td><td>{x.jam_per_minggu}</td><td>{x.capaian_pembelajaran||"Belum diisi"}</td></tr>):<tr><td colSpan={4}>Belum ada alokasi mata pelajaran.</td></tr>}

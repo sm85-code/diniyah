@@ -1,3 +1,4 @@
+import {isSameOrigin,ORIGIN_REJECTED} from "./same-origin";
 import { db, pool, type DiniyahDatabase } from "./db";
 import { getActor } from "./school-auth";
 import { isSchoolRole } from "./rbac";
@@ -637,16 +638,7 @@ async function currentUser(request: Request, env: Env): Promise<UserRow | null> 
 }
 
 function assertSameOrigin(request: Request): void {
-  if (request.method === "GET" || request.method === "HEAD") return;
-  const origin = request.headers.get("Origin");
-  const expected = new URL(request.url).origin;
-  if (origin) {
-    if (origin !== expected) throw new HttpError(403, "Permintaan ditolak.");
-    return;
-  }
-  const site = request.headers.get("Sec-Fetch-Site");
-  if (site === "same-origin" || site === "none") return;
-  throw new HttpError(403, "Permintaan ditolak.");
+  if (!isSameOrigin(request)) throw new HttpError(403, ORIGIN_REJECTED);
 }
 
 async function readJson(request: Request): Promise<unknown> {

@@ -12,6 +12,8 @@ import {validateMapelChange} from "./mapel-master";
 import {validateCurriculumChange,validateAllocationChange} from "./kurikulum-master";
 import {day,validateRange,validateSemesterWithinYear,preventLinkedIdentityChange,preventOverlap} from "./periode-master";
 import {INSTITUTION_DOCUMENT_CATEGORIES,INSTITUTION_DOCUMENT_MIMES,identityForAuthenticatedUser} from "./master-lembaga";
+import {isSameOrigin,ORIGIN_REJECTED} from "./same-origin";
+import {dateKey} from "./date-key";
 
 type Kind = "text"|"date"|"bool"|"integer"|"choice"|"uuid"|"email"|"time";
 type Field = {name:string;label:string;kind:Kind;required?:boolean;max?:number;options?:string[]};
@@ -175,10 +177,7 @@ function normalize(resource:string,data:Record<string,unknown>,creating:boolean)
  return out;
 }
 function sameOrigin(request:Request) {
- const origin=request.headers.get("origin");
- if(origin) {if(origin!==new URL(request.url).origin)error(403,"Asal permintaan ditolak.");return;}
- const site=request.headers.get("sec-fetch-site");
- if(site!=="same-origin"&&site!=="none")error(403,"Asal permintaan ditolak.");
+ if(!isSameOrigin(request))error(403,ORIGIN_REJECTED);
 }
 async function actorFor(request:Request):Promise<Actor> {
  const user=await getActor(request.headers.get("cookie")??"");
@@ -633,7 +632,7 @@ async function kepalaJenjang(request:Request,actor:Actor):Promise<Response>{
   const old=await db.query("SELECT * FROM kepala_jenjang WHERE jenjang_id=$1 AND aktif FOR UPDATE",[jenjang]);
   const prev=old.rows[0];
   if(prev&&prev.asatidz_id===asatidz){
-   if(mulai!==null&&prev.tanggal_mulai!==null&&String(prev.tanggal_mulai).slice(0,10)!==mulai)error(409,"Tanggal mulai jabatan terdahulu tidak dapat diubah.");
+   if(mulai!==null&&prev.tanggal_mulai!==null&&dateKey(prev.tanggal_mulai)!==mulai)error(409,"Tanggal mulai jabatan terdahulu tidak dapat diubah.");
    if(prev.user_id!==user){
     await db.query("UPDATE kepala_jenjang SET user_id=$2 WHERE id=$1",[prev.id,user]);
     await audit(db,actor,"tautkan-akun","kepala-jenjang",prev.id,{jenjang,user_id:user});
@@ -643,7 +642,7 @@ async function kepalaJenjang(request:Request,actor:Actor):Promise<Response>{
   }
   if(prev){
    if(mulai===null)error(409,"Tanggal mulai pengganti wajib diisi agar riwayat kepala sebelumnya tidak dikarang.");
-   if(prev.tanggal_mulai!==null&&String(prev.tanggal_mulai).slice(0,10)>mulai)error(409,"Tanggal pengganti lebih awal dari kepala sebelumnya.");
+   if(prev.tanggal_mulai!==null&&(dateKey(prev.tanggal_mulai)??"")>mulai)error(409,"Tanggal pengganti lebih awal dari kepala sebelumnya.");
    if(mulai>new Date().toISOString().slice(0,10))error(409,"Tanggal pengganti belum terjadi.");
    await db.query("UPDATE kepala_jenjang SET aktif=false,tanggal_selesai=$2::date WHERE id=$1",[prev.id,mulai]);
   }

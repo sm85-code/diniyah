@@ -6,7 +6,8 @@ import {api} from "@/lib/api";
 import {Providers,useAuth} from "./Providers";
 
 import {RoleSwitcher} from "./RoleSwitcher";
-const ROLE_LABEL:Record<string,string>={admin:"Administrator",kepala_madrasah:"Kepala Madrasah",operator:"Operator",bendahara:"Bendahara",asatidz:"Asatidz",wali:"Wali Santri",bendahara_khataman:"Petugas",bendahara_non_khataman:"Petugas"};
+import {canOpen} from "@/lib/page-access";
+const ROLE_LABEL:Record<string,string>={admin:"Administrator",kepala_madrasah:"Kepala Madrasah",operator:"Operator",bendahara:"Bendahara",asatidz:"Asatidz",wali:"Wali Santri"};
 type NavigationItem={label:string;href:string;roles:string[];glyph:string};
 const groups:{label:string;items:NavigationItem[]}[]=[
  {label:"BERANDA",items:[
@@ -37,6 +38,7 @@ const groups:{label:string;items:NavigationItem[]}[]=[
   {label:"Leger & Rapor",href:"/rapor",roles:["admin","kepala_madrasah","operator"],glyph:"report"}
  ]},
  {label:"PEMBELAJARAN",items:[
+  {label:"Ringkasan Pembelajaran",href:"/pembelajaran",roles:["admin","kepala_madrasah","operator","asatidz"],glyph:"dashboard"},
   {label:"Presensi Harian",href:"/pembelajaran/presensi",roles:["admin","kepala_madrasah","operator","asatidz"],glyph:"calendar"},
   {label:"Jurnal Mengajar",href:"/pembelajaran/jurnal",roles:["admin","kepala_madrasah","operator","asatidz"],glyph:"book"},
   {label:"Capaian Santri",href:"/pembelajaran/capaian",roles:["admin","kepala_madrasah","operator","asatidz"],glyph:"report"},
@@ -95,14 +97,14 @@ function Navigation({children}:{children:ReactNode}){
  const [open,setOpen]=useState(false);
  useEffect(()=>{setOpen(false)},[path]);
  useEffect(()=>{const handler=(event:KeyboardEvent)=>{if(event.key==="Escape")setOpen(false)};window.addEventListener("keydown",handler);return()=>window.removeEventListener("keydown",handler)},[]);
- const visible=groups.map(group=>({...group,items:group.items.filter(item=>user&&item.roles.includes(user.role))})).filter(group=>group.items.length);
+ const visible=groups.map(group=>({...group,items:group.items.filter(item=>user&&item.roles.includes(user.role)&&canOpen(user.role,item.href))})).filter(group=>group.items.length);
  const quickNavigation=[
   {label:"Beranda",href:"/",glyph:"dashboard",roles:["admin","kepala_madrasah","operator","bendahara","asatidz","wali"]},
   {label:"Santri",href:"/master/santri",glyph:"users",roles:["admin","kepala_madrasah","operator","bendahara","asatidz"]},
   {label:"Akademik",href:"/akademik/mata-pelajaran",glyph:"book",roles:["admin","kepala_madrasah","operator","bendahara","asatidz"]},
   {label:"Ujian",href:"/ujian",glyph:"exam",roles:["admin","kepala_madrasah","operator"]},
   {label:"Nilai",href:"/ujian/publikasi",glyph:"exam",roles:["asatidz"]}
- ].filter(item=>user&&item.roles.includes(user.role));
+ ].filter(item=>user&&item.roles.includes(user.role)&&canOpen(user.role,item.href));
  const currentMobileTab=path==="/"?"Beranda":path.startsWith("/master/santri")?"Santri":path.startsWith("/akademik/")?"Akademik":path.startsWith("/ujian")||path.startsWith("/rapor")?(user?.role==="asatidz"?"Nilai":"Ujian"):"Lainnya";
  const current=visible.flatMap(group=>group.items).find(item=>item.href===path)??visible.flatMap(group=>group.items).find(item=>item.href!=="/"&&path.startsWith(item.href+"/"));
  async function logout(){try{await api("/api/keluar",{method:"POST"})}finally{setUser(null);setOpen(false);router.push("/masuk");}}

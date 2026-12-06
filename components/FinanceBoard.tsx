@@ -25,7 +25,7 @@ export function FinanceBoard({resource}:{resource:string}){
  const [meta,setMeta]=useState<Meta|null>(null),[items,setItems]=useState<Row[]>([]),[page,setPage]=useState(1),[total,setTotal]=useState(0),[year,setYear]=useState("");
  const [revision,setRevision]=useState(0),[busy,setBusy]=useState(false),[error,setError]=useState("");
  const [editing,setEditing]=useState<Row|"new"|null>(null),[paying,setPaying]=useState<Row|null>(null),[cancelling,setCancelling]=useState<Row|null>(null),[reason,setReason]=useState("");
- const canRead=["admin","kepala_madrasah","bendahara"].includes(user?.role??""),canWrite=writable(user?.role);
+ const canRead=writable(user?.role),canWrite=canRead;
  const load=useCallback(async()=>{
   if(!canRead)return;setBusy(true);setError("");
   try{const q=new URLSearchParams({page:String(page),size:"50"});if(year&&resource!=="akun")q.set("tahun_ajaran_id",year);

@@ -5,6 +5,8 @@ import {validCorrection} from "@/lib/koreksi-ujian";
 import {invalidatePublicSummary} from "@/lib/public-summary-cache";
 import {createHash,randomBytes} from "node:crypto";
 import {sealCode} from "@/lib/exam-access-crypto";
+import {isSameOrigin,ORIGIN_REJECTED} from "@/lib/same-origin";
+import {verificationProblem} from "@/lib/ujian-calculation";
 export const dynamic="force-dynamic";
 const reply=(d:unknown,status=200)=>Response.json(d,{status,headers:{"Cache-Control":"private, no-store"}});
 const uuid=(x:unknown):x is string=>typeof x==="string"&&/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(x);
@@ -23,11 +25,7 @@ async function handler(r:Request){
  await c.query("BEGIN ISOLATION LEVEL REPEATABLE READ");
  const isWrite=r.method==="POST";
  if(isWrite){
- const host=r.headers.get("host")??u.host;
- const forwardedProto=r.headers.get("x-forwarded-proto");
- const proto=forwardedProto==="https"||forwardedProto==="http"?forwardedProto:u.protocol.slice(0,-1);
- let expected:string;try{expected=new URL(proto+"://"+host).origin}catch{throw new Fail(403,"Origin ditolak")}
- if(r.headers.get("origin")!==expected)throw new Fail(403,"Origin ditolak");
+ if(!isSameOrigin(r))throw new Fail(403,ORIGIN_REJECTED);
  }
  let b:any={};if(isWrite){const raw=await r.text();if(raw.length>120000)throw new Fail(413,"Data terlalu besar");try{b=JSON.parse(raw)}catch{throw new Fail(400,"JSON tidak valid")}}
  const key=isWrite?b.jadwal:id;
@@ -82,7 +80,7 @@ async function handler(r:Request){
  }
  if(typeof b.alasan!=="string"||!b.alasan.trim()||b.alasan.length>500)throw new Fail(400,"Alasan wajib");
  let next:string,snap:any;
- if(action==="verifikasi"){if(!snapshot.length||snapshot.some(x=>x.akhir===null))throw new Fail(409,"Nilai belum lengkap atau bobot tidak 100%");next="Terverifikasi";snap=snapshot}
+ if(action==="verifikasi"){const why=verificationProblem(parts,people,marks);if(why)throw new Fail(409,why);if(!snapshot.length||snapshot.some(x=>x.akhir===null))throw new Fail(409,"Nilai belum lengkap.");next="Terverifikasi";snap=snapshot}
  else if(action==="publikasi"){if(j.publikasi!=="Terverifikasi"||JSON.stringify(normalize(j.snapshot))!==JSON.stringify(normalize(snapshot)))throw new Fail(409,"Verifikasi ulang nilai terbaru");next="Dipublikasikan";snap=j.snapshot}
  else if(action==="tarik"){if(j.publikasi!=="Dipublikasikan")throw new Fail(409,"Belum dipublikasikan");next="Ditarik";snap=j.snapshot}
  else throw new Fail(400,"Aksi tidak dikenal");
