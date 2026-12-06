@@ -19,7 +19,7 @@ type Resource = {table:string;fields:Field[];order:string;read:SchoolRole[];writ
 const staff:SchoolRole[]=["admin","kepala_madrasah","operator"];
 const managers:SchoolRole[]=["admin","kepala_madrasah"];
 const academics:SchoolRole[]=["admin","kepala_madrasah","operator","bendahara","asatidz"];
-const financeRead:SchoolRole[]=["admin","kepala_madrasah","operator","bendahara","asatidz","wali"];
+const financeRead:SchoolRole[]=["admin","kepala_madrasah","operator","bendahara","asatidz"];
 const f=(name:string,label:string,kind:Kind,required=false,max?:number,options?:string[]):Field=>({name,label,kind,required,max,options});
 export const RESOURCES:Record<string,Resource>={
  "jenjang":{table:"jenjang",order:"urutan,nama",read:academics,write:["admin"],fields:[

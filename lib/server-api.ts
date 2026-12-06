@@ -1,4 +1,6 @@
 import { db, pool, type DiniyahDatabase } from "./db";
+import { getActor } from "./school-auth";
+import { isSchoolRole } from "./rbac";
 import { validHeadAssignment, parseHeadJenjang } from "./jenjang-permissions";
 import { hitungIuran, type JenisKelamin } from "./iuran";
 import { hitungNonKhataman } from "./non-khataman";
@@ -447,7 +449,7 @@ async function userInput(body: unknown, creating: boolean) {
   const passwordText = record.password;
   if (!username) throw new HttpError(400, "Nama pengguna 3–32 karakter: huruf, angka, titik, atau garis bawah.");
   if (!displayName) throw new HttpError(400, "Nama tampilan wajib diisi.");
-  if (!role) throw new HttpError(400, "Pilih peran.");
+  if (!role || !isSchoolRole(role)) throw new HttpError(400, "Pilih peran.");
   let password: string | null = null;
   if (typeof passwordText === "string" && passwordText.length > 0) {
     password = parsePassword(passwordText);
@@ -625,7 +627,9 @@ async function currentUser(request: Request, env: Env): Promise<UserRow | null> 
       .bind(row.id).first<{jenjang_id:string}>();
     if (!validHeadAssignment(row.role, linked?.jenjang_id)) return null;
   }
-  return row ?? null;
+  if(!row)return null;
+  const actor=await getActor(request.headers.get("cookie")??"");
+  return actor?{...row,role:actor.role}:null;
 }
 
 function assertSameOrigin(request: Request): void {
