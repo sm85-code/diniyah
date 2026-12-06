@@ -6,6 +6,8 @@ on:
 jobs:
   test:
     runs-on: ubuntu-latest
+    env:
+      DINIYAH_SETUP_KEY: ci-only-exam-access-key
     services:
       postgres:
         image: postgres:18

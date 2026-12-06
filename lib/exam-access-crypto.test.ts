@@ -1,0 +1,2 @@
+import {describe,it,expect,vi} from "vitest";import {sealCode,openCode,codeHash} from "./exam-access-crypto";
+describe("exam access storage",()=>{it("encrypts and binds codes to participant and hash",()=>{vi.stubEnv("DINIYAH_SETUP_KEY","test-only-key");try{const code="a".repeat(32),hash=codeHash(code),sealed=sealCode(code,"p1");expect(sealed).not.toContain(code);expect(openCode(sealed,"p1",hash)).toBe(code);expect(()=>openCode(sealed,"p2",hash)).toThrow();expect(()=>openCode(sealed,"p1",codeHash("b".repeat(32)))).toThrow()}finally{vi.unstubAllEnvs()}})});

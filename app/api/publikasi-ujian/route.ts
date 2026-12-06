@@ -4,6 +4,7 @@ import {examResult,publicRows} from "@/lib/publikasi-core";
 import {validCorrection} from "@/lib/koreksi-ujian";
 import {invalidatePublicSummary} from "@/lib/public-summary-cache";
 import {createHash,randomBytes} from "node:crypto";
+import {sealCode} from "@/lib/exam-access-crypto";
 export const dynamic="force-dynamic";
 const reply=(d:unknown,status=200)=>Response.json(d,{status,headers:{"Cache-Control":"private, no-store"}});
 const uuid=(x:unknown):x is string=>typeof x==="string"&&/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(x);
@@ -69,7 +70,7 @@ async function handler(r:Request){
  if(action==="kode"){
  if(!people.some(p=>p.id===b.peserta_id))throw new Fail(400,"Peserta tidak valid");
  const kode=randomBytes(16).toString("hex");
- await c.query("INSERT INTO ujian_akses_hasil(peserta_id,kode_hash) VALUES($1,$2) ON CONFLICT(peserta_id) DO UPDATE SET kode_hash=excluded.kode_hash,dibuat=now()",[b.peserta_id,createHash("sha256").update(kode).digest("hex")]);
+ await c.query("INSERT INTO ujian_akses_hasil(peserta_id,kode_hash,kode_encrypted) VALUES($1,$2,$3) ON CONFLICT(peserta_id) DO UPDATE SET kode_hash=excluded.kode_hash,kode_encrypted=excluded.kode_encrypted,dibuat=now()",[b.peserta_id,createHash("sha256").update(kode).digest("hex"),sealCode(kode,b.peserta_id)]);
  await c.query("INSERT INTO aktivitas_log(actor_id,aksi,entitas,entitas_id,rincian) VALUES($1,'rotasi-kode','ujian-publikasi',$2,'{}')",[a.id,b.peserta_id]);await c.query("COMMIT");return reply({kode});
  }
  if(typeof b.alasan!=="string"||!b.alasan.trim()||b.alasan.length>500)throw new Fail(400,"Alasan wajib");
