@@ -1,5 +1,27 @@
 /** Translate PostgreSQL errors into clear Indonesian API errors instead of a bare 500. */
-type PgError={code?:string;constraint?:string;table?:string;column?:string};
+type PgError={code?:string;constraint?:string;table?:string;column?:string;detail?:string};
+const TABLE_LABEL:Record<string,string>={
+ riwayat_pendidikan:"riwayat pendidikan (penempatan santri di kelas)",jadwal_pelajaran:"jadwal pelajaran",kalender_akademik:"kalender akademik",
+ semester:"semester",kelas:"kelas",kurikulum:"kurikulum",kurikulum_mapel:"alokasi mapel",mata_pelajaran:"mata pelajaran",tahun_ajaran:"tahun ajaran",
+ asatidz_penugasan:"penugasan asatidz",asatidz_akun:"akun pengguna asatidz",wali_akun:"akun pengguna wali",santri_wali:"hubungan santri dan wali",
+ kepala_jenjang:"kepala jenjang",madrasah_organisasi:"susunan organisasi",asatidz_tugas_tambahan:"tugas tambahan asatidz",
+ presensi_harian:"presensi harian",jurnal_pembelajaran:"jurnal mengajar",capaian_santri:"capaian santri",catatan_kesiswaan:"catatan pembinaan",
+ ujian_periode:"periode ujian",ujian_jadwal:"jadwal ujian",ujian_peserta:"peserta ujian",ujian_ruang:"ruang ujian",ujian_pengawas:"pengawas ujian",
+ ujian_absensi:"absensi ujian",ujian_berita_acara:"berita acara ujian",ujian_naskah:"naskah ujian",ujian_naskah_soal:"naskah ujian",bank_soal:"bank soal",
+ penilaian_komponen:"komponen nilai",penilaian_nilai:"nilai ujian",ujian_detail_koreksi:"detail koreksi ujian",ujian_publikasi:"publikasi hasil ujian",
+ ujian_riwayat_publikasi:"riwayat publikasi hasil ujian",ujian_akses_hasil:"kode akses hasil ujian",rapor_catatan:"catatan rapor",rapor_pengesahan:"rapor yang disahkan",rapor_konfigurasi:"konfigurasi rapor",
+ keuangan_akun:"akun keuangan",keuangan_transaksi:"transaksi keuangan",keuangan_tagihan:"tagihan",keuangan_pembayaran:"pembayaran tagihan",keuangan_bisyarah:"bisyarah",
+ keuangan_anggaran:"anggaran",keuangan_kegiatan:"anggaran kegiatan",administrasi_pendaftaran:"pendaftaran PPDB",administrasi_surat:"surat",administrasi_arsip:"arsip",
+ santri_master:"data santri",wali_santri:"data wali",asatidz:"data asatidz",users:"akun pengguna",
+};
+/** Indonesian reason for "still referenced" errors, e.g. "Tidak dapat dihapus: masih dipakai oleh jadwal ujian." */
+export function inUseMessage(e:unknown):string|null{
+ const err=e as PgError;const d=err?.detail??"";const m=d.match(/referenced from table "([^"]+)"/);
+ const table=m?m[1]:err?.code==="23001"?err.table:undefined;
+ if(!table)return null;
+ const label=TABLE_LABEL[table]??table.replace(/_/g," ");
+ return "Tidak dapat dihapus: data ini masih dipakai oleh "+label+". Hapus atau pindahkan data tersebut dulu, atau nonaktifkan saja.";
+}
 const UNIQUE:Record<string,string>={
  administrasi_arsip_kode_key:"Kode arsip sudah dipakai.",
  administrasi_pendaftaran_nomor_key:"Nomor pendaftaran sudah dipakai.",
@@ -47,7 +69,8 @@ export function dbErrorReply(e:unknown,fallbackDuplicate="Data yang sama sudah a
  if(!code)return null;
  if(code==="23505")return {status:409,error:(constraint&&UNIQUE[constraint])||fallbackDuplicate};
  if(code==="23P01")return {status:409,error:(constraint&&EXCLUDE[constraint])||"Jadwal bentrok dengan jadwal lain."};
- if(code==="23503")return {status:409,error:"Data masih dipakai oleh data lain, atau data rujukan tidak ditemukan."};
+ if(code==="23001")return {status:409,error:inUseMessage(e)??"Tidak dapat dihapus: data ini masih dipakai oleh data lain."};
+ if(code==="23503"){const used=inUseMessage(e);return used?{status:409,error:used}:{status:400,error:"Data rujukan yang dipilih tidak ditemukan. Muat ulang lalu pilih lagi."}}
  if(code==="23502")return {status:400,error:"Ada isian wajib yang masih kosong."};
  if(code==="23514")return {status:400,error:"Isian tidak memenuhi aturan data."};
  if(code==="22007"||code==="22008")return {status:400,error:"Format tanggal atau jam tidak valid."};

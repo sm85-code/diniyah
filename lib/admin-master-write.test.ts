@@ -92,10 +92,11 @@ suite("admin: tulis semua data master/akademik seperti form di browser (PostgreS
    expect({status:r.status,body:r.status===201?"":body}).toEqual({status:201,body:""});
   });
  }
- it("admin dapat menghapus kalender dan jadwal; kelas, kurikulum, mapel, periode memang tidak dihapus (kebijakan lama, bukan batas peran)",async()=>{
+ it("admin dapat menghapus kalender dan jadwal; kelas, kurikulum, mapel, periode yang masih dipakai ditolak 409 dengan alasan",async()=>{
   expect((await call("DELETE","kalender/"+F.kalender,"admin")).status).toBe(200);
   expect((await call("DELETE","jadwal/"+F.jadwal,"admin")).status).toBe(200);
-  for(const [key,fixture] of [["kelas","kelas"],["kurikulum","kurikulum"],["mata-pelajaran","mapel"],["tahun-ajaran","year"]])expect((await call("DELETE",key+"/"+F[fixture],"admin")).status).toBe(403);
+  // Owner rule 2026-12-06: deletable by writers; data still in use is refused with 409 and a reason.
+  for(const [key,fixture] of [["kelas","kelas"],["kurikulum","kurikulum"],["mata-pelajaran","mapel"],["tahun-ajaran","year"]]){const r=await call("DELETE",key+"/"+F[fixture],"admin");const body=await r.json();expect([r.status,key,body.error]).toEqual([409,key,expect.stringMatching(/masih (dipakai|memiliki)/)]);}
  });
  it("peran lain tidak berubah: bendahara dan asatidz tetap tidak boleh menulis, kepala tidak boleh mengubah data global",async()=>{
   for(const role of ["bendahara","guru","wali"])expect((await call("PATCH","kelas/"+F.kelas,role,{nama:"X"})).status).toBe(403);

@@ -151,7 +151,7 @@ export function ReportsBoard(){
     {canLead?<div className="exam-approval"><h2>Pengesahan Rapor</h2>
       {selected.rapor_id?<><p>Rapor sudah disahkan. Pembatalan harus disertai alasan yang akan dicatat dalam log.</p>
        <label>Alasan Pembatalan<input value={reason} maxLength={1000} onChange={e=>setReason(e.target.value)} placeholder="Wajib diisi" /></label>
-       <button className="btn outline" type="button" disabled={busy} onClick={()=>void revoke()}>Batalkan Pengesahan</button></>:
+       <button className="btn outline" type="button" disabled={busy} onClick={()=>void revoke()}>Buka kunci rapor (batalkan pengesahan)</button></>:
        <><p>Pengesahan memerlukan status periode <strong>Selesai</strong>, nilai lengkap, bobot 100%, absensi lengkap, dan keputusan akademik.</p>
        <button className="btn" type="button" disabled={busy||!report.lengkap||report.catatan.keputusan==="Belum Ditetapkan"} onClick={()=>void approve()}>Sahkan Rapor</button></>}
      </div>:null}

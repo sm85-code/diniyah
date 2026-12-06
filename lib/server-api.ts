@@ -1,3 +1,4 @@
+import {dbErrorReply} from "./db-errors";
 import {isSameOrigin,ORIGIN_REJECTED} from "./same-origin";
 import { db, pool, type DiniyahDatabase } from "./db";
 import { getActor } from "./school-auth";
@@ -64,9 +65,10 @@ export async function handleDiniyah(request: Request): Promise<Response> {
     logRequest(request,url,response.status,started);
     return response;
   } catch (error) {
-    const status = error instanceof HttpError ? error.status : 500;
-    const message = error instanceof HttpError ? error.message : "Terjadi kesalahan. Silakan coba lagi.";
-    if (!(error instanceof HttpError)) console.error(JSON.stringify({message:"request failed",path:url.pathname,error:error instanceof Error?error.message:String(error)}));
+    const mapped = error instanceof HttpError ? null : dbErrorReply(error);
+    const status = error instanceof HttpError ? error.status : mapped ? mapped.status : 500;
+    const message = error instanceof HttpError ? error.message : mapped ? mapped.error : "Terjadi kesalahan. Silakan coba lagi.";
+    if (!(error instanceof HttpError) && !mapped) console.error(JSON.stringify({message:"request failed",path:url.pathname,error:error instanceof Error?error.message:String(error)}));
     logRequest(request,url,status,started);
     return json({error:message},status);
   }
@@ -438,6 +440,11 @@ async function deleteUser(request: Request, env: Env, id: string): Promise<Respo
   const existing = await env.DB.prepare("SELECT id, role FROM users WHERE id = ?").bind(id).first<UserRow>();
   if (!existing) throw new HttpError(404, "Pengguna tidak ditemukan.");
   if (existing.role === "admin") await assertNotLastAdmin(env);
+  // Deleting a user would blank actor_id on exam/publication rows (ON DELETE SET NULL). Keep that trail intact.
+  const trail = await env.DB.prepare(
+    "SELECT (SELECT count(*) FROM ujian_publikasi WHERE actor_id = ?) + (SELECT count(*) FROM ujian_riwayat_publikasi WHERE actor_id = ?) + (SELECT count(*) FROM penilaian_nilai WHERE diinput_oleh = ?) + (SELECT count(*) FROM ujian_detail_koreksi WHERE actor_id = ?) + (SELECT count(*) FROM rapor_pengesahan WHERE batal_oleh = ? OR disahkan_oleh = ?) AS n"
+  ).bind(id, id, id, id, id, id).first<{ n: number | string }>();
+  if (Number(trail?.n ?? 0) > 0) throw new HttpError(409, "Akun ini tercatat sebagai penginput nilai atau publikasi ujian. Nonaktifkan akun saja agar jejak nilai tetap utuh.");
   await env.DB.prepare("DELETE FROM users WHERE id = ?").bind(id).run();
   await env.DB.prepare("INSERT INTO aktivitas_log(actor_id,aksi,entitas,entitas_id,rincian) VALUES(?, 'hapus', 'pengguna', ?, '{}'::jsonb)").bind(actor.id,id).run();
   return json({ ok: true });

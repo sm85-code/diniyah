@@ -4,11 +4,19 @@ import {useEffect,useState} from "react";
 import {api} from "@/lib/api";
 import {EXAM_MENU} from "@/lib/ujian-ui";
 import {useAuth,useToast,useConfirm} from "./Providers";
+import {Dialog} from "./Dialog";
 type Period={id:string;nama:string;status:string;jenjang_id:string;mulai:string;selesai:string;peserta:number;jadwal:number};
 const flow:Record<string,string[]>={Draf:["Dijadwalkan"],Dijadwalkan:["Draf","Berlangsung"],Berlangsung:["Selesai"],Selesai:["Berlangsung","Dikunci"],Dikunci:[]};
 export function ExamDashboard(){
  const {user}=useAuth(),notify=useToast(),confirm=useConfirm();
  const [items,setItems]=useState<Period[]>([]),[busy,setBusy]=useState(false),[error,setError]=useState(""),[revision,setRevision]=useState(0);
+ const [unlocking,setUnlocking]=useState<Period|null>(null),[reason,setReason]=useState("");
+ async function unlock(e:React.FormEvent){
+  e.preventDefault();if(!unlocking)return;setBusy(true);
+  try{await api("/api/ujian/status",{method:"POST",body:JSON.stringify({periode_id:unlocking.id,status:"Selesai",alasan:reason})});notify("Kunci periode dibuka");setUnlocking(null);setReason("");setRevision(x=>x+1)}
+  catch(err){notify(err instanceof Error?err.message:"Tidak dapat membuka kunci")}
+  finally{setBusy(false)}
+ }
  const canManage=user?.role==="admin"||user?.role==="kepala_madrasah";
  const canEdit=canManage||user?.role==="operator";
  useEffect(()=>{void api<{items:Period[]}>("/api/ujian/dashboard").then(r=>setItems(r.items)).catch(e=>setError(e instanceof Error?e.message:"Data gagal dimuat"))},[revision]);
@@ -44,6 +52,7 @@ export function ExamDashboard(){
      <Link className="btn outline sm" href={"/ujian/cetak/rekap?periode_id="+p.id}>Rekap</Link>
      <Link className="btn outline sm" href={"/rapor?periode_id="+p.id}>Leger & Rapor</Link>
      {canManage?(flow[p.status]??[]).map(state=><button className="btn sm" disabled={busy} type="button" key={state} onClick={()=>void change(p,state)}>{state}</button>):null}
+     {canManage&&p.status==="Dikunci"?<button className="btn outline sm" disabled={busy} type="button" onClick={()=>{setUnlocking(p);setReason("")}}>Buka kunci</button>:null}
     </div></td></tr>)}
    {items.length===0?<tr><td colSpan={7}>Belum ada periode ujian. Buat periode terlebih dahulu, kemudian isi peserta dan jadwal.</td></tr>:null}
    </tbody></table></div>
@@ -52,5 +61,10 @@ export function ExamDashboard(){
     <div className="exam-nav-grid">{EXAM_MENU.map(m=><Link key={m.path} href={"/ujian/"+m.path}>{m.label}</Link>)}
     {canManage&&<Link href="/ujian/kode-akses">Kode Akses Santri</Link>}<Link href="/rapor">Leger & Rapor</Link></div>
   </div>
+  {unlocking?<Dialog title={"Buka kunci "+unlocking.nama} onClose={()=>setUnlocking(null)}><form className="form-grid school-form" onSubmit={e=>void unlock(e)}>
+   <p>Status kembali menjadi Selesai sehingga nilai, peserta, dan rapor dapat diubah lagi. Hasil yang sudah dipublikasikan di halaman Hasil Ujian tidak berubah; untuk menariknya gunakan Tarik di Publikasi.</p>
+   <label>Alasan membuka kunci<textarea required maxLength={500} rows={3} value={reason} onChange={e=>setReason(e.target.value)}/></label>
+   <div className="dialog-actions"><button className="btn outline" type="button" onClick={()=>setUnlocking(null)}>Kembali</button><button className="btn" type="submit" disabled={busy}>Buka kunci</button></div>
+  </form></Dialog>:null}
  </section>;
 }

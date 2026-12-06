@@ -4,6 +4,7 @@ import Link from "next/link";
 import {useAuth,useToast,useConfirm} from "./Providers";
 import {api} from "@/lib/api";
 import {Dialog} from "./Dialog";
+import {Icon} from "./Icons";
 import {MONEY_CONFIG,type MoneyField} from "@/lib/keuangan-ui";
 import {rupiah} from "@/lib/plan6-8-core";
 type Row={id:string;[key:string]:any};
@@ -42,6 +43,12 @@ export function FinanceBoard({resource}:{resource:string}){
     toast("Transaksi dibatalkan dengan jejak audit");setCancelling(null);setReason("");setRevision(n=>n+1)}
   catch(e){toast(e instanceof Error?e.message:"Tidak dapat membatalkan")}
  }
+ async function remove(row:Row){
+  const extra=resource==="transaksi"?" Jika transaksi ini pembayaran tagihan atau bisyarah, tagihan/bisyarah tersebut kembali belum dibayar.":"";
+  if(!(await confirm({title:"Hapus "+conf.title+"?",description:"Data akan dihapus permanen (tercatat di Log Aktivitas)."+extra+" Data yang masih dipakai data lain tidak dapat dihapus.",confirmLabel:"Hapus",destructive:true})))return;
+  try{await api("/api/keuangan/"+resource+"/"+row.id,{method:"DELETE"});toast("Data dihapus");setRevision(n=>n+1)}
+  catch(e){toast(e instanceof Error?e.message:"Gagal menghapus")}
+ }
  if(loading)return <section className="page">Memuat…</section>;
  if(!canRead)return <section className="page"><h1>Akses ditolak</h1></section>;
  return <section className="page school-page">
@@ -65,6 +72,7 @@ export function FinanceBoard({resource}:{resource:string}){
        {resource!=="transaksi"&&!(resource==="bisyarah"&&row.status==="Dibayar")?<button type="button" className="btn outline sm" onClick={()=>setEditing(row)}>Ubah</button>:null}
        {(resource==="tagihan"&&Number(row.sisa)>0||resource==="bisyarah"&&row.status==="Terutang")?<button className="btn sm" type="button" onClick={()=>setPaying(row)}>Bayar</button>:null}
        {resource==="transaksi"&&row.status==="Aktif"?<button type="button" className="btn outline sm" onClick={()=>setCancelling(row)}>Batalkan</button>:null}
+       <button className="icon-btn danger" title="Hapus" aria-label="Hapus" type="button" onClick={()=>void remove(row)}><Icon name="trash"/></button>
        </div></td>:null}</tr>)}
     </tbody></table>
   </div></div>

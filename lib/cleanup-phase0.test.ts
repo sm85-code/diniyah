@@ -75,3 +75,11 @@ describe("halaman sejajar dengan izin baca API",()=>{
   }
  });
 });
+describe("hapus data yang masih dipakai",()=>{
+ it("409 menyebut pemakainya",()=>{
+  const r=dbErrorReply({code:"23503",detail:'Key (id)=(x) is still referenced from table "riwayat_pendidikan".'});
+  expect(r?.status).toBe(409);expect(r?.error).toContain("riwayat pendidikan");
+  expect(dbErrorReply({code:"23503",detail:'Key (kelas_id)=(x) is not present in table "kelas".'})?.status).toBe(400);
+ });
+});
+describe("RESTRICT (23001)",()=>{it("juga 409 dengan nama pemakai",()=>{expect(dbErrorReply({code:"23001",table:"riwayat_pendidikan"})).toEqual({status:409,error:expect.stringContaining("riwayat pendidikan")})})});
