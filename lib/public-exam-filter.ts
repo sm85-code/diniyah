@@ -11,7 +11,7 @@ export function groupBySubject<T extends PublicExamRow>(rows:readonly T[]):{key:
   if(group)group.rows.push(row);else groups.set(key,{key,mapel:row.mapel,jenjang:row.jenjang,title:row.mapel,rows:[row]});
   const set=levels.get(row.mapel)??new Set<string>();set.add(row.jenjang);levels.set(row.mapel,set);
  }
- return [...groups.values()].map(g=>({...g,title:(levels.get(g.mapel)?.size??0)>1?g.mapel+" - "+(g.jenjang==="ula"?"Ula":g.jenjang==="wustho"?"Wustho":g.jenjang):g.mapel})).sort((a,b)=>a.mapel.localeCompare(b.mapel,"id",{numeric:true})||a.jenjang.localeCompare(b.jenjang,"id"));
+ return [...groups.values()].map(g=>({...g,rows:[...g.rows].sort((a,b)=>a.nama.localeCompare(b.nama,"id",{numeric:true})||a.kelas.localeCompare(b.kelas,"id",{numeric:true})||a.periode.localeCompare(b.periode,"id",{numeric:true})),title:(levels.get(g.mapel)?.size??0)>1?g.mapel+" - "+(g.jenjang==="ula"?"Ula":g.jenjang==="wustho"?"Wustho":g.jenjang):g.mapel})).sort((a,b)=>a.mapel.localeCompare(b.mapel,"id",{numeric:true})||a.jenjang.localeCompare(b.jenjang,"id"));
 }
 export const emptyFilters=():ExamFilters=>({periode:"",jenjang:"",kelas:"",mapel:""});
 export function filterResults<T extends PublicExamRow>(rows:readonly T[],filters:ExamFilters):T[]{

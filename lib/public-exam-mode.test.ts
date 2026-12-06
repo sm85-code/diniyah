@@ -20,3 +20,13 @@ it("rekap santri per jenjang dan periode, mempertahankan nol, nilai kosong dan k
  expect(groupByStudent([a,{...a,nilai:99}])[0].rows[0].marks.get("Fiqih")).toBeNull();
  expect(groupByStudent([])).toEqual([]);
 });
+
+it("mengurutkan nama A–Z di kedua mode tanpa mengubah nilai atau urutan sumber",()=>{
+ const a={nama:"SALSA",periode:"Semester I",jenjang:"ula",kelas:"Ula 2",mapel:"Al-Qur’an Hadits",nilai:27};
+ const rows=[a,{...a,nama:"BARNESH SATRIA BAGASKARA",nilai:79},{...a,nama:"ANINDYA",nilai:56},{...a,nama:"WARDAH",nilai:94}];
+ const expected=["ANINDYA","BARNESH SATRIA BAGASKARA","SALSA","WARDAH"];
+ expect(groupBySubject(rows)[0].rows.map(r=>r.nama)).toEqual(expected);
+ expect(groupBySubject(rows)[0].rows.map(r=>r.nilai)).toEqual([56,79,27,94]);
+ expect(groupByStudent(rows)[0].rows.map(r=>r.nama)).toEqual(expected);
+ expect(rows[0].nama).toBe("SALSA");
+});
