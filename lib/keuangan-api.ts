@@ -4,6 +4,8 @@ import {pool} from "./db";
 import {getActor,type Actor} from "./school-auth";
 import {isFinanceReader,isFinanceWriter,FINANCE_ACCOUNT_TYPES,validISODate,positiveRupiah,nonnegativeRupiah} from "./plan6-8-core";
 import type {PoolClient} from "pg";
+import {isSameOrigin,ORIGIN_REJECTED} from "./same-origin";
+import {dbErrorReply} from "./db-errors";
 type DB={query:(sql:string,args?:any[])=>Promise<{rows:any[];rowCount:number|null}>};
 class FinanceError extends Error{constructor(public status:number,message:string){super(message)}}
 const bad=(s:number,m:string):never=>{throw new FinanceError(s,m)};
@@ -21,11 +23,11 @@ function bool(v:unknown,def=true):boolean{if(v===undefined)return def;if(v===tru
 async function auth(r:Request):Promise<Actor>{
  const a=await getActor(r.headers.get("cookie")??"");if(!a)throw new FinanceError(401,"Silakan login");
  if(a.role==="kepala_madrasah")throw new FinanceError(403,"Keuangan global dikelola Admin dan Bendahara sampai tersedia pemisahan transaksi per jenjang.");
- if(!isFinanceReader(a.role))bad(403,"Keuangan hanya untuk bendahara, administrator dan kepala madrasah");
+ if(!isFinanceReader(a.role))bad(403,"Keuangan hanya untuk Admin dan Bendahara");
  return a as Actor;
 }
 function writer(a:Actor){if(!isFinanceWriter(a.role))bad(403,"Hanya administrator atau bendahara dapat mencatat keuangan")}
-function origin(r:Request){const o=r.headers.get("origin");if(o){if(o!==new URL(r.url).origin)bad(403,"Origin ditolak");return}if(!["same-origin","none"].includes(r.headers.get("sec-fetch-site")??""))bad(403,"Asal permintaan ditolak")}
+function origin(r:Request){if(!isSameOrigin(r))bad(403,ORIGIN_REJECTED)}
 async function input(r:Request):Promise<Record<string,any>>{const raw=await r.text();if(raw.length>40000)bad(413,"Data terlalu besar");let v;try{v=JSON.parse(raw)}catch{bad(400,"JSON tidak valid")}if(!v||typeof v!=="object"||Array.isArray(v))bad(400,"JSON harus objek");return v}
 async function tx<T>(fn:(db:PoolClient)=>Promise<T>):Promise<T>{const db=await pool.connect();try{await db.query("BEGIN");const result=await fn(db);await db.query("COMMIT");return result}catch(e){await db.query("ROLLBACK");throw e}finally{db.release()}}
 async function one(db:DB,sql:string,args:any[],name="Data"){const row=(await db.query(sql,args)).rows[0];if(!row)bad(404,name+" tidak ditemukan");return row}
@@ -155,22 +157,19 @@ export async function handleFinanceApi(r:Request):Promise<Response>{
  const url=new URL(r.url),p=url.pathname.replace(/^\/api\/keuangan\/?/,"").split("/").filter(Boolean),method=r.method.toUpperCase();
  try{
   const a=await auth(r);if(method!=="GET")origin(r);
-  if(method==="GET"&&p.length===1&&p[0]==="meta")return meta(pool as DB);
-  if(method==="GET"&&p.length===1&&p[0]==="dashboard")return dashboard(pool as DB,a,url);
-  if(method==="POST"&&p.length===3&&p[2]==="bayar"&&["tagihan","bisyarah"].includes(p[0])){const b=await input(r);return tx(db=>pay(db as DB,a,p[0] as "tagihan"|"bisyarah",p[1],b))}
-  if(method==="POST"&&p.length===3&&p[0]==="transaksi"&&p[2]==="batalkan"){const b=await input(r);return tx(db=>cancel(db as DB,a,p[1],b))}
+  if(method==="GET"&&p.length===1&&p[0]==="meta")return await meta(pool as DB);
+  if(method==="GET"&&p.length===1&&p[0]==="dashboard")return await dashboard(pool as DB,a,url);
+  if(method==="POST"&&p.length===3&&p[2]==="bayar"&&["tagihan","bisyarah"].includes(p[0])){const b=await input(r);return await tx(db=>pay(db as DB,a,p[0] as "tagihan"|"bisyarah",p[1],b))}
+  if(method==="POST"&&p.length===3&&p[0]==="transaksi"&&p[2]==="batalkan"){const b=await input(r);return await tx(db=>cancel(db as DB,a,p[1],b))}
   if(!names.includes(p[0] as K)||p.length>2)bad(404,"Layanan keuangan tidak dikenal");
   const kind=p[0] as K;
-  if(method==="GET")return list(pool as DB,a,kind,url,p[1]);
-  if(method==="POST"&&p.length===1){const b=await input(r);return tx(db=>save(db as DB,a,kind,b))}
-  if(method==="PATCH"&&p.length===2){const b=await input(r);return tx(db=>save(db as DB,a,kind,b,p[1]))}
-  return bad(405,"Metode tidak didukung");
+  if(method==="GET")return await list(pool as DB,a,kind,url,p[1]);
+  if(method==="POST"&&p.length===1){const b=await input(r);return await tx(db=>save(db as DB,a,kind,b))}
+  if(method==="PATCH"&&p.length===2){const b=await input(r);return await tx(db=>save(db as DB,a,kind,b,p[1]))}
+  return await bad(405,"Metode tidak didukung");
  }catch(e){
   if(e instanceof FinanceError)return J({error:e.message},e.status);
-  const code=(e as {code?:string}).code;
-  if(code==="23505")return J({error:"Nomor, kode, atau pembayaran sudah digunakan"},409);
-  if(code==="23503")return J({error:"Data rujukan tidak ditemukan atau masih dipakai"},409);
-  if(["23514","22P02","22007"].includes(code??""))return J({error:"Data tidak sesuai aturan keuangan"},400);
+  const db=dbErrorReply(e,"Nomor, kode, atau pembayaran sudah digunakan.");if(db)return J({error:db.error},db.status);
   console.error("finance api",e instanceof Error?e.message:String(e));return J({error:"Kesalahan server keuangan"},500);
  }
 }

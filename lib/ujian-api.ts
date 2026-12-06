@@ -1,8 +1,11 @@
 import "server-only";
 import {pool} from "./db";
-import {weightedMark,averageMarks,competitionRank} from "./ujian-calculation";
+import {weightedMark,averageMarks,competitionRank,reportProblem} from "./ujian-calculation";
 import {getActor,scopedJenjang,type Actor,type SchoolRole} from "./school-auth";
 import type {PoolClient} from "pg";
+import {isSameOrigin,ORIGIN_REJECTED} from "./same-origin";
+import {dbErrorReply} from "./db-errors";
+import {dateKey} from "./date-key";
 type DB={query:(sql:string,params?:any[])=>Promise<{rows:any[];rowCount:number|null}>};
 class E extends Error {constructor(public status:number,message:string){super(message);}}
 const bad=(status:number,message:string):never=>{throw new E(status,message)};
@@ -35,7 +38,7 @@ const spec:Record<K,{table:string;fields:F[];order:string;write:readonly string[
 const J=(v:any,status=200)=>Response.json(v,{status,headers:{"Cache-Control":"no-store"}});
 function allow(a:Actor,list:readonly string[]){if(!list.includes(a.role))bad(403,"Hak akses tidak mencukupi");}
 async function auth(r:Request):Promise<Actor>{const a=await getActor(r.headers.get("cookie")??"");if(!a)throw new E(401,"Silakan masuk");return a}
-function safe(r:Request){const origin=r.headers.get("origin");if(origin){if(origin!==new URL(r.url).origin)bad(403,"Origin ditolak");return;}if(!["same-origin","none"].includes(r.headers.get("sec-fetch-site")??""))bad(403,"Permintaan tidak diizinkan");}
+function safe(r:Request){if(!isSameOrigin(r))bad(403,ORIGIN_REJECTED);}
 const bodyText=new WeakMap<Request,Promise<string>>();
 // A Request body can be read once; several routes call input() for the same request, so read it once and reuse the text.
 async function input(r:Request):Promise<Record<string,any>>{let p=bodyText.get(r);if(!p){p=r.text();bodyText.set(r,p)}const t=await p;if(t.length>120000)throw new E(413,"Data terlalu besar");try{const x=JSON.parse(t);if(!x||Array.isArray(x)||typeof x!=="object")throw new E(400,"JSON harus objek");return x as Record<string,any>}catch(e){if(e instanceof E)throw e;throw new E(400,"JSON tidak valid")}}
@@ -133,7 +136,7 @@ async function validate(db:DB,a:Actor,k:K,v:any,old?:any){
   if(k==="naskah"){const final=await db.query("SELECT 1 FROM ujian_naskah WHERE jadwal_id=$1 AND status='Final'",[v.jadwal_id]);if(final.rowCount)bad(409,"Naskah final tidak dapat diubah");}
   if(k==="pengawas"){const collision=await db.query("SELECT 1 FROM ujian_pengawas x JOIN ujian_jadwal z ON z.id=x.jadwal_id WHERE x.asatidz_id=$1 AND z.tanggal=$2 AND z.mulai<$4 AND $3<z.selesai AND x.jadwal_id<>$5 LIMIT 1",[v.asatidz_id,j.tanggal,j.mulai,j.selesai,v.jadwal_id]);if(collision.rowCount)bad(409,"Pengawas sudah bertugas pada jadwal lain di jam tersebut");}
  }
- if(k==="jadwal"){const r=await row(db,"SELECT c.jenjang_id AS k,m.jenjang_id AS m FROM kelas c CROSS JOIN mata_pelajaran m WHERE c.id=$1 AND m.id=$2",[v.kelas_id,v.mata_pelajaran_id],"Kelas/mapel");if(r.k!==p.jenjang_id||r.m!==p.jenjang_id)bad(400,"Jenjang jadwal tidak cocok");if(v.mulai>=v.selesai)bad(400,"Jam tidak valid");if(v.tanggal<String(p.mulai).slice(0,10)||v.tanggal>String(p.selesai).slice(0,10))bad(400,"Tanggal di luar periode");}
+ if(k==="jadwal"){const r=await row(db,"SELECT c.jenjang_id AS k,m.jenjang_id AS m FROM kelas c CROSS JOIN mata_pelajaran m WHERE c.id=$1 AND m.id=$2",[v.kelas_id,v.mata_pelajaran_id],"Kelas/mapel");if(r.k!==p.jenjang_id||r.m!==p.jenjang_id)bad(400,"Jenjang jadwal tidak cocok");if(v.mulai>=v.selesai)bad(400,"Jam tidak valid");const mulai=dateKey(p.mulai),selesai=dateKey(p.selesai);if((mulai&&v.tanggal<mulai)||(selesai&&v.tanggal>selesai))bad(400,"Tanggal ujian harus di dalam rentang periode ("+mulai+" s.d. "+selesai+").");}
  if(k==="peserta"){const ok=await db.query("SELECT 1 FROM riwayat_pendidikan r JOIN kelas c ON c.id=r.kelas_id JOIN santri_master s ON s.id=r.santri_id WHERE r.santri_id=$1 AND r.kelas_id=$2 AND r.tahun_ajaran_id=$3 AND r.status='Aktif' AND c.jenjang_id=$4 AND s.aktif",[v.santri_id,v.kelas_id,p.tahun_ajaran_id,p.jenjang_id]);if(!ok.rowCount)bad(400,"Santri bukan siswa aktif kelas/jenjang ini");if(v.ruang_id){const rm=await row(db,"SELECT kapasitas FROM ujian_ruang WHERE id=$1 AND periode_id=$2",[v.ruang_id,v.periode_id],"Ruang");const count=(await db.query("SELECT count(*)::integer AS n FROM ujian_peserta WHERE ruang_id=$1 AND status='Terdaftar' AND santri_id<>$2",[v.ruang_id,v.santri_id])).rows[0].n;if(count>=rm.kapasitas)bad(409,"Ruang penuh");}}
  if(k==="soal"&&old?.id){const used=await db.query("SELECT 1 FROM ujian_naskah_soal x JOIN ujian_naskah n ON n.id=x.naskah_id WHERE x.soal_id=$1 AND n.status=\'Final\' LIMIT 1",[old.id]);if(used.rowCount)bad(409,"Soal digunakan naskah final");}
  if(k==="nilai"||k==="catatan"){
@@ -230,7 +233,7 @@ async function report(db:DB,a:Actor,periodeId:string,pesertaId:string,approved=f
  return J({signed:false,rapor:{profil:profile,periode:per,peserta:student,komponen:parts,bobot:sum,mata_pelajaran,rerata,lengkap,kkm:Number(conf.kkm),minimal_kehadiran:Number(conf.minimal_kehadiran),absensi:{...presence,tercatat:recorded,terjadwal:scheduled,persen:percent},catatan:notes}})}
 async function approve(db:DB,a:Actor,b:any){allow(a,roles.lead);const perId=uuid(b.periode_id),studentId=uuid(b.peserta_id);const p=await unlocked(db,perId);if(p.status!=="Selesai")bad(409,"Periode harus Selesai");const found=await db.query("SELECT 1 FROM rapor_pengesahan WHERE periode_id=$1 AND peserta_id=$2 AND status='Disahkan'",[perId,studentId]);if(found.rowCount)bad(409,"Sudah disahkan");
  const raw=await report(db,a,perId,studentId),v:any=(await raw.json()).rapor;
- if(v.peserta.status!=="Terdaftar")bad(409,"Peserta tidak aktif");if(!v.lengkap)bad(409,"Nilai belum lengkap atau bobot tidak 100%");if(v.catatan.keputusan==="Belum Ditetapkan")bad(409,"Keputusan belum ditetapkan");if(v.absensi.tercatat<v.absensi.terjadwal)bad(409,"Absensi belum lengkap");if(v.absensi.persen!==null&&v.absensi.persen<v.minimal_kehadiran)bad(409,"Kehadiran kurang");
+ if(v.peserta.status!=="Terdaftar")bad(409,"Peserta tidak aktif");if(!v.lengkap)bad(409,reportProblem(v.komponen,v.mata_pelajaran)??"Nilai belum lengkap.");if(v.catatan.keputusan==="Belum Ditetapkan")bad(409,"Keputusan belum ditetapkan");if(v.absensi.tercatat<v.absensi.terjadwal)bad(409,"Absensi belum lengkap");if(v.absensi.persen!==null&&v.absensi.persen<v.minimal_kehadiran)bad(409,"Kehadiran kurang");
  const version=(await db.query("SELECT coalesce(max(versi),0)+1 AS n FROM rapor_pengesahan WHERE periode_id=$1 AND peserta_id=$2",[perId,studentId])).rows[0].n;
  const record=(await db.query("INSERT INTO rapor_pengesahan(periode_id,peserta_id,versi,snapshot,nilai_akhir,disahkan_oleh) VALUES($1,$2,$3,$4::jsonb,$5,$6) RETURNING id",[perId,studentId,version,JSON.stringify(v),v.rerata,a.id])).rows[0];
  await log(db,a,"sahkan","rapor",record.id,{peserta_id:studentId,versi:version});return J({ok:true,id:record.id,versi:version},201)}
@@ -344,5 +347,5 @@ export async function handleExamsApi(r:Request):Promise<Response>{
  if(method==="PATCH"&&parts.length===2)return await tx(async db=>save(db as DB,a,k,await input(r),uuid(parts[1])));
  if(method==="DELETE"&&parts.length===2)return await tx(db=>remove(db as DB,a,k,uuid(parts[1])));
  throw new E(405,"Metode tidak didukung");
- }catch(e){if(e instanceof E)return J({error:e.message},e.status);if(e instanceof Error&&e.message==="JENJANG_FORBIDDEN")return J({error:"Akun kepala madrasah belum terhubung ke jenjang"},403);const sql=(e as {code?:string}).code;if(sql==="23505")return J({error:"Data duplikat atau nomor peserta sudah ada"},409);if(sql==="23503")return J({error:"Data terkait masih dipakai"},409);if(sql==="23P01")return J({error:"Jadwal ujian bentrok"},409);if(["23514","22007","22P02"].includes(sql??""))return J({error:"Data tidak valid"},400);console.error("exam-api:",e instanceof Error?e.message:String(e));return J({error:"Kesalahan server ujian"},500)}
+ }catch(e){if(e instanceof E)return J({error:e.message},e.status);if(e instanceof Error&&e.message==="JENJANG_FORBIDDEN")return J({error:"Akun kepala madrasah belum terhubung ke jenjang"},403);const db=dbErrorReply(e,"Data yang sama sudah ada.");if(db)return J({error:db.error},db.status);console.error("exam-api:",e instanceof Error?e.message:String(e));return J({error:"Kesalahan server ujian"},500)}
 }

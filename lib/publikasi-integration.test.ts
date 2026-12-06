@@ -198,7 +198,7 @@ suite("publikasi integrasi PostgreSQL",()=>{
  });
  it("origin asing ditolak walaupun admin terautentikasi",async()=>{
   const r=await api.POST(new Request(base+"/api/publikasi-ujian",{method:"POST",headers:{cookie:cookie("admin"),origin:"https://foreign.example","content-type":"application/json"},body:JSON.stringify({jadwal,action:"tarik",revisi:5,alasan:"QA foreign"})}));
-  expect(r.status).toBe(403);expect((await r.json()).error).toBe("Origin ditolak");
+  expect(r.status).toBe(403);expect((await r.json()).error).toContain("tidak berasal dari aplikasi Diniyah");
  });
  it("rate limit GET terpisah, 60 per IP, header palsu diabaikan",async()=>{
   freezeMinute();try{

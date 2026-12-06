@@ -22,7 +22,7 @@ export function AdministrationBoard({resource}:{resource:string}){
  const [year,setYear]=useState(""),[revision,setRevision]=useState(0),[busy,setBusy]=useState(false),[error,setError]=useState("");
  const [edit,setEdit]=useState<Row|"new"|null>(null),[accept,setAccept]=useState<Row|null>(null);
  const [kelas,setKelas]=useState(""),[wali,setWali]=useState(""),[tanggal,setTanggal]=useState(today()),[acceptError,setAcceptError]=useState("");
- const authorized=["admin","kepala_madrasah","operator"].includes(user?.role??"");
+ const authorized=["admin","operator"].includes(user?.role??"");
  const load=useCallback(async()=>{
   if(!authorized)return;setBusy(true);setError("");
   const query=new URLSearchParams({page:String(page),size:"50"});if(resource==="pendaftaran"&&year)query.set("tahun_ajaran_id",year);

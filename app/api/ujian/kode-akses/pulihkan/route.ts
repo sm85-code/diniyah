@@ -1,14 +1,14 @@
 import {pool} from "@/lib/db";
 import {getActor,scopedJenjang} from "@/lib/school-auth";
 import {restoreBulk,BULK_MAX_TEXT,BULK_MAX_CODES,extractCodes} from "@/lib/exam-access-bulk";
+import {isSameOrigin,ORIGIN_REJECTED} from "@/lib/same-origin";
 export const dynamic="force-dynamic";
 const reply=(data:unknown,status=200)=>Response.json(data,{status,headers:{"Cache-Control":"private, no-store"}});
 /** Bulk restore: same auth, origin check and jenjang scope as the single restore. The pasted text is never logged or stored. */
 export async function POST(r:Request){
  const actor=await getActor(r.headers.get("cookie")??"");if(!actor)return reply({error:"Silakan masuk"},401);
  if(!["admin","kepala_madrasah"].includes(actor.role))return reply({error:"Akses ditolak"},403);
- const u=new URL(r.url),proto=r.headers.get("x-forwarded-proto")??u.protocol.slice(0,-1),host=r.headers.get("host")??u.host;
- if(r.headers.get("origin")!==proto+"://"+host)return reply({error:"Origin ditolak"},403);
+ if(!isSameOrigin(r))return reply({error:ORIGIN_REJECTED},403);
  let b:any;try{b=await r.json()}catch{return reply({error:"Data tidak valid"},400)}
  if(!b||typeof b.text!=="string"||!b.text.trim())return reply({error:"Tempel teks register terlebih dahulu"},400);
  if(b.text.length>BULK_MAX_TEXT)return reply({error:"Teks terlalu panjang"},413);

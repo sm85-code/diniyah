@@ -3,6 +3,8 @@ import {pool} from "./db";
 import {getActor,scopedJenjang,type Actor} from "./school-auth";
 import type {PoolClient} from "pg";
 import {isoDate,isoDay,within,isLearningStaff,isLearningManager,isLearningEditor,PRESENCE_STATUSES,PROGRESS_AREAS,PROGRESS_STATES,GUIDANCE_TYPES,GUIDANCE_STATES} from "./pembelajaran-core";
+import {isSameOrigin,ORIGIN_REJECTED} from "./same-origin";
+import {dbErrorReply} from "./db-errors";
 type DB={query:(sql:string,values?:any[])=>Promise<{rows:any[];rowCount:number|null}>};
 class Err extends Error{constructor(public status:number,message:string){super(message)}}
 const invalid=(status:number,message:string):never=>{throw new Err(status,message)};
@@ -17,14 +19,15 @@ const EDITORS=["admin","kepala_madrasah","operator"];
 function manager(a:Actor){if(!isLearningManager(a.role))invalid(403,"Hanya administrator atau kepala madrasah")}
 function admin(a:Actor){if(a.role!=="admin")invalid(403,"Hanya administrator")}
 async function actor(r:Request):Promise<Actor>{const a=await getActor(r.headers.get("cookie")??"");if(!a)throw new Err(401,"Silakan masuk");try{scopedJenjang(a)}catch{throw new Err(403,"Akun kepala belum ditautkan ke jenjang")}if(!isLearningStaff(a.role))throw new Err(403,"Akses ditolak");return a}
-function origin(r:Request){const o=r.headers.get("origin");if(o){if(o!==new URL(r.url).origin)invalid(403,"Origin ditolak");return}if(!["same-origin","none"].includes(r.headers.get("sec-fetch-site")??""))invalid(403,"Origin ditolak")}
+function origin(r:Request){if(!isSameOrigin(r))invalid(403,ORIGIN_REJECTED)}
 async function input(r:Request):Promise<Record<string,any>>{const raw=await r.text();if(raw.length>150000)throw new Err(413,"Ukuran terlalu besar");let v:unknown;try{v=JSON.parse(raw)}catch{throw new Err(400,"JSON tidak valid")}if(!v||typeof v!=="object"||Array.isArray(v))throw new Err(400,"JSON harus objek");return v as Record<string,any>}
 async function transaction<T>(fn:(db:PoolClient)=>Promise<T>):Promise<T>{const db=await pool.connect();try{await db.query("BEGIN");const result=await fn(db);await db.query("COMMIT");return result}catch(e){await db.query("ROLLBACK");throw e}finally{db.release()}}
 async function one(db:DB,sql:string,args:any[],name="Data"){const value=(await db.query(sql,args)).rows[0];if(!value)invalid(404,name+" tidak ditemukan");return value}
 async function audit(db:DB,a:Actor,action:string,subject:string,key:string|null,info:unknown={}){await db.query("INSERT INTO aktivitas_log(actor_id,aksi,entitas,entitas_id,rincian) VALUES($1,$2,$3,$4,$5::jsonb)",[a.id,action,subject,key,JSON.stringify(info)])}
 async function teacher(db:DB,a:Actor):Promise<string>{
  if(a.role!=="asatidz")invalid(403,"Bukan akun asatidz");
- const result=await one(db,"SELECT m.asatidz_id FROM asatidz_akun m JOIN users u ON u.id=m.user_id JOIN asatidz x ON x.id=m.asatidz_id WHERE m.user_id=$1 AND u.active AND u.role='asatidz' AND x.aktif",[a.id],"Akun asatidz belum dipetakan");
+ const result=(await db.query("SELECT m.asatidz_id FROM asatidz_akun m JOIN users u ON u.id=m.user_id JOIN asatidz x ON x.id=m.asatidz_id WHERE m.user_id=$1 AND u.active AND u.role='asatidz' AND x.aktif",[a.id])).rows[0];
+ if(!result)invalid(403,"Akun Anda belum terhubung ke data Asatidz yang aktif. Hubungi Admin untuk Pemetaan Akun.");
  return result.asatidz_id;
 }
 async function accessClass(db:DB,a:Actor,kelas:string,sem:string):Promise<void>{
@@ -233,31 +236,29 @@ export async function handleLearningApi(r:Request):Promise<Response>{
  const u=new URL(r.url),parts=u.pathname.replace(/^\/api\/pembelajaran\/?/,"").split("/").filter(Boolean),method=r.method.toUpperCase();
  try{
   const a=await actor(r);if(method!=="GET")origin(r);
-  if(method==="GET"&&parts.length===1&&parts[0]==="meta")return meta(pool as DB,a);
-  if(method==="GET"&&parts.length===1&&parts[0]==="daftar-hadir")return roster(pool as DB,a,u);
-  if(method==="POST"&&parts.length===1&&parts[0]==="daftar-hadir"){const b=await input(r);return transaction(db=>attendance(db as DB,a,b))}
-  if(method==="GET"&&parts.length===1&&parts[0]==="rekap")return u.searchParams.get("xlsx")==="1"?excelRecap(pool as DB,a,u):recap(pool as DB,a,u);
-  if(method==="GET"&&parts.length===2&&parts[0]==="profil")return studentReport(pool as DB,a,parts[1],u);
+  if(method==="GET"&&parts.length===1&&parts[0]==="meta")return await meta(pool as DB,a);
+  if(method==="GET"&&parts.length===1&&parts[0]==="daftar-hadir")return await roster(pool as DB,a,u);
+  if(method==="POST"&&parts.length===1&&parts[0]==="daftar-hadir"){const b=await input(r);return await transaction(db=>attendance(db as DB,a,b))}
+  if(method==="GET"&&parts.length===1&&parts[0]==="rekap")return await (u.searchParams.get("xlsx")==="1"?excelRecap(pool as DB,a,u):recap(pool as DB,a,u));
+  if(method==="GET"&&parts.length===2&&parts[0]==="profil")return await studentReport(pool as DB,a,parts[1],u);
   if(["akun-asatidz","akun-wali"].includes(parts[0])&&parts.length<=2){
    const k=parts[0] as "akun-asatidz"|"akun-wali";
-   if(method==="GET"&&parts.length===1)return accountList(pool as DB,a,k);
-   if(method==="POST"&&parts.length===1){const b=await input(r);return transaction(db=>accountSave(db as DB,a,k,b))}
-   if(method==="DELETE"&&parts.length===2)return transaction(db=>accountDelete(db as DB,a,k,parts[1]));
-   return invalid(405,"Metode tidak didukung");
+   if(method==="GET"&&parts.length===1)return await accountList(pool as DB,a,k);
+   if(method==="POST"&&parts.length===1){const b=await input(r);return await transaction(db=>accountSave(db as DB,a,k,b))}
+   if(method==="DELETE"&&parts.length===2)return await transaction(db=>accountDelete(db as DB,a,k,parts[1]));
+   return await invalid(405,"Metode tidak didukung");
   }
   const k=parts[0] as K;
   if(!Object.hasOwn(schema,k)||parts.length>2)invalid(404,"Halaman tidak ditemukan");
-  if(method==="GET")return list(pool as DB,a,k,u,parts[1]);
-  if(method==="POST"&&parts.length===1){const b=await input(r);return transaction(db=>save(db as DB,a,k,b))}
-  if(method==="PATCH"&&parts.length===2){const b=await input(r);return transaction(db=>save(db as DB,a,k,b,parts[1]))}
-  if(method==="DELETE"&&parts.length===2)return transaction(db=>drop(db as DB,a,k,parts[1]));
-  return invalid(405,"Metode tidak didukung");
+  if(method==="GET")return await list(pool as DB,a,k,u,parts[1]);
+  if(method==="POST"&&parts.length===1){const b=await input(r);return await transaction(db=>save(db as DB,a,k,b))}
+  if(method==="PATCH"&&parts.length===2){const b=await input(r);return await transaction(db=>save(db as DB,a,k,b,parts[1]))}
+  if(method==="DELETE"&&parts.length===2)return await transaction(db=>drop(db as DB,a,k,parts[1]));
+  return await invalid(405,"Metode tidak didukung");
  }catch(e){
   if(e instanceof Err)return respond({error:e.message},e.status);
-  const code=(e as {code?:string}).code;
-  if(code==="23505")return respond({error:"Data duplikat atau jadwal penugasan sudah ada"},409);
-  if(code==="23503")return respond({error:"Data lain masih menggunakan catatan ini"},409);
-  if(["23514","22007","22P02"].includes(code??""))return respond({error:"Data tidak valid"},400);
+  if(e instanceof Error&&e.message==="JENJANG_FORBIDDEN")return respond({error:"Data di luar jenjang Anda"},403);
+  const db=dbErrorReply(e,"Data yang sama sudah tercatat.");if(db)return respond({error:db.error},db.status);
   console.error("learning-api:",e instanceof Error?e.message:String(e));
   return respond({error:"Kesalahan server pembelajaran"},500);
  }

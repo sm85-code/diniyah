@@ -2,13 +2,14 @@ import {pool} from "@/lib/db";
 import {getActor,scopedJenjang} from "@/lib/school-auth";
 import {codeHash,sealCode,openCode} from "@/lib/exam-access-crypto";
 import {randomBytes} from "node:crypto";
+import {isSameOrigin,ORIGIN_REJECTED} from "@/lib/same-origin";
 export const dynamic="force-dynamic";
 const reply=(data:unknown,status=200)=>Response.json(data,{status,headers:{"Cache-Control":"private, no-store"}});
 const base=" FROM ujian_peserta u JOIN santri_master s ON s.id=u.santri_id JOIN ujian_periode p ON p.id=u.periode_id JOIN kelas c ON c.id=u.kelas_id LEFT JOIN ujian_akses_hasil a ON a.peserta_id=u.id WHERE u.status='Terdaftar' AND ($1::text IS NULL OR p.jenjang_id=$1)";
 export async function GET(r:Request){const actor=await getActor(r.headers.get("cookie")??"");if(!actor)return reply({error:"Silakan masuk"},401);if(!["admin","kepala_madrasah"].includes(actor.role))return reply({error:"Akses ditolak"},403);
 const rows=await pool.query("SELECT u.id,s.nama,c.nama kelas,p.nama periode,p.jenjang_id jenjang,CASE WHEN a.kode_hash IS NULL THEN 'Belum dibuat' WHEN a.kode_encrypted IS NULL THEN 'Perlu pemulihan' ELSE 'Tersimpan' END status"+base+" ORDER BY s.nama,u.id",[scopedJenjang(actor)]);return reply({items:rows.rows})}
 export async function POST(r:Request){const actor=await getActor(r.headers.get("cookie")??"");if(!actor)return reply({error:"Silakan masuk"},401);if(!["admin","kepala_madrasah"].includes(actor.role))return reply({error:"Akses ditolak"},403);
-const u=new URL(r.url),proto=r.headers.get("x-forwarded-proto")??u.protocol.slice(0,-1),host=r.headers.get("host")??u.host;if(r.headers.get("origin")!==proto+"://"+host)return reply({error:"Origin ditolak"},403);
+if(!isSameOrigin(r))return reply({error:ORIGIN_REJECTED},403);
 let b:any;try{b=await r.json()}catch{return reply({error:"Data tidak valid"},400)}
 if(!b||!["reveal","create","restore"].includes(b.action)||typeof b.id!=="string"||!/^[a-f0-9-]{36}$/i.test(b.id))return reply({error:"Data tidak valid"},400);
 const c=await pool.connect();try{await c.query("BEGIN");await c.query("SELECT pg_advisory_xact_lock(hashtextextended($1,0))",[b.id]);
