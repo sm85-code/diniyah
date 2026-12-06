@@ -5,6 +5,7 @@ import { validHeadAssignment, parseHeadJenjang } from "./jenjang-permissions";
 import { hitungIuran, type JenisKelamin } from "./iuran";
 import { hitungNonKhataman } from "./non-khataman";
 import { hashPassword, verifyPassword } from "./password";
+import { inactiveAccountMessage } from "./login-status";
 import {
   canEditKhataman,
   parseDisplayName,
@@ -505,8 +506,11 @@ async function login(request: Request, env: Env): Promise<Response> {
     : null;
   const valid = user?.password_hash ? await verifyPassword(password, user.password_hash) : await burnHash(password);
   if (valid && user) {
-    const status = await env.DB.prepare("SELECT active FROM users WHERE id = ?").bind(user.id).first<{active:boolean}>();
-    if (!status?.active) throw new HttpError(403,"Akun ini tidak aktif.");
+    const status = await env.DB.prepare(
+      "SELECT u.active, (SELECT p.status FROM asatidz_pendaftaran p WHERE p.user_id = u.id ORDER BY p.created_at DESC LIMIT 1) AS registration_status FROM users u WHERE u.id = ?",
+    ).bind(user.id).first<{active:boolean;registration_status:string|null}>();
+    // Reached only after the password matched, so these messages never reveal whether an account exists.
+    if (!status?.active) throw new HttpError(403,inactiveAccountMessage(status?.registration_status));
   }
   if (!user || !valid) {
     if (username) {

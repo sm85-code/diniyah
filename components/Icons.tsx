@@ -1,4 +1,4 @@
-export function Icon({ name }: { name: "plus" | "pencil" | "trash" | "logout" | "login" | "refresh" | "coin" | "check" }) {
+export function Icon({ name }: { name: "plus" | "pencil" | "trash" | "logout" | "login" | "refresh" | "coin" | "check" | "dots" }) {
   const common = {
     className: "icon",
     viewBox: "0 0 24 24",
@@ -44,6 +44,15 @@ export function Icon({ name }: { name: "plus" | "pencil" | "trash" | "logout" | 
     return (
       <svg {...common}>
         <path d="M19 12a7 7 0 1 1-2-5l2 2M19 4v5h-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+      </svg>
+    );
+  }
+  if (name === "dots") {
+    return (
+      <svg {...common}>
+        <circle cx="12" cy="5.5" r="1.9" fill="currentColor" />
+        <circle cx="12" cy="12" r="1.9" fill="currentColor" />
+        <circle cx="12" cy="18.5" r="1.9" fill="currentColor" />
       </svg>
     );
   }
