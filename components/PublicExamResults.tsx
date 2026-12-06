@@ -4,7 +4,7 @@ import {emptyFilters,filterFields,filterOptions,filterResults,groupBySubject,typ
 const labels={periode:"Periode ujian",jenjang:"Jenjang",kelas:"Kelas",mapel:"Mata pelajaran"};
 type PrivateRow=PublicExamRow&{komponen:{nama:string;nilai:number|null;catatan:string|null}[];koreksi:{pg_benar:number|null;pg_salah:number|null;pg_kosong:number|null;esai:number|null;catatan:string|null}|null};
 const jenjangLabel=(id:string)=>id==="ula"?"Ula":id==="wustho"?"Wustho":id;
-const show=(n:number|null|undefined)=>n??"—";
+const show=(n:number|null|undefined)=>n==null?"—":Math.round(n);
 export function PublicExamResults(){
  const [items,setItems]=useState<PublicExamRow[]>([]),[filters,setFilters]=useState<ExamFilters>(emptyFilters),[mode,setMode]=useState<"santri"|"mapel">("santri"),[loading,setLoading]=useState(true),[listError,setListError]=useState("");
  const [kode,setKode]=useState(""),[details,setDetails]=useState<PrivateRow[]>([]),[error,setError]=useState(""),[busy,setBusy]=useState(false);
