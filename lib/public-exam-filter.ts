@@ -2,10 +2,16 @@ export const filterFields=["periode","jenjang","kelas","mapel"] as const;
 export type FilterField=typeof filterFields[number];
 export type ExamFilters=Record<FilterField,string>;
 export type PublicExamRow={nama:string;periode:string;jenjang:string;kelas:string;mapel:string;nilai:number|null};
-export function groupBySubject<T extends PublicExamRow>(rows:readonly T[]):{mapel:string;rows:T[]}[]{
- const groups=new Map<string,T[]>();
- for(const row of rows){const key=row.mapel;const group=groups.get(key);if(group)group.push(row);else groups.set(key,[row]);}
- return [...groups.entries()].sort(([a],[b])=>a.localeCompare(b,"id",{numeric:true})).map(([mapel,rows])=>({mapel,rows}));
+export function groupBySubject<T extends PublicExamRow>(rows:readonly T[]):{key:string;mapel:string;jenjang:string;title:string;rows:T[]}[]{
+ const groups=new Map<string,{key:string;mapel:string;jenjang:string;title:string;rows:T[]}>();
+ const levels=new Map<string,Set<string>>();
+ for(const row of rows){
+  const key=JSON.stringify([row.mapel,row.jenjang]);
+  const group=groups.get(key);
+  if(group)group.rows.push(row);else groups.set(key,{key,mapel:row.mapel,jenjang:row.jenjang,title:row.mapel,rows:[row]});
+  const set=levels.get(row.mapel)??new Set<string>();set.add(row.jenjang);levels.set(row.mapel,set);
+ }
+ return [...groups.values()].map(g=>({...g,title:(levels.get(g.mapel)?.size??0)>1?g.mapel+" - "+(g.jenjang==="ula"?"Ula":g.jenjang==="wustho"?"Wustho":g.jenjang):g.mapel})).sort((a,b)=>a.mapel.localeCompare(b.mapel,"id",{numeric:true})||a.jenjang.localeCompare(b.jenjang,"id"));
 }
 export const emptyFilters=():ExamFilters=>({periode:"",jenjang:"",kelas:"",mapel:""});
 export function filterResults<T extends PublicExamRow>(rows:readonly T[],filters:ExamFilters):T[]{

@@ -9,3 +9,5 @@ describe("mode per mapel hasil pribadi",()=>{
  it("menghormati filter aktif",()=>{const groups=groupBySubject(filterResults(authorized,{...emptyFilters(),periode:"Semester 2"}));expect(groups).toHaveLength(1);expect(groups[0].rows).toHaveLength(1);expect(groups[0].rows[0].nilai).toBeNull()});
  it("hasil kosong tidak menciptakan kelompok",()=>{expect(groupBySubject([])).toEqual([]);expect(groupBySubject(filterResults(authorized,{...emptyFilters(),mapel:"Rahasia"}))).toEqual([])});
 });
+
+it("memisahkan mapel sama lintas jenjang dan memberi judul kondisional",()=>{const a={nama:"A",periode:"Semester I",jenjang:"ula",kelas:"Ula 2",mapel:"Fiqih",nilai:0};const groups=groupBySubject([a,{...a,jenjang:"wustho",kelas:"Wustho 1",nilai:80},{...a,mapel:"Hadits"}]);expect(groups.map(g=>g.title)).toEqual(["Fiqih - Ula","Fiqih - Wustho","Hadits"]);expect(groups.map(g=>g.rows.length)).toEqual([1,1,1]);expect(groupBySubject([a])[0].title).toBe("Fiqih")});
