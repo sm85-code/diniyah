@@ -1,19 +1,22 @@
 import {test,expect} from "@playwright/test";
-test("tabel hasil publik adaptif pada HP",async({page})=>{
+test("default periode aktif, semua kelas lintas jenjang dan kolom adaptif HP",async({page})=>{
  await page.setViewportSize({width:360,height:800});
- const rows=[{nama:"MUHAMMAD FARHANUL HAKIM",periode:"Semester I",jenjang:"wustho",kelas:"Wustho 1",mapel:"Fiqih",nilai:29},{nama:"SANTRI LAIN",periode:"Semester I",jenjang:"wustho",kelas:"Wustho 1",mapel:"Hadits",nilai:0}];
- await page.route("**/api/hasil-ujian",r=>r.fulfill({json:{items:rows}}));
+ const a={nama:"SANTRI WUSTHO",periode:"Semester I",jenjang:"wustho",kelas:"Wustho 1",mapel:"Fiqih",nilai:29};
+ const rows=[a,{...a,nama:"SANTRI ULA",jenjang:"ula",kelas:"Ula 2",mapel:"Hadits",nilai:0},{...a,periode:"Semester Lama",nama:"ARSIP"}];
+ await page.route("**/api/hasil-ujian",r=>r.fulfill({json:{items:rows,activePeriods:["Semester I"]}}));
  await page.goto("http://127.0.0.1:3100/hasil-ujian");
  const table=page.locator(".exam-public-list");
- await expect(table.locator("thead th")).toHaveText(["No.","Santri","Mapel","Nilai"]);
- await page.getByLabel("Mata pelajaran").selectOption("Fiqih");
+ await expect(page.getByLabel("Periode ujian")).toHaveValue("Semester I");
+ for(const label of ["Jenjang","Kelas","Mata pelajaran"])await expect(page.getByLabel(label,{exact:true})).toHaveValue("");
+ await expect(table.locator("thead th")).toHaveText(["No.","Santri","Kelas","Mapel","Nilai"]);
+ await expect(table.locator("tbody tr")).toHaveCount(2);
+ await page.getByLabel("Kelas",{exact:true}).selectOption("Wustho 1");
  await expect(table.locator("thead th")).toHaveText(["No.","Santri","Nilai"]);
  await expect(table.locator("tbody tr")).toHaveCount(1);
- await expect(table.getByText("29",{exact:true})).toBeVisible();
  await page.getByRole("button",{name:"Reset filter"}).click();
- await expect(table.locator("thead th")).toHaveText(["No.","Santri","Mapel","Nilai"]);
+ await expect(table.locator("tbody tr")).toHaveCount(2);
  await page.getByRole("button",{name:"Per mata pelajaran"}).click();
  await expect(table).toHaveCount(2);
- for(const t of await table.all())await expect(t.locator("thead th")).toHaveText(["No.","Santri","Nilai"]);
+ for(const t of await table.all())await expect(t.locator("thead th")).toHaveText(["No.","Santri","Kelas","Nilai"]);
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+2)).toBe(true);
 });

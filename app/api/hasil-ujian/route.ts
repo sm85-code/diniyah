@@ -8,7 +8,8 @@ const reply=(data:unknown,status=200)=>Response.json(data,{status,headers:{"Cach
 export async function GET(r:Request){
  try{
  if(!await allowPublicAccess(r,"summary"))return reply({error:"Terlalu banyak permintaan, coba lagi nanti"},429);
- return reply({items:await getPublicSummary()});
+ const [items,active]=await Promise.all([getPublicSummary(),pool.query("SELECT DISTINCT p.nama FROM ujian_periode p JOIN semester s ON s.id=p.semester_id JOIN tahun_ajaran t ON t.id=p.tahun_ajaran_id WHERE s.aktif AND t.aktif AND p.jenis='Semester' ORDER BY p.nama")]);
+ return reply({items,activePeriods:active.rows.map(r=>r.nama)});
  }catch{return reply({error:"Layanan sementara tidak tersedia"},503)}
 }
 export async function POST(r:Request){

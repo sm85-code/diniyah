@@ -18,3 +18,8 @@ export function filterOptions(rows:readonly PublicExamRow[],field:FilterField):s
 export function showSubjectColumn(rows:readonly PublicExamRow[],filters:ExamFilters,mode:"santri"|"mapel"):boolean{
  return mode==="santri"&&!filters.mapel&&filterOptions(rows,"mapel").length>1;
 }
+
+// Active academic semester, supplied by the server; never infer from alphabetical result order.
+export function defaultExamFilters(activePeriods:readonly string[]):ExamFilters{
+ return {...emptyFilters(),periode:activePeriods.length===1?activePeriods[0]:""};
+}
