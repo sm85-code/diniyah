@@ -194,3 +194,6 @@
 .exam-portal .exam-public-list .exam-subject{width:26%}
 .exam-portal .exam-public-list .exam-score{width:2.8rem;white-space:nowrap}
 }
+
+.exam-portal .exam-public-list .exam-class{width:5rem;white-space:nowrap;overflow-wrap:normal;word-break:normal}
+@media(max-width:640px){.exam-portal .exam-public-list .exam-class{width:4.4rem}.exam-portal .exam-public-list:has(.exam-class):has(.exam-subject){min-width:390px}}
