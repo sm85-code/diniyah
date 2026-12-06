@@ -45,3 +45,11 @@ export function groupByStudent(rows:readonly PublicExamRow[]){
  const compare=(a:string,b:string)=>a.localeCompare(b,"id",{numeric:true});
  return [...groups.values()].sort((a,b)=>compare(a.jenjang,b.jenjang)||compare(a.periode,b.periode)).map(g=>({key:g.key,jenjang:g.jenjang,periode:g.periode,subjects:[...g.subjects].sort(compare),rows:[...g.students.values()].sort((a,b)=>compare(a.nama,b.nama)||compare(a.kelas,b.kelas))}));
 }
+
+// Separate tables by class and period, even if the user selects all classes.
+export function groupByClass<T extends PublicExamRow>(rows:readonly T[]){
+ const groups=new Map<string,{key:string;kelas:string;jenjang:string;periode:string;rows:T[]}>();
+ for(const row of rows){const key=JSON.stringify([row.jenjang,row.kelas,row.periode]);let g=groups.get(key);if(!g){g={key,kelas:row.kelas,jenjang:row.jenjang,periode:row.periode,rows:[]};groups.set(key,g)}g.rows.push(row)}
+ const cmp=(a:string,b:string)=>a.localeCompare(b,"id",{numeric:true});
+ return [...groups.values()].sort((a,b)=>cmp(a.jenjang,b.jenjang)||cmp(a.kelas,b.kelas)||cmp(a.periode,b.periode));
+}
