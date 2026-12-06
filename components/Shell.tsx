@@ -32,8 +32,7 @@ const groups:{label:string;items:NavigationItem[]}[]=[
  {label:"UJIAN & HASIL BELAJAR",items:[
   {label:"Ujian",href:"/ujian",roles:["admin","kepala_madrasah","operator"],glyph:"exam"},
   {label:"Input Nilai",href:"/ujian/publikasi",roles:["asatidz"],glyph:"exam"},
-  {label:"Input Nilai",href:"/ujian/nilai",roles:["admin","kepala_madrasah","operator"],glyph:"exam"},
-  {label:"Publikasi Hasil Ujian",href:"/ujian/publikasi",roles:["admin","kepala_madrasah","operator"],glyph:"report"},
+  {label:"Input Nilai & Publikasi",href:"/ujian/publikasi",roles:["admin","kepala_madrasah","operator"],glyph:"exam"},
   {label:"Kode Akses Santri",href:"/ujian/kode-akses",roles:["admin","kepala_madrasah"],glyph:"report"},
   {label:"Leger & Rapor",href:"/rapor",roles:["admin","kepala_madrasah","operator"],glyph:"report"}
  ]},
@@ -46,19 +45,19 @@ const groups:{label:string;items:NavigationItem[]}[]=[
   {label:"Rekap Perkembangan",href:"/pembelajaran/rekap",roles:["admin","kepala_madrasah","operator","asatidz"],glyph:"grid"}
  ]},
  {label:"KEUANGAN",items:[
-  {label:"Ringkasan Keuangan",href:"/keuangan",roles:["admin","bendahara"],glyph:"dashboard"},
-  {label:"Buku Kas & Bank",href:"/keuangan/transaksi",roles:["admin","bendahara"],glyph:"report"},
-  {label:"Tagihan & Iuran",href:"/keuangan/tagihan",roles:["admin","bendahara"],glyph:"report"},
-  {label:"Bisyarah Asatidz",href:"/keuangan/bisyarah",roles:["admin","bendahara"],glyph:"users"},
-  {label:"Anggaran",href:"/keuangan/anggaran",roles:["admin","bendahara"],glyph:"grid"},
-  {label:"Bagan Akun",href:"/keuangan/akun",roles:["admin","bendahara"],glyph:"book"},
-  {label:"Anggaran Kegiatan",href:"/keuangan/kegiatan",roles:["admin","bendahara"],glyph:"calendar"}
+  {label:"Ringkasan Keuangan",href:"/keuangan",roles:["admin","bendahara","kepala_madrasah"],glyph:"dashboard"},
+  {label:"Buku Kas & Bank",href:"/keuangan/transaksi",roles:["admin","bendahara","kepala_madrasah"],glyph:"report"},
+  {label:"Tagihan & Iuran",href:"/keuangan/tagihan",roles:["admin","bendahara","kepala_madrasah"],glyph:"report"},
+  {label:"Bisyarah Asatidz",href:"/keuangan/bisyarah",roles:["admin","bendahara","kepala_madrasah"],glyph:"users"},
+  {label:"Anggaran",href:"/keuangan/anggaran",roles:["admin","bendahara","kepala_madrasah"],glyph:"grid"},
+  {label:"Bagan Akun",href:"/keuangan/akun",roles:["admin","bendahara","kepala_madrasah"],glyph:"book"},
+  {label:"Anggaran Kegiatan",href:"/keuangan/kegiatan",roles:["admin","bendahara","kepala_madrasah"],glyph:"calendar"}
  ]},
  {label:"ADMINISTRASI",items:[
-  {label:"Ringkasan Administrasi",href:"/administrasi",roles:["admin","operator"],glyph:"dashboard"},
-  {label:"PPDB & Pendaftaran",href:"/administrasi/pendaftaran",roles:["admin","operator"],glyph:"users"},
-  {label:"Surat Madrasah",href:"/administrasi/surat",roles:["admin","operator"],glyph:"report"},
-  {label:"Arsip",href:"/administrasi/arsip",roles:["admin","operator"],glyph:"history"}
+  {label:"Ringkasan Administrasi",href:"/administrasi",roles:["admin","operator","kepala_madrasah"],glyph:"dashboard"},
+  {label:"PPDB & Pendaftaran",href:"/administrasi/pendaftaran",roles:["admin","operator","kepala_madrasah"],glyph:"users"},
+  {label:"Surat Madrasah",href:"/administrasi/surat",roles:["admin","operator","kepala_madrasah"],glyph:"report"},
+  {label:"Arsip",href:"/administrasi/arsip",roles:["admin","operator","kepala_madrasah"],glyph:"history"}
  ]},
  {label:"PORTAL WALI",items:[
   {label:"Portal Wali Santri",href:"/portal",roles:["wali"],glyph:"users"}
@@ -69,8 +68,8 @@ const groups:{label:string;items:NavigationItem[]}[]=[
   {label:"Jabatan Organisasi",href:"/master/jabatan-organisasi",roles:["admin","kepala_madrasah","operator"],glyph:"users"},
   {label:"Pengguna",href:"/pengguna",roles:["admin"],glyph:"users"},
   {label:"Log Aktivitas",href:"/aktivitas",roles:["admin"],glyph:"history"},
-  {label:"Penugasan Asatidz",href:"/pembelajaran/penugasan",roles:["admin","kepala_madrasah"],glyph:"calendar"},
-  {label:"Pemetaan Akun",href:"/pembelajaran/akun",roles:["admin"],glyph:"users"}
+  {label:"Wali Kelas",href:"/pembelajaran/penugasan",roles:["admin","kepala_madrasah"],glyph:"calendar"},
+  {label:"Hubungkan Akun",href:"/pengguna#hubungkan",roles:["admin"],glyph:"users"}
  ]}
 ];
 function NavGlyph({name}:{name:string}){

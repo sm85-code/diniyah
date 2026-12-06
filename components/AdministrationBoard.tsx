@@ -29,7 +29,7 @@ export function AdministrationBoard({resource}:{resource:string}){
  const [year,setYear]=useState(""),[revision,setRevision]=useState(0),[busy,setBusy]=useState(false),[error,setError]=useState("");
  const [edit,setEdit]=useState<Row|"new"|null>(null),[accept,setAccept]=useState<Row|null>(null);
  const [kelas,setKelas]=useState(""),[wali,setWali]=useState(""),[tanggal,setTanggal]=useState(today()),[acceptError,setAcceptError]=useState("");
- const authorized=["admin","operator"].includes(user?.role??"");
+ const canWrite=["admin","operator"].includes(user?.role??""),authorized=canWrite||user?.role==="kepala_madrasah";
  const load=useCallback(async()=>{
   if(!authorized)return;setBusy(true);setError("");
   const query=new URLSearchParams({page:String(page),size:"50"});if(resource==="pendaftaran"&&year)query.set("tahun_ajaran_id",year);
@@ -70,7 +70,8 @@ export function AdministrationBoard({resource}:{resource:string}){
  const cols=config.fields.filter(f=>f.type!=="memo"&&f.name!=="tempat_lahir"&&f.name!=="telepon_wali");
  return <section className="page school-page">
   <div className="section-head"><div><h1>{config.title}</h1></div><div className="school-toolbar-actions"><Link href="/administrasi" className="btn outline sm">Dashboard</Link>
-   <button className="btn sm" type="button" onClick={()=>setEdit("new")}>Tambah Data</button></div></div>
+   {canWrite?<button className="btn sm" type="button" onClick={()=>setEdit("new")}>Tambah Data</button>:null}</div></div>
+  {!canWrite?<p className="pn-note">Mode lihat saja untuk Kepala Madrasah.</p>:null}
   {resource==="pendaftaran"?<div className="school-toolbar"><label className="school-filter">Tahun Ajaran<select value={year} onChange={e=>{setYear(e.target.value);setPage(1)}}>
    <option value="">Semua Tahun</option>{meta?.tahun.map(x=><option value={x.id} key={x.id}>{x.nama}</option>)}</select></label></div>:null}
   {error?<p className="alert" role="alert">{error}</p>:null}
@@ -79,13 +80,13 @@ export function AdministrationBoard({resource}:{resource:string}){
     {busy?<tr><td colSpan={cols.length+3}>Memuat…</td></tr>:items.length===0?<tr><td colSpan={cols.length+3}>Belum ada data.</td></tr>:
      items.map((item,i)=><tr key={item.id}><td>{(page-1)*50+i+1}</td>{cols.map(f=><td key={f.name}>{getLabel(item,f,meta)}</td>)}
       {resource!=="arsip"?<td>{item.status}</td>:null}
-      <td><div className="actions">
+      <td><div className="actions">{canWrite?<>
        {(resource==="arsip"||resource==="surat"&&item.status==="Draf"||resource==="pendaftaran"&&item.status==="Diajukan")?<button className="btn outline sm" type="button" onClick={()=>setEdit(item)}>Ubah</button>:null}
        {resource==="pendaftaran"&&item.status==="Diajukan"?<button className="btn sm" type="button" onClick={()=>void transition(item,"Diverifikasi")}>Verifikasi</button>:null}
        {resource==="pendaftaran"&&item.status==="Diverifikasi"?<><button className="btn sm" type="button" onClick={()=>{setAccept(item);setKelas("");setWali("");setAcceptError("")}}>Terima</button><button className="btn outline sm" type="button" onClick={()=>void transition(item,"Diajukan")}>Revisi Data</button></>:null}
        {resource==="pendaftaran"&&["Diajukan","Diverifikasi"].includes(item.status)?<button className="btn outline sm" type="button" onClick={()=>void transition(item,"Ditolak")}>Tolak</button>:null}
        {resource==="surat"&&item.status==="Draf"?<button className="btn sm" type="button" onClick={()=>void publish(item)}>Terbitkan</button>:null}
-       {!(resource==="surat"&&item.status==="Terbit"&&user?.role!=="admin")?<button className="icon-btn danger" title="Hapus" aria-label="Hapus" type="button" onClick={()=>void removeItem(item)}><Icon name="trash"/></button>:null}
+       {!(resource==="surat"&&item.status==="Terbit"&&user?.role!=="admin")?<button className="icon-btn danger" title="Hapus" aria-label="Hapus" type="button" onClick={()=>void removeItem(item)}><Icon name="trash"/></button>:null}</>:null}
        {resource==="surat"?<button className="btn outline sm" type="button" onClick={()=>printLetter(item)}>Cetak</button>:null}
       </div></td></tr>)}
    </tbody></table></div></div>

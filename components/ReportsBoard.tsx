@@ -14,8 +14,8 @@ const num=(x:number|null)=>x==null?"—":x.toLocaleString("id-ID",{maximumFracti
 export function ReportsBoard(){
  const {user}=useAuth(),params=useSearchParams(),toast=useToast(),confirm=useConfirm();
  const [periods,setPeriods]=useState<Period[]>([]),[periodId,setPeriodId]=useState(params.get("periode_id")??"");
- const [book,setBook]=useState<Book|null>(null),[participant,setParticipant]=useState(""),[report,setReport]=useState<Report|null>(null);
- const [grades,setGrades]=useState<Record<string,string>>({}),[config,setConfig]=useState({kkm:"75",minimal_kehadiran:"0"});
+ const [book,setBook]=useState<Book|null>(null),[participant,setParticipant]=useState(""),[report,setReport]=useState<Report|null>(null),[checks,setChecks]=useState<{syarat:string;terpenuhi:boolean;keterangan:string}[]>([]);
+ const [config,setConfig]=useState({kkm:"75",minimal_kehadiran:"0"});
  const [note,setNote]=useState({sikap:"",prestasi:"",saran:"",keputusan:"Belum Ditetapkan"});
  const [reason,setReason]=useState(""),[error,setError]=useState(""),[busy,setBusy]=useState(false),[revision,setRevision]=useState(0);
  const canEdit=["admin","kepala_madrasah","operator"].includes(user?.role??"");
@@ -41,12 +41,8 @@ export function ReportsBoard(){
  useEffect(()=>{
   if(!periodId||!participant){setReport(null);return}
   let active=true;
-  void api<{rapor:Report}>("/api/ujian/rapor/"+periodId+"/"+participant).then(d=>{if(!active)return;
-   setReport(d.rapor);const g:Record<string,string>={};
-   for(const subject of d.rapor.mata_pelajaran)for(const c of d.rapor.komponen){
-    const val=subject.nilai[c.id];
-    g[subject.id+":"+c.id]=val==null?"":String(val);
-   }setGrades(g);
+  void api<{rapor:Report;syarat?:{syarat:string;terpenuhi:boolean;keterangan:string}[]}>("/api/ujian/rapor/"+periodId+"/"+participant).then(d=>{if(!active)return;
+   setReport(d.rapor);setChecks(d.syarat??[]);
    setNote({sikap:d.rapor.catatan.sikap,prestasi:d.rapor.catatan.prestasi,saran:d.rapor.catatan.saran,keputusan:d.rapor.catatan.keputusan});
   }).catch(e=>setError(e instanceof Error?e.message:"Rapor gagal dimuat"));
   return()=>{active=false};
@@ -56,17 +52,6 @@ export function ReportsBoard(){
   try{const r=await api<T>(url,{method:"POST",body:JSON.stringify(body)});onOk(r);reload()}
   catch(e){setError(e instanceof Error?e.message:"Operasi gagal")}
   finally{setBusy(false)}
- }
- async function saveGrades(event:FormEvent){
-  event.preventDefault();if(!report||!periodId||!participant)return;
-  const items:Record<string,unknown>[]=[];
-  for(const sub of report.mata_pelajaran)for(const c of report.komponen){
-   const value=grades[sub.id+":"+c.id];if(value===undefined||value==="")continue;
-   if(!Number.isFinite(Number(value))||Number(value)<0||Number(value)>100){setError("Nilai harus 0–100");return}
-   items.push({periode_id:periodId,peserta_id:participant,mata_pelajaran_id:sub.id,komponen_id:c.id,nilai:Number(value),catatan:""});
-  }
-  if(!items.length){toast("Belum ada nilai untuk disimpan");return}
-  await send<{saved:number}>("/api/ujian/nilai-batch",{items},r=>toast(r.saved+" nilai disimpan"));
  }
  async function saveNotes(event:FormEvent){event.preventDefault();if(!report)return;
   const exists=await api<{items:{id:string;peserta_id:string}[]}>("/api/ujian/catatan?periode_id="+periodId+"&peserta_id="+participant+"&size=1");
@@ -96,7 +81,7 @@ export function ReportsBoard(){
     </select></label>
    {periodId?<div className="school-toolbar-actions">
     <Link className="btn outline sm" href={"/ujian/komponen?periode_id="+periodId}>Komponen</Link>
-    <Link className="btn outline sm" href={"/ujian/nilai?periode_id="+periodId}>Input Nilai</Link>
+    <Link className="btn outline sm" href="/ujian/publikasi">Input Nilai</Link>
     <Link className="btn outline sm" href={"/ujian/catatan?periode_id="+periodId}>Catatan Rapor</Link>
     <button className="btn outline sm" type="button" onClick={()=>void downloadExcel()}>Ekspor Excel</button>
     <Link className="btn outline sm" href={"/ujian/cetak/leger?periode_id="+periodId}>Cetak Leger</Link>
@@ -128,16 +113,15 @@ export function ReportsBoard(){
      <div className="school-kpi"><span>Kelengkapan Nilai</span><strong>{report.lengkap?"Lengkap":"Belum"}</strong></div>
      <div className="school-kpi"><span>Rapor</span><strong>{selected.rapor_id?"Sah":"Draf"}</strong></div>
     </div>
-    <form onSubmit={e=>void saveGrades(e)}>
+    <div>
      <h2>Nilai Per Mata Pelajaran</h2>
+     <p className="pn-note">Nilai diisi dan diubah hanya di <Link href="/ujian/publikasi">Input Nilai</Link>, selama periode belum dikunci dan rapor belum disahkan.</p>
      <div className="table-shell"><table className="data school-table"><thead><tr><th>Mata Pelajaran</th>{report.komponen.map(c=><th key={c.id}>{c.nama} ({c.bobot}%)</th>)}<th>Nilai Akhir</th></tr></thead>
       <tbody>{report.mata_pelajaran.map(m=><tr key={m.id}><td>{m.nama}</td>
-       {report.komponen.map(c=><td key={c.id}><input className="exam-grade-input" disabled={!canEdit||!!selected.rapor_id} type="number" min="0" max="100" step="0.01" aria-label={m.nama+" "+c.nama}
-        value={grades[m.id+":"+c.id]??""} onChange={e=>setGrades(g=>({...g,[m.id+":"+c.id]:e.target.value}))}/></td>)}
+       {report.komponen.map(c=><td key={c.id} className="num">{num(m.nilai[c.id]??null)}</td>)}
        <td>{num(m.akhir)}</td></tr>)}{!report.mata_pelajaran.length?<tr><td colSpan={report.komponen.length+2}>Belum ada jadwal mapel untuk kelas ini.</td></tr>:null}</tbody>
      </table></div>
-     {canEdit&&!selected.rapor_id?<div className="dialog-actions"><button type="submit" disabled={busy} className="btn">Simpan Nilai</button></div>:null}
-    </form>
+    </div>
     <form onSubmit={e=>void saveNotes(e)} className="exam-notes">
      <h2>Catatan & Keputusan</h2>
      <div className="exam-form-grid">
@@ -152,8 +136,10 @@ export function ReportsBoard(){
       {selected.rapor_id?<><p>Rapor sudah disahkan. Pembatalan harus disertai alasan yang akan dicatat dalam log.</p>
        <label>Alasan Pembatalan<input value={reason} maxLength={1000} onChange={e=>setReason(e.target.value)} placeholder="Wajib diisi" /></label>
        <button className="btn outline" type="button" disabled={busy} onClick={()=>void revoke()}>Buka kunci rapor (batalkan pengesahan)</button></>:
-       <><p>Pengesahan memerlukan status periode <strong>Selesai</strong>, nilai lengkap, bobot 100%, absensi lengkap, dan keputusan akademik.</p>
-       <button className="btn" type="button" disabled={busy||!report.lengkap||report.catatan.keputusan==="Belum Ditetapkan"} onClick={()=>void approve()}>Sahkan Rapor</button></>}
+       <><p>Syarat pengesahan:</p>
+       <table className="data school-table rapor-syarat"><tbody>{checks.map(c=><tr key={c.syarat}><td aria-label={c.terpenuhi?"Terpenuhi":"Belum terpenuhi"}>{c.terpenuhi?"✓":"✗"}</td><td>{c.syarat}<small style={{display:"block"}}>{c.keterangan}</small></td></tr>)}</tbody></table>
+       {checks.some(c=>!c.terpenuhi)?<p className="pn-note">{checks.filter(c=>!c.terpenuhi).length} syarat belum terpenuhi.</p>:null}
+       <button className="btn" type="button" disabled={busy||!checks.length||checks.some(c=>!c.terpenuhi)} onClick={()=>void approve()}>Sahkan Rapor</button></>}
      </div>:null}
    </div>:null}
   </>:<div className="school-panel"><p>Pilih periode ujian untuk membuka leger dan rapor.</p></div>}

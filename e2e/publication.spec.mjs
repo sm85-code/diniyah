@@ -42,7 +42,7 @@ test("alur publikasi internal dan publik, desktop dan mobile",async({browser},in
  await layout(t,info,"guru-mobile");
  const admin=await actor(browser,"admin",{width:1366,height:768});const a=await admin.newPage();a.on("pageerror",e=>errors.push(e.message));
  await a.goto(base+"/ujian/publikasi");await pick(a);
- await expect(a.getByRole("heading",{name:"Publikasi Hasil Ujian",exact:true})).toBeVisible();
+ await expect(a.getByRole("heading",{name:"Input Nilai & Publikasi",exact:true})).toBeVisible();
  await a.getByLabel("Santri untuk pratinjau").selectOption({label:"QA Santri"});await expect(a.getByRole("heading",{name:"QA Santri"})).toBeVisible();
  await a.getByLabel("Alasan tindakan").fill("QA fixture");await save(a,"verifikasi");await expect(a.getByText("Peserta: 1 · Lengkap: 1 · Status: Terverifikasi")).toBeVisible();
  await save(a,"publikasi");await expect(a.getByText("Peserta: 1 · Lengkap: 1 · Status: Dipublikasikan")).toBeVisible();

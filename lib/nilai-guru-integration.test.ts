@@ -180,7 +180,7 @@ suite("input nilai guru: cakupan, kunci, log (PostgreSQL)",()=>{
   const detail=async(role:string)=>(await pub.GET(new Request(base+"/api/publikasi-ujian?jadwal="+jid,{headers:{cookie:cookie(role)}}))).json();
   expect((await post("guru",{action:"nilai",items:[{peserta_id:pes,komponen_id:comp,nilai:80}]})).status).toBe(200);
   expect((await post("guru",{action:"koreksi",items:[{peserta_id:pes,pg_benar:8,pg_salah:2,pg_kosong:0,esai:null,catatan:"awal"}]})).status).toBe(200);
-  const kode=(await (await post("admin",{action:"kode",revisi:0,peserta_id:pes})).json()).kode;
+  const kode=(await (await (await import("../app/api/ujian/kode-akses/route")).POST(new Request(base+"/api/ujian/kode-akses",{method:"POST",headers:{cookie:cookie("admin"),origin:base,"content-type":"application/json"},body:JSON.stringify({action:"create",id:pes})}))).json()).kode;
   expect((await post("admin",{action:"verifikasi",revisi:0,alasan:"QA"})).status).toBe(200);
   expect((await post("admin",{action:"publikasi",revisi:1,alasan:"QA"})).status).toBe(200);
   const publicView=async()=>{const r=await hasil.POST(new Request(base+"/api/hasil-ujian",{method:"POST",headers:{"x-forwarded-for":"198.51.100.77"},body:JSON.stringify({kode})}));return {status:r.status,body:await r.json()}};

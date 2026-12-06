@@ -27,7 +27,7 @@ async function audit(db:DB,a:Actor,action:string,subject:string,key:string|null,
 async function teacher(db:DB,a:Actor):Promise<string>{
  if(a.role!=="asatidz")invalid(403,"Bukan akun asatidz");
  const result=(await db.query("SELECT m.asatidz_id FROM asatidz_akun m JOIN users u ON u.id=m.user_id JOIN asatidz x ON x.id=m.asatidz_id WHERE m.user_id=$1 AND u.active AND u.role='asatidz' AND x.aktif",[a.id])).rows[0];
- if(!result)invalid(403,"Akun Anda belum terhubung ke data Asatidz yang aktif. Hubungi Admin untuk Pemetaan Akun.");
+ if(!result)invalid(403,"Akun Anda belum terhubung ke data Asatidz yang aktif. Minta Admin menghubungkan akun Anda di Kelola Pengguna.");
  return result.asatidz_id;
 }
 async function accessClass(db:DB,a:Actor,kelas:string,sem:string):Promise<void>{
@@ -35,8 +35,8 @@ async function accessClass(db:DB,a:Actor,kelas:string,sem:string):Promise<void>{
  if(scope){const x=await db.query("SELECT 1 FROM kelas WHERE id=$1 AND jenjang_id=$2",[kelas,scope]);if(!x.rowCount)invalid(403,"Kelas di luar jenjang kepala madrasah.");}
  if(a.role!=="asatidz")return;
  const t=await teacher(db,a);
- const r=await db.query("SELECT 1 FROM asatidz_penugasan WHERE asatidz_id=$1 AND kelas_id=$2 AND semester_id=$3 AND aktif UNION ALL SELECT 1 FROM jadwal_pelajaran WHERE asatidz_id=$1 AND kelas_id=$2 AND semester_id=$3 AND aktif LIMIT 1",[t,kelas,sem]);
- if(!r.rowCount)invalid(403,"Asatidz belum ditugaskan pada kelas dan semester ini");
+ const r=await db.query("SELECT 1 FROM asatidz_penugasan WHERE asatidz_id=$1 AND kelas_id=$2 AND semester_id=$3 AND aktif AND wali_kelas UNION ALL SELECT 1 FROM jadwal_pelajaran WHERE asatidz_id=$1 AND kelas_id=$2 AND semester_id=$3 AND aktif LIMIT 1",[t,kelas,sem]);
+ if(!r.rowCount)invalid(403,"Anda tidak tercatat mengajar di kelas ini pada semester ini (Jadwal Pelajaran) dan bukan wali kelasnya. Hubungi Admin untuk memeriksa Jadwal Pelajaran.");
 }
 async function semester(db:DB,key:string,at?:string){
  const s=await one(db,"SELECT s.*,t.nama AS tahun_ajaran,t.mulai AS tahun_mulai,t.selesai AS tahun_selesai FROM semester s JOIN tahun_ajaran t ON t.id=s.tahun_ajaran_id WHERE s.id=$1",[key],"Semester");
@@ -117,7 +117,7 @@ async function list(db:DB,a:Actor,kind:K,u:URL,key?:string){
   const tid=await teacher(db,a);args.push(tid);const p="$"+args.length;
   if(kind==="penugasan")where.push("t.asatidz_id="+p);
   else if(kind==="jurnal")where.push("j.asatidz_id="+p);
-  else where.push("(EXISTS(SELECT 1 FROM asatidz_penugasan x WHERE x.asatidz_id="+p+" AND x.kelas_id=t.kelas_id AND x.semester_id=t.semester_id AND x.aktif) OR EXISTS(SELECT 1 FROM jadwal_pelajaran x WHERE x.asatidz_id="+p+" AND x.kelas_id=t.kelas_id AND x.semester_id=t.semester_id AND x.aktif))");
+  else where.push("(EXISTS(SELECT 1 FROM asatidz_penugasan x WHERE x.asatidz_id="+p+" AND x.kelas_id=t.kelas_id AND x.semester_id=t.semester_id AND x.aktif AND x.wali_kelas) OR EXISTS(SELECT 1 FROM jadwal_pelajaran x WHERE x.asatidz_id="+p+" AND x.kelas_id=t.kelas_id AND x.semester_id=t.semester_id AND x.aktif))");
  }
  const scope=scopedJenjang(a);
  if(scope){
@@ -159,11 +159,11 @@ async function meta(db:DB,a:Actor){
  const tid=a.role==="asatidz"?await teacher(db,a):null;
  const semesters=(await db.query("SELECT s.id,s.nomor,s.tahun_ajaran_id,t.nama AS tahun_ajaran,s.mulai,s.selesai,s.aktif FROM semester s JOIN tahun_ajaran t ON t.id=s.tahun_ajaran_id ORDER BY t.nama DESC,s.nomor")).rows;
  const scope=scopedJenjang(a);
- const classes=scope?(await db.query("SELECT id,nama,jenjang_id FROM kelas WHERE aktif AND jenjang_id=$1 ORDER BY urutan,nama",[scope])).rows:tid?(await db.query("SELECT DISTINCT c.id,c.nama,c.jenjang_id FROM kelas c WHERE EXISTS(SELECT 1 FROM asatidz_penugasan p WHERE p.kelas_id=c.id AND p.asatidz_id=$1 AND p.aktif) OR EXISTS(SELECT 1 FROM jadwal_pelajaran j WHERE j.kelas_id=c.id AND j.asatidz_id=$1 AND j.aktif) ORDER BY c.jenjang_id,c.nama",[tid])).rows:(await db.query("SELECT id,nama,jenjang_id FROM kelas WHERE aktif ORDER BY jenjang_id,urutan,nama")).rows;
+ const classes=scope?(await db.query("SELECT id,nama,jenjang_id FROM kelas WHERE aktif AND jenjang_id=$1 ORDER BY urutan,nama",[scope])).rows:tid?(await db.query("SELECT DISTINCT c.id,c.nama,c.jenjang_id FROM kelas c WHERE EXISTS(SELECT 1 FROM asatidz_penugasan p WHERE p.kelas_id=c.id AND p.asatidz_id=$1 AND p.aktif AND p.wali_kelas) OR EXISTS(SELECT 1 FROM jadwal_pelajaran j WHERE j.kelas_id=c.id AND j.asatidz_id=$1 AND j.aktif) ORDER BY c.jenjang_id,c.nama",[tid])).rows:(await db.query("SELECT id,nama,jenjang_id FROM kelas WHERE aktif ORDER BY jenjang_id,urutan,nama")).rows;
  const query="SELECT j.id,j.kelas_id,j.semester_id,j.asatidz_id,j.hari,j.mulai,j.selesai,c.nama AS kelas,m.nama AS mapel FROM jadwal_pelajaran j JOIN kelas c ON c.id=j.kelas_id JOIN mata_pelajaran m ON m.id=j.mata_pelajaran_id WHERE j.aktif";
  const schedules=(await db.query(query+(scope?" AND c.jenjang_id=$1":tid?" AND j.asatidz_id=$1":"")+" ORDER BY j.hari,j.mulai LIMIT 3000",scope?[scope]:tid?[tid]:[])).rows;
- const people=scope?(await db.query("SELECT DISTINCT st.id,st.nama,st.nis FROM santri_master st JOIN riwayat_pendidikan r ON r.santri_id=st.id JOIN kelas c ON c.id=r.kelas_id WHERE st.aktif AND c.jenjang_id=$1 ORDER BY st.nama LIMIT 5000",[scope])).rows:isLearningEditor(a.role)?(await db.query("SELECT id,nama,nis FROM santri_master WHERE aktif ORDER BY nama LIMIT 5000")).rows:tid?(await db.query("SELECT DISTINCT st.id,st.nama,st.nis FROM santri_master st JOIN riwayat_pendidikan r ON r.santri_id=st.id WHERE EXISTS(SELECT 1 FROM asatidz_penugasan p JOIN semester s ON s.id=p.semester_id WHERE p.asatidz_id=$1 AND p.kelas_id=r.kelas_id AND s.tahun_ajaran_id=r.tahun_ajaran_id AND p.aktif) OR EXISTS(SELECT 1 FROM jadwal_pelajaran j JOIN semester s ON s.id=j.semester_id WHERE j.asatidz_id=$1 AND j.kelas_id=r.kelas_id AND s.tahun_ajaran_id=r.tahun_ajaran_id AND j.aktif) ORDER BY st.nama LIMIT 5000",[tid])).rows:[];
- const teachers=scope?(await db.query("SELECT DISTINCT a.id,a.nama FROM asatidz a JOIN asatidz_penugasan p ON p.asatidz_id=a.id JOIN kelas c ON c.id=p.kelas_id WHERE a.aktif AND c.jenjang_id=$1 ORDER BY a.nama LIMIT 3000",[scope])).rows:isLearningEditor(a.role)?(await db.query("SELECT id,nama FROM asatidz WHERE aktif ORDER BY nama LIMIT 3000")).rows:[];
+ const people=scope?(await db.query("SELECT DISTINCT st.id,st.nama,st.nis FROM santri_master st JOIN riwayat_pendidikan r ON r.santri_id=st.id JOIN kelas c ON c.id=r.kelas_id WHERE st.aktif AND c.jenjang_id=$1 ORDER BY st.nama LIMIT 5000",[scope])).rows:isLearningEditor(a.role)?(await db.query("SELECT id,nama,nis FROM santri_master WHERE aktif ORDER BY nama LIMIT 5000")).rows:tid?(await db.query("SELECT DISTINCT st.id,st.nama,st.nis FROM santri_master st JOIN riwayat_pendidikan r ON r.santri_id=st.id WHERE EXISTS(SELECT 1 FROM asatidz_penugasan p JOIN semester s ON s.id=p.semester_id WHERE p.asatidz_id=$1 AND p.kelas_id=r.kelas_id AND s.tahun_ajaran_id=r.tahun_ajaran_id AND p.aktif AND p.wali_kelas) OR EXISTS(SELECT 1 FROM jadwal_pelajaran j JOIN semester s ON s.id=j.semester_id WHERE j.asatidz_id=$1 AND j.kelas_id=r.kelas_id AND s.tahun_ajaran_id=r.tahun_ajaran_id AND j.aktif) ORDER BY st.nama LIMIT 5000",[tid])).rows:[];
+ const teachers=scope?(await db.query("SELECT DISTINCT a.id,a.nama FROM asatidz a WHERE a.aktif AND (EXISTS(SELECT 1 FROM jadwal_pelajaran j JOIN kelas c ON c.id=j.kelas_id WHERE j.asatidz_id=a.id AND c.jenjang_id=$1) OR EXISTS(SELECT 1 FROM asatidz_penugasan p JOIN kelas c ON c.id=p.kelas_id WHERE p.asatidz_id=a.id AND c.jenjang_id=$1) OR EXISTS(SELECT 1 FROM kepala_jenjang k WHERE k.asatidz_id=a.id AND k.aktif AND k.jenjang_id=$1)) ORDER BY a.nama LIMIT 3000",[scope])).rows:isLearningEditor(a.role)?(await db.query("SELECT id,nama FROM asatidz WHERE aktif ORDER BY nama LIMIT 3000")).rows:[];
  const guardians=a.role==="admin"?(await db.query("SELECT id,nama FROM wali_santri WHERE aktif ORDER BY nama LIMIT 3000")).rows:[];
  const accounts=a.role==="admin"?(await db.query("SELECT id,username,display_name,role,active FROM users WHERE role IN ('asatidz','wali') ORDER BY display_name LIMIT 500")).rows:[];
  return respond({semesters,kelas:classes,jadwal:schedules,santri:people,asatidz:teachers,wali:guardians,pengguna:accounts,role:a.role});

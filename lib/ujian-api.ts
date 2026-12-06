@@ -1,6 +1,6 @@
 import "server-only";
 import {pool} from "./db";
-import {weightedMark,averageMarks,competitionRank,reportProblem} from "./ujian-calculation";
+import {weightedMark,averageMarks,competitionRank,reportProblem,reportChecklist} from "./ujian-calculation";
 import {getActor,scopedJenjang,type Actor,type SchoolRole} from "./school-auth";
 import type {PoolClient} from "pg";
 import {isSameOrigin,ORIGIN_REJECTED} from "./same-origin";
@@ -57,7 +57,7 @@ async function teacherProfile(db:DB,a:Actor):Promise<{id:string;nama:string;akti
 async function checkTeacherScore(db:DB,a:Actor,v:any){
  if(a.role!=="asatidz")return;
  const ok=await db.query("SELECT 1 FROM ujian_peserta pe WHERE pe.id=$2 AND pe.periode_id=$3 AND pe.status='Terdaftar' AND "+teacherSchedule("$1","pe.periode_id","pe.kelas_id","$4"),[a.id,v.peserta_id,v.periode_id,v.mata_pelajaran_id]);
- if(!ok.rowCount){const g=await teacherProfile(db,a);bad(403,!g?NOT_LINKED:!g.aktif?TEACHER_INACTIVE:"Nilai di luar penugasan mengajar.")}
+ if(!ok.rowCount){const g=await teacherProfile(db,a);bad(403,!g?NOT_LINKED:!g.aktif?TEACHER_INACTIVE:"Nilai di luar mapel yang Anda ajar menurut Jadwal Pelajaran.")}
 }
 function examPredicate(k:K,scope:string):string {
  const v="'"+scope+"'";
@@ -233,7 +233,8 @@ async function report(db:DB,a:Actor,periodeId:string,pesertaId:string,approved=f
  const notes=(await db.query("SELECT sikap,prestasi,saran,keputusan FROM rapor_catatan WHERE periode_id=$1 AND peserta_id=$2",[periodeId,pesertaId])).rows[0]??{sikap:"",prestasi:"",saran:"",keputusan:"Belum Ditetapkan"};
  const conf=(await db.query("SELECT * FROM rapor_konfigurasi WHERE periode_id=$1",[periodeId])).rows[0]??{kkm:75,minimal_kehadiran:0};
  const profile=(await db.query("SELECT p.nama,p.alamat,coalesce((SELECT a.nama FROM kepala_jenjang kj JOIN asatidz a ON a.id=kj.asatidz_id WHERE kj.jenjang_id=$1 AND kj.aktif LIMIT 1),'') AS kepala_madrasah FROM madrasah_profile p WHERE p.id='primary'",[per.jenjang_id])).rows[0];
- return J({signed:false,rapor:{profil:profile,periode:per,peserta:student,komponen:parts,bobot:sum,mata_pelajaran,rerata,lengkap,kkm:Number(conf.kkm),minimal_kehadiran:Number(conf.minimal_kehadiran),absensi:{...presence,tercatat:recorded,terjadwal:scheduled,persen:percent},catatan:notes}})}
+ const rapor={profil:profile,periode:per,peserta:student,komponen:parts,bobot:sum,mata_pelajaran,rerata,lengkap,kkm:Number(conf.kkm),minimal_kehadiran:Number(conf.minimal_kehadiran),absensi:{...presence,tercatat:recorded,terjadwal:scheduled,persen:percent},catatan:notes};
+ return J({signed:false,rapor,syarat:reportChecklist(rapor)})}
 async function approve(db:DB,a:Actor,b:any){allow(a,roles.lead);const perId=uuid(b.periode_id),studentId=uuid(b.peserta_id);const p=await unlocked(db,perId);if(p.status!=="Selesai")bad(409,"Periode harus Selesai");const found=await db.query("SELECT 1 FROM rapor_pengesahan WHERE periode_id=$1 AND peserta_id=$2 AND status='Disahkan'",[perId,studentId]);if(found.rowCount)bad(409,"Sudah disahkan");
  const raw=await report(db,a,perId,studentId),v:any=(await raw.json()).rapor;
  if(v.peserta.status!=="Terdaftar")bad(409,"Peserta tidak aktif");if(!v.lengkap)bad(409,reportProblem(v.komponen,v.mata_pelajaran)??"Nilai belum lengkap.");if(v.catatan.keputusan==="Belum Ditetapkan")bad(409,"Keputusan belum ditetapkan");if(v.absensi.tercatat<v.absensi.terjadwal)bad(409,"Absensi belum lengkap");if(v.absensi.persen!==null&&v.absensi.persen<v.minimal_kehadiran)bad(409,"Kehadiran kurang");

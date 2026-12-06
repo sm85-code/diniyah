@@ -90,11 +90,11 @@ suite("publikasi integrasi PostgreSQL",()=>{
  it("akses modul Ujian asatidz 3dd9626, tanpa membuka API administratif",async()=>{
   nav.cookie="";await expect(page.default()).rejects.toThrow("REDIRECT:/masuk");
   nav.cookie=cookie("asatidz");await expect(page.default()).rejects.toThrow("REDIRECT:/ujian/publikasi");
-  // Teachers have one score-entry page (/ujian/publikasi, shown as "Input Nilai"); the generic score table stays for admin, head and operator.
+  // One score-entry page for every role (/ujian/publikasi, "Input Nilai").
   const nilai=()=>resource.default({params:Promise.resolve({resource:"nilai"})});
   nav.cookie=cookie("asatidz");await expect(nilai()).rejects.toThrow("REDIRECT:/ujian/publikasi");
   nav.cookie=cookie("asatidz");await expect(resource.default({params:Promise.resolve({resource:"periode"})})).rejects.toThrow("REDIRECT:/");
-  nav.cookie=cookie("admin");await expect(nilai()).resolves.toBeTruthy();
+  nav.cookie=cookie("admin");await expect(nilai()).rejects.toThrow("REDIRECT:/ujian/publikasi");
   nav.cookie=cookie("wali");await expect(page.default()).rejects.toThrow("REDIRECT:/");
   expect((await auth.getActor(cookie("asatidz")))?.role).toBe("asatidz");
   for(const resource of ["periode","jadwal","peserta","komponen"])expect((await legacy.handleExamsApi(req("/api/ujian/"+resource,"asatidz"))).status,resource).toBe(403);
@@ -157,7 +157,8 @@ suite("publikasi integrasi PostgreSQL",()=>{
  it("publish, snapshot, tarik, revisi, history, privasi",async()=>{
   const mark=(nilai:number)=>action("asatidz","nilai",{items:[{peserta_id:participant,komponen_id:component,nilai}]});
   expect((await mark(80)).status).toBe(200);
-  const token=await action("admin","kode",{revisi:0,peserta_id:participant});expect(token.status).toBe(200);code=(await token.json()).kode;
+  expect((await action("admin","kode",{revisi:0,peserta_id:participant})).status).toBe(400);
+  const token=await (await import("../app/api/ujian/kode-akses/route")).POST(req("/api/ujian/kode-akses","admin",{action:"create",id:participant}));expect(token.status).toBe(200);code=(await token.json()).kode;
   expect((await lookup(code)).status).toBe(404);
   expect((await action("admin","verifikasi",{revisi:0,alasan:"QA verifikasi"})).status).toBe(200);
   expect((await lookup(code)).status).toBe(404);

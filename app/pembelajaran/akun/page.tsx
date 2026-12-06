@@ -1,4 +1,5 @@
+import {redirect} from "next/navigation";
 import {requireSchoolAccess} from "@/lib/school-auth";
-import {AccountMapping} from "@/components/AccountMapping";
 export const dynamic="force-dynamic";
-export default async function Page(){await requireSchoolAccess(["admin"]);return <AccountMapping/>}
+// Account linking now lives on Kelola Pengguna.
+export default async function Page(){await requireSchoolAccess(["admin"]);redirect("/pengguna#hubungkan")}

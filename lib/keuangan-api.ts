@@ -22,8 +22,8 @@ function choose(v:unknown,options:readonly string[],name:string){if(typeof v!=="
 function bool(v:unknown,def=true):boolean{if(v===undefined)return def;if(v===true||v===false)return v;return bad(400,"Nilai aktif tidak valid")}
 async function auth(r:Request):Promise<Actor>{
  const a=await getActor(r.headers.get("cookie")??"");if(!a)throw new FinanceError(401,"Silakan login");
- if(a.role==="kepala_madrasah")throw new FinanceError(403,"Keuangan global dikelola Admin dan Bendahara sampai tersedia pemisahan transaksi per jenjang.");
- if(!isFinanceReader(a.role))bad(403,"Keuangan hanya untuk Admin dan Bendahara");
+ if(a.role==="kepala_madrasah"&&r.method!=="GET"&&r.method!=="HEAD")throw new FinanceError(403,"Kepala Madrasah hanya dapat melihat Keuangan. Pencatatan dilakukan Admin atau Bendahara.");
+ if(!isFinanceReader(a.role))bad(403,"Keuangan hanya untuk Admin, Bendahara, dan Kepala Madrasah (lihat saja)");
  return a as Actor;
 }
 function writer(a:Actor){if(!isFinanceWriter(a.role))bad(403,"Hanya administrator atau bendahara dapat mencatat keuangan")}
