@@ -238,3 +238,11 @@
 .exam-personal .exam-subject-pick small,.exam-personal .exam-subject-unavailable small{display:block;font-size:10px;font-weight:500;line-height:1.4;margin-top:3px}
 .exam-personal .exam-detail-available{color:#245e43;text-decoration:underline;text-underline-offset:2px}
 .exam-personal .exam-subject-unavailable small{color:#68756c}
+
+/* Consistent public headers: compact two-line subjects, same baseline in both modes. */
+.exam-portal .exam-public-list thead th{height:2.75rem;padding-block:.25rem;line-height:1.15;vertical-align:middle}
+.exam-portal .exam-student-table thead .exam-pivot-score{overflow-wrap:normal;word-break:normal;hyphens:none}
+@media(max-width:640px){
+ .exam-portal .exam-public-list thead th{height:2.5rem;padding-block:.2rem;line-height:1.15;font-size:.72rem}
+ .exam-portal .exam-student-table thead .exam-pivot-score{padding-inline:.2rem}
+}
