@@ -6,13 +6,16 @@ const nav=vi.hoisted(()=>({cookie:"",redirect:vi.fn((path:string)=>{throw new Er
 vi.mock("next/headers",()=>({cookies:async()=>({toString:()=>nav.cookie})}));
 vi.mock("next/navigation",()=>({redirect:nav.redirect}));
 vi.mock("@/components/ExamDashboard",()=>({ExamDashboard:()=>null}));
+vi.mock("@/components/ExamBoard",()=>({ExamBoard:()=>null}));
 const url=process.env.DINIYAH_TEST_DATABASE_URL;
 const suite=url?describe:describe.skip;
 suite("publikasi integrasi PostgreSQL",()=>{
- let db:Pool,api:typeof import("../app/api/publikasi-ujian/route"),pub:typeof import("../app/api/hasil-ujian/route"),legacy:typeof import("./ujian-api"),page:typeof import("../app/ujian/page"),auth:typeof import("./school-auth");
+ let db:Pool,api:typeof import("../app/api/publikasi-ujian/route"),pub:typeof import("../app/api/hasil-ujian/route"),legacy:typeof import("./ujian-api"),page:typeof import("../app/ujian/page"),resource:typeof import("../app/ujian/[resource]/page"),auth:typeof import("./school-auth");
  let year:string,sem:string,cls:string,other:string,subject:string,subject2:string,period:string,jadwal:string,crossClass:string,crossMapel:string,student:string,participant:string,component:string,teacher:string;
  let code:string;
  const base="http://localhost:3000",hash=(x:string)=>createHash("sha256").update(x).digest("hex");
+ // The limiter uses fixed one-minute buckets (Math.floor(Date.now()/60000)). Freeze Date mid-minute so a test that straddles a minute boundary cannot split a bucket and flake; the limiter itself is unchanged.
+ const freezeMinute=()=>{vi.useFakeTimers({toFake:["Date"]});vi.setSystemTime(Math.floor(Date.now()/60000)*60000+30000)};
  const cookie=(role:string)=>"diniyah_session=fixture-"+role;
  const req=(path:string,role?:string,body?:any)=>new Request(base+path,{method:body===undefined?"GET":"POST",headers:{...(role?{cookie:cookie(role)}:{}),...(body===undefined?{}:{origin:base,"content-type":"application/json"})},...(body===undefined?{}:{body:JSON.stringify(body)})});
  const action=(role:string,action:string,extra:any={},j=jadwal)=>api.POST(req("/api/publikasi-ujian",role,{jadwal:j,action,...extra}));
@@ -44,7 +47,7 @@ suite("publikasi integrasi PostgreSQL",()=>{
   jadwal=await schedule(cls,subject,"08:00","09:00");crossClass=await schedule(other,subject,"08:00","09:00");crossMapel=await schedule(cls,subject2,"09:00","10:00");
   participant=await id("INSERT INTO ujian_peserta(periode_id,santri_id,kelas_id,nomor) VALUES($1,$2,$3,'QA-001')",[period,student,cls]);
   component=await id("INSERT INTO penilaian_komponen(periode_id,nama,bobot) VALUES($1,'Ujian',100)",[period]);
-  api=await import("../app/api/publikasi-ujian/route");pub=await import("../app/api/hasil-ujian/route");legacy=await import("./ujian-api");auth=await import("./school-auth");page=await import("../app/ujian/page");
+  api=await import("../app/api/publikasi-ujian/route");pub=await import("../app/api/hasil-ujian/route");legacy=await import("./ujian-api");auth=await import("./school-auth");resource=await import("../app/ujian/[resource]/page");page=await import("../app/ujian/page");
  },30000);
  afterAll(async()=>{if(db)await db.end();if(api)await (await import("./db")).pool.end()});
  it("open Asatidz registration, optional invitations, approval and spam guards behind proxy",async()=>{
@@ -87,9 +90,14 @@ suite("publikasi integrasi PostgreSQL",()=>{
  it("akses modul Ujian asatidz 3dd9626, tanpa membuka API administratif",async()=>{
   nav.cookie="";await expect(page.default()).rejects.toThrow("REDIRECT:/masuk");
   nav.cookie=cookie("asatidz");await expect(page.default()).rejects.toThrow("REDIRECT:/ujian/publikasi");
+  // Teachers have one score-entry page (/ujian/publikasi, shown as "Input Nilai"); the generic score table stays for admin, head and operator.
+  const nilai=()=>resource.default({params:Promise.resolve({resource:"nilai"})});
+  nav.cookie=cookie("asatidz");await expect(nilai()).rejects.toThrow("REDIRECT:/ujian/publikasi");
+  nav.cookie=cookie("asatidz");await expect(resource.default({params:Promise.resolve({resource:"periode"})})).rejects.toThrow("REDIRECT:/");
+  nav.cookie=cookie("admin");await expect(nilai()).resolves.toBeTruthy();
   nav.cookie=cookie("wali");await expect(page.default()).rejects.toThrow("REDIRECT:/");
   expect((await auth.getActor(cookie("asatidz")))?.role).toBe("asatidz");
-  expect((await legacy.handleExamsApi(req("/api/ujian/periode","asatidz"))).status).toBe(403);
+  for(const resource of ["periode","jadwal","peserta","komponen"])expect((await legacy.handleExamsApi(req("/api/ujian/"+resource,"asatidz"))).status,resource).toBe(403);
  });
  it("RBAC jadwal mapel dan kelas, termasuk write langsung",async()=>{
   const list=await (await api.GET(req("/api/publikasi-ujian","asatidz"))).json();expect(list.items.map((x:any)=>x.id)).toEqual([jadwal]);
@@ -171,6 +179,7 @@ suite("publikasi integrasi PostgreSQL",()=>{
   expect((await db.query("SELECT snapshot FROM ujian_riwayat_publikasi WHERE jadwal_id=$1 AND revisi=2",[jadwal])).rows[0].snapshot[0].akhir).toBe(80);
  });
  it("rate limit per IP Caddy, abaikan CF palsu, fallback dan format salah tanpa write",async()=>{
+  freezeMinute();try{
   const count=async()=>Number((await db.query("SELECT coalesce(sum(hits),0) AS n FROM ujian_akses_limit")).rows[0].n);
   const before=await count();
   expect((await lookup("invalid",{"cf-connecting-ip":"192.0.2.9"})).status).toBe(404);
@@ -185,16 +194,19 @@ suite("publikasi integrasi PostgreSQL",()=>{
   expect((await lookup(code,{"x-forwarded-for":ip+", 203.0.113.5"})).status).toBe(200);
   for(let i=0;i<29;i++)expect((await lookup(code,{"cf-connecting-ip":"203.0.113."+i})).status).toBe(200);
   expect((await lookup(code,{})).status).toBe(429);
+  }finally{vi.useRealTimers()}
  });
  it("origin asing ditolak walaupun admin terautentikasi",async()=>{
   const r=await api.POST(new Request(base+"/api/publikasi-ujian",{method:"POST",headers:{cookie:cookie("admin"),origin:"https://foreign.example","content-type":"application/json"},body:JSON.stringify({jadwal,action:"tarik",revisi:5,alasan:"QA foreign"})}));
   expect(r.status).toBe(403);expect((await r.json()).error).toBe("Origin ditolak");
  });
  it("rate limit GET terpisah, 60 per IP, header palsu diabaikan",async()=>{
+  freezeMinute();try{
   const get=(ip:string,cf:string)=>pub.GET(new Request(base+"/api/hasil-ujian",{headers:{"x-forwarded-for":ip,"cf-connecting-ip":cf}}));
   for(let i=0;i<60;i++)expect((await get("192.0.2.60","203.0.113."+i)).status).toBe(200);
   expect((await get("192.0.2.60","203.0.113.99")).status).toBe(429);
   expect((await get("192.0.2.61","203.0.113.99")).status).toBe(200);
+  }finally{vi.useRealTimers()}
  });
  it("regresi leger dan penguncian rapor",async()=>{
   const ledger=await legacy.handleExamsApi(req("/api/ujian/leger/"+period,"admin"));expect(ledger.status).toBe(200);const d=await ledger.json();expect(d.peserta[0].mapel.find((x:any)=>x.id===subject).akhir).toBe(90);expect(d.peserta[0].rerata).toBeNull();

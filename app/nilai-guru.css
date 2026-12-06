@@ -1,0 +1,34 @@
+/* Input Nilai (teacher) and Publikasi Hasil Ujian (admin/head/operator): compact tables sized for a 402px phone. */
+.pn-page .pn-pick{padding:.8rem}
+.pn-page .pn-pick label{display:block;font-size:13px;font-weight:700;color:#3c5a47}
+.pn-page .pn-pick select,.pn-page .pn-actions input{display:block;width:100%;max-width:100%;margin-top:.3rem;min-height:42px;font-size:14px}
+.pn-page .pn-empty{margin:.6rem 0 0;font-size:13px;color:#4d6455}
+.pn-page .pn-meta{margin:.7rem 0 .3rem;font-size:13px;font-weight:700;color:#164737}
+.pn-page .pn-note{margin:.3rem 0 .6rem;font-size:12px;line-height:1.45;color:#4d6455}
+.pn-page .pn-flag{margin:.5rem 0;padding:.45rem .65rem;font-size:13px;border-inline-start:3px solid #b69a63;background:#faf5e8;border-radius:6px}
+.pn-page .pn-h3{margin:0;padding:.55rem .6rem 0;font-size:14px;color:#164737}
+.pn-page .card{margin-top:.5rem}
+/* score inputs */
+.pn-page table.pn-nilai .pn-in{display:block;width:100%;min-width:0;min-height:36px;margin:0;padding:.15rem .1rem;text-align:center;font-size:15px;font-weight:600;border-radius:8px;-moz-appearance:textfield;appearance:textfield}
+.pn-page table.pn-nilai .pn-in::-webkit-outer-spin-button,.pn-page table.pn-nilai .pn-in::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+.pn-page table.pn-nilai .pn-note-in{display:block;width:100%;min-height:34px;margin:0;padding:.2rem .5rem;font-size:13px}
+.pn-page table.pn-nilai tr.pn-r1 td{border-bottom:0!important;padding-bottom:.15rem!important}
+.pn-page table.pn-nilai tr.pn-r2 td{padding-top:0!important}
+.pn-page table.pn-nilai :is(th,td).pn-c-in{padding-left:.15rem!important;padding-right:.15rem!important;text-align:center}
+.pn-page table.pn-nilai th.pn-c-in{font-size:11px!important;overflow-wrap:normal!important;word-break:normal;hyphens:none}
+.pn-page table.pn-nilai th.pn-c-in .pg-sub{font-size:10px}
+.pn-page table.pn-nilai .pn-c-nama{width:27%}
+.pn-page .pn-namerow{display:flex;align-items:flex-start;justify-content:space-between;gap:.15rem}
+.pn-page .pn-namerow .icon-btn{flex:none;width:26px!important;height:26px!important;min-width:26px!important;min-height:26px!important}
+.pn-page table.pn-kor .pn-c-nama{width:26%}
+.pn-page table.pn-nilai :is(th,td).pn-c-akhir{width:2.9rem;text-align:center;font-weight:700}
+.pn-page table.pn-nilai.pn-kor{min-width:0}
+/* one Simpan, kept visible above the phone bottom nav */
+.pn-page .pn-savebar{position:sticky;bottom:calc(76px + env(safe-area-inset-bottom,0px) + 8px);z-index:5;display:flex;align-items:center;justify-content:space-between;gap:.6rem;margin:.6rem 0;padding:.5rem .65rem;background:#fff;border:1px solid #d6e1d4;border-radius:12px;box-shadow:0 6px 18px rgba(9,49,28,.14)}
+.pn-page .pn-savebar span{font-size:12px;color:#4d6455}
+.pn-page .pn-savebar .btn{min-height:40px;white-space:nowrap}
+.pn-page .pn-actions{padding:.8rem}
+.pn-page .pn-actions label{display:block;font-size:13px;font-weight:700;color:#3c5a47}
+.pn-page .pn-action-row{display:flex;flex-wrap:wrap;gap:.4rem;margin-top:.6rem}
+.pn-page .pn-action-row .btn{text-transform:capitalize}
+@media(min-width:921px){.pn-page .pn-savebar{bottom:8px}.pn-page .pn-pick select{max-width:34rem}}

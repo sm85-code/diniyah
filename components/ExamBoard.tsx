@@ -132,7 +132,7 @@ function Editor({resource,item,selected,fields,lookups,onClose,onSaved}:{resourc
       <option value="">Pilih…</option>{(f.options??lookups[f.lookup??""]??[]).map(x=><option key={x.value} value={x.value}>{x.label}</option>)}</select>:
      f.kind==="memo"?<textarea rows={3} value={data[f.name]??""} onChange={e=>setData(s=>({...s,[f.name]:e.target.value}))}/>:
      <input required={f.required} type={f.kind==="number"?"number":f.kind==="date"?"date":f.kind==="time"?"time":"text"}
-      step={f.kind==="number"?"0.01":undefined} min={f.kind==="number"?0:undefined} value={data[f.name]??""} onChange={e=>setData(s=>({...s,[f.name]:e.target.value}))}/>}
+      step={f.kind==="number"?(resource==="nilai"?"1":"0.01"):undefined} min={f.kind==="number"?0:undefined} value={data[f.name]??""} onChange={e=>setData(s=>({...s,[f.name]:e.target.value}))}/>}
     </label>)}
    <div className="dialog-actions"><button className="btn outline" type="button" disabled={saving} onClick={onClose}>Batal</button>
      <button className="btn" disabled={saving} type="submit">{saving?"Menyimpan…":"Simpan"}</button></div>

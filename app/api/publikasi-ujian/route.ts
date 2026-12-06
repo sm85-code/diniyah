@@ -31,7 +31,12 @@ async function handler(r:Request){
  }
  let b:any={};if(isWrite){const raw=await r.text();if(raw.length>120000)throw new Fail(413,"Data terlalu besar");try{b=JSON.parse(raw)}catch{throw new Fail(400,"JSON tidak valid")}}
  const key=isWrite?b.jadwal:id;
- if(!key&&!isWrite){const list=await c.query("SELECT j.id,p.nama AS periode,p.jenjang_id AS jenjang,c.nama AS kelas,m.nama AS mapel,coalesce(pub.status,'Draf') AS status"+base+" ORDER BY p.mulai DESC,c.nama,m.nama",args);await c.query("COMMIT");return reply({items:list.rows,role:a.role})}
+ if(!key&&!isWrite){const list=await c.query("SELECT j.id,p.nama AS periode,p.jenjang_id AS jenjang,c.nama AS kelas,m.nama AS mapel,coalesce(pub.status,'Draf') AS status"+base+" ORDER BY p.mulai DESC,c.nama,m.nama",args);let pesan:string|null=null;
+ if(!list.rowCount&&a.role==="asatidz"){
+ // explain why a teacher sees nothing instead of leaving a blank board
+ const g=(await c.query("SELECT t.aktif FROM asatidz_akun k JOIN asatidz t ON t.id=k.asatidz_id WHERE k.user_id=$1",[a.id])).rows[0];
+ pesan=!g?"Akun Anda belum terhubung ke data Asatidz. Hubungi Admin.":!g.aktif?"Data Asatidz Anda tidak aktif. Hubungi Admin.":"Belum ada jadwal ujian untuk kelas dan mapel yang Anda ajar. Jika ini keliru, hubungi Admin untuk memeriksa penugasan mengajar Anda."}
+ await c.query("COMMIT");return reply({items:list.rows,role:a.role,pesan})}
  if(!uuid(key))throw new Fail(400,"Jadwal tidak valid");
  if(isWrite)await c.query("SELECT pg_advisory_xact_lock(hashtextextended($1,0))",[key]);
  const j=(await c.query("SELECT j.*,p.nama AS periode,p.jenjang_id AS jenjang,p.status AS periode_status,c.nama AS kelas,m.nama AS mapel,pub.status AS publikasi,pub.revisi,pub.snapshot"+base+" AND j.id=$4",[...args,key])).rows[0];
@@ -42,7 +47,7 @@ async function handler(r:Request){
  const correctionRows=(await c.query("SELECT peserta_id,pg_benar,pg_salah,pg_kosong,esai,catatan FROM ujian_detail_koreksi WHERE jadwal_id=$1",[j.id])).rows;
  const snapshot=people.map(p=>{const own=marks.filter(n=>n.peserta_id===p.id);const k=correctionRows.find(n=>n.peserta_id===p.id);const result=examResult(parts,Object.fromEntries(own.map(n=>[n.komponen_id,Number(n.nilai)])));return {peserta_id:p.id,nama:p.nama,kelas:j.kelas,mapel:j.mapel,periode:j.periode,jenjang:j.jenjang,...result,komponen:result.komponen.map((v,i)=>({...v,catatan:own.find(n=>n.komponen_id===parts[i].id)?.catatan??null})),koreksi:k?{pg_benar:k.pg_benar,pg_salah:k.pg_salah,pg_kosong:k.pg_kosong,esai:k.esai===null?null:Number(k.esai),catatan:k.catatan}:null}}); 
  const lead=["admin","kepala_madrasah"].includes(a.role);
- if(!isWrite){const details=correctionRows.filter(n=>people.some(p=>p.id===n.peserta_id));const source=Array.isArray(j.snapshot)&&(j.publikasi==="Dipublikasikan"||j.publikasi==="Terverifikasi")?j.snapshot:snapshot;const preview=lead?people.map(p=>({key:p.id,rows:publicRows(source,p.id)})).filter(p=>p.rows.length):[];const history=lead?(await c.query("SELECT revisi,status,actor_id,alasan,diubah,jsonb_array_length(snapshot) AS jumlah FROM ujian_riwayat_publikasi WHERE jadwal_id=$1 ORDER BY revisi DESC",[j.id])).rows:[];await c.query("COMMIT");return reply({perubahan_setelah_publikasi:j.publikasi==="Dipublikasikan"&&JSON.stringify(normalize(j.snapshot))!==JSON.stringify(normalize(snapshot)),preview,history,details,jadwal:{id:j.id,periode:j.periode,kelas:j.kelas,mapel:j.mapel,jenjang:j.jenjang,status:j.publikasi??"Draf",revisi:j.revisi??0},parts,items:snapshot,marks:marks.filter(n=>people.some(p=>p.id===n.peserta_id)),lead})}
+ if(!isWrite){const details=correctionRows.filter(n=>people.some(p=>p.id===n.peserta_id));const source=Array.isArray(j.snapshot)&&(j.publikasi==="Dipublikasikan"||j.publikasi==="Terverifikasi")?j.snapshot:snapshot;const preview=lead?people.map(p=>({key:p.id,rows:publicRows(source,p.id)})).filter(p=>p.rows.length):[];const history=lead?(await c.query("SELECT h.revisi,h.status,h.actor_id,u.display_name AS pelaksana,h.alasan,h.diubah,jsonb_array_length(h.snapshot) AS jumlah FROM ujian_riwayat_publikasi h LEFT JOIN users u ON u.id=h.actor_id WHERE h.jadwal_id=$1 ORDER BY h.revisi DESC",[j.id])).rows:[];await c.query("COMMIT");return reply({perubahan_setelah_publikasi:j.publikasi==="Dipublikasikan"&&JSON.stringify(normalize(j.snapshot))!==JSON.stringify(normalize(snapshot)),preview,history,details,jadwal:{id:j.id,periode:j.periode,kelas:j.kelas,mapel:j.mapel,jenjang:j.jenjang,status:j.publikasi??"Draf",revisi:j.revisi??0},parts,items:snapshot,marks:marks.filter(n=>people.some(p=>p.id===n.peserta_id)),lead})}
  const action=b.action;
  if(action==="koreksi"){
  if(j.periode_status==="Dikunci")throw new Fail(409,"Periode terkunci");
@@ -59,6 +64,8 @@ async function handler(r:Request){
  if(!Array.isArray(b.items)||!b.items.length||b.items.length>100)throw new Fail(400,"Masukkan 1–100 nilai");
  const seen=new Set<string>();
  for(const n of b.items){
+ // penilaian_nilai.nilai is numeric(3,0): fractions would be rounded silently, so reject them.
+ if(typeof n.nilai==="number"&&Number.isFinite(n.nilai)&&!Number.isInteger(n.nilai))throw new Fail(400,"Nilai harus bilangan bulat 0–100");
  if(!people.some(p=>p.id===n.peserta_id)||!parts.some(p=>p.id===n.komponen_id)||typeof n.nilai!=="number"||!Number.isFinite(n.nilai)||n.nilai<0||n.nilai>100||typeof(n.catatan??"")!=="string"||(n.catatan??"").length>400)throw new Fail(400,"Nilai atau relasi tidak valid");
  const k=n.peserta_id+":"+n.komponen_id;if(seen.has(k))throw new Fail(400,"Nilai duplikat");seen.add(k);
  const signed=await c.query("SELECT 1 FROM rapor_pengesahan WHERE periode_id=$1 AND peserta_id=$2 AND status='Disahkan'",[j.periode_id,n.peserta_id]);if(signed.rowCount)throw new Fail(409,"Rapor sudah disahkan");
