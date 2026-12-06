@@ -234,3 +234,7 @@
 .exam-personal .exam-question-table tfoot td{background:#e8f0e9;font-weight:700}
 .exam-personal .exam-learning-notes,.exam-personal .exam-learning-summary{font-size:13px;line-height:1.65}
 @media(max-width:640px){.exam-personal .exam-person-kpis>div{padding:8px 6px}.exam-personal .exam-person-kpis strong{font-size:19px}.exam-personal .exam-question-table .exam-question-mark{width:3.2rem}}
+
+.exam-personal .exam-subject-pick small,.exam-personal .exam-subject-unavailable small{display:block;font-size:10px;font-weight:500;line-height:1.4;margin-top:3px}
+.exam-personal .exam-detail-available{color:#245e43;text-decoration:underline;text-underline-offset:2px}
+.exam-personal .exam-subject-unavailable small{color:#68756c}

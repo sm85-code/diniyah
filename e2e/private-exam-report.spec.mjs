@@ -11,9 +11,11 @@ test("kode akses mengganti halaman publik dan memilih satu mapel",async({page})=
  await expect(page.getByText("QA LAIN")).toHaveCount(0);
  await expect(page.getByRole("heading",{name:"A. Uraian singkat"})).toBeVisible();
  await expect(page.getByText("Pelajari wudhu")).toBeVisible();
- await page.getByRole("button",{name:"Hadits"}).click();
- await expect(page.getByText("Rincian per nomor belum tersedia.")).toBeVisible();
- await expect(page.getByRole("heading",{name:"A. Uraian singkat"})).toHaveCount(0);
+ await expect(page.getByRole("button",{name:/Hadits/})).toHaveCount(0);
+ await expect(page.getByText("Detail koreksi belum tersedia",{exact:true})).toBeVisible();
+ await expect(page.getByRole("button",{name:/Fiqih.*Lihat detail koreksi/})).toBeVisible();
+ await expect(page.getByLabel("Pilih rincian mata pelajaran").locator("option")).toHaveCount(1);
+ await expect(page.getByRole("heading",{name:"A. Uraian singkat"})).toBeVisible();
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+2)).toBe(true);
  await page.getByRole("button",{name:"Keluar",exact:true}).click();
  await expect(page.getByLabel("Kode akses santri")).toHaveValue("");
