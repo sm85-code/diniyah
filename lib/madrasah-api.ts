@@ -13,6 +13,7 @@ import {validateCurriculumChange,validateAllocationChange} from "./kurikulum-mas
 import {day,validateRange,validateSemesterWithinYear,preventLinkedIdentityChange,preventOverlap} from "./periode-master";
 import {INSTITUTION_DOCUMENT_CATEGORIES,INSTITUTION_DOCUMENT_MIMES,identityForAuthenticatedUser} from "./master-lembaga";
 import {isSameOrigin,ORIGIN_REJECTED} from "./same-origin";
+import {dbErrorReply} from "./db-errors";
 import {dateKey} from "./date-key";
 
 type Kind = "text"|"date"|"bool"|"integer"|"choice"|"uuid"|"email"|"time";
@@ -228,8 +229,8 @@ async function transaction<T>(fn:(client:PoolClient)=>Promise<T>):Promise<T> {
 }
 function sqlError(e:unknown):never {
  const code=(e as {code?:string}).code;
- if(code==="23505")error(409,"Data duplikat (kode, nama, atau relasi sudah ada).");
- if(code==="23503")error(400,"Data terkait tidak ditemukan atau masih digunakan oleh data lain.");
+ if(code==="23505"){const d=dbErrorReply(e,"Data duplikat (kode, nama, atau relasi sudah ada).");error(409,d!.error);}
+ if(code==="23503"||code==="23001"){const d=dbErrorReply(e)!;error(d.status,d.error);}
  if(code==="23P01")error(409,"Jadwal bentrok: kelas atau asatidz sudah memiliki pelajaran pada waktu tersebut.");
  if(code==="23514"||code==="22P02"||code==="22007")error(400,"Nilai tidak sesuai ketentuan.");
  throw e;
@@ -496,16 +497,27 @@ async function saveResource(request:Request,actor:Actor,key:string,id?:string):P
  });
  return json({ok:true,id:result},id?200:201);
 }
+/** Short, non-sensitive description of a deleted row for the activity log (no NIK, phone, address). */
+function deletedSummary(r:Record<string,unknown>):Record<string,unknown>{
+ const out:Record<string,unknown>={};
+ for(const k of ["id","nama","kode","nis","judul","nomor","jenjang_id","kelas_id","santri_id","tahun_ajaran_id","semester_id","mata_pelajaran_id","hari","mulai","selesai","status"])if(r[k]!==undefined&&r[k]!==null)out[k]=r[k] instanceof Date?dateKey(r[k]):r[k];
+ return out;
+}
 async function removeResource(actor:Actor,key:string,id:string):Promise<Response>{
  const config=RESOURCES[key];authorize(actor,config.write);
- if(key==="jenjang")error(403,"Jenjang pokok tidak dapat dihapus.");
- if(key==="mata-pelajaran")error(403,"Gunakan status nonaktif untuk menjaga riwayat mata pelajaran.");
- if(key==="kurikulum")error(403,"Kurikulum tidak dihapus agar revisi, alokasi, jadwal, dan laporan tetap terjaga.");
- if(["tahun-ajaran","semester","jabatan-organisasi"].includes(key))error(403,"Master periode atau jabatan tidak boleh dihapus. Gunakan status nonaktif agar histori terjaga.");
- if(key==="kelas")error(403,"Kelas tidak dihapus agar riwayat dan relasi pendidikan terjaga; gunakan status nonaktif bila tidak memiliki relasi.");
+ // Owner rule (2026-12-06): data may be deleted by the roles that can write it. Foreign keys are RESTRICT,
+ // so data still in use is refused with a 409 naming what uses it; nothing cascades into exam/publication data.
+ if(key==="jenjang")error(403,"Jenjang Ula dan Wustho adalah jenjang pokok sistem dan tidak dapat dihapus.");
  if(!uuid(id))error(400,"ID tidak valid.");
  await transaction(async client=>{
    await scopeRecord(client,actor,key,id);
+   let removedHistory:unknown[]|null=null;
+   if(key==="kurikulum"){
+     const used=Number((await client.query("SELECT count(*)::integer AS n FROM kurikulum_mapel WHERE kurikulum_id=$1",[id])).rows[0].n);
+     if(used)error(409,"Kurikulum masih memiliki "+used+" alokasi mapel. Hapus alokasinya dulu di Alokasi Mapel.");
+     // Revision history belongs to this curriculum only; keep a copy in the activity log, then remove it so the row can go.
+     removedHistory=(await client.query("DELETE FROM kurikulum_riwayat WHERE kurikulum_id=$1 RETURNING sumber,aksi,dibuat",[id])).rows;
+   }
    if(key==="alokasi-mapel"){
      const old=await client.query("SELECT km.kelas_id,km.mata_pelajaran_id,k.tahun_ajaran_id FROM kurikulum_mapel km JOIN kurikulum k ON k.id=km.kurikulum_id WHERE km.id=$1 FOR UPDATE OF km",[id]);
      if(!old.rowCount)error(404,"Alokasi kurikulum tidak ditemukan.");
@@ -517,9 +529,9 @@ async function removeResource(actor:Actor,key:string,id:string):Promise<Response
     const current=(await client.query("SELECT * FROM "+config.table+" WHERE id=$1",[id])).rows[0];
     await scopeWrite(client,actor,key,{...current,id});
    }
-   const row=await client.query("DELETE FROM "+config.table+" WHERE id=$1 RETURNING id",[id]);
+   const row=await client.query("DELETE FROM "+config.table+" WHERE id=$1 RETURNING *",[id]);
    if(!row.rowCount)error(404,"Data tidak ditemukan.");
-   await audit(client,actor,"hapus",key,id);
+   await audit(client,actor,"hapus",key,id,{data:deletedSummary(row.rows[0]),...(removedHistory?{riwayat_dihapus:removedHistory.length}:{})});
  });
  return json({ok:true});
 }

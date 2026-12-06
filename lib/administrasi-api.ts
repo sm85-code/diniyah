@@ -119,6 +119,14 @@ async function issue(db:DB,a:Actor,key:string){
  await audit(db,a,"terbitkan","administrasi-surat",key);
  return J({ok:true});
 }
+// Owner rule (2026-12-06): writers may delete. A published letter is a finished state: only Admin may delete it.
+async function remove(db:DB,a:Actor,k:K,key:string){
+ const row=await one(db,"SELECT * FROM "+schema[k].table+" WHERE id=$1 FOR UPDATE",[uuid(key)],k==="pendaftaran"?"Pendaftaran":k==="surat"?"Surat":"Arsip");
+ if(k==="surat"&&row.status==="Terbit"&&a.role!=="admin")bad(403,"Surat sudah terbit; hanya Admin yang dapat menghapusnya.");
+ await db.query("DELETE FROM "+schema[k].table+" WHERE id=$1",[key]);
+ await audit(db,a,"hapus","administrasi-"+k,key,{nomor:row.nomor??row.kode??null,status:row.status??null,santri_id:row.santri_id??null});
+ return J({ok:true});
+}
 async function meta(db:DB){
  const [years,classes,guardians]=await Promise.all([
  db.query("SELECT id,nama,aktif FROM tahun_ajaran ORDER BY nama DESC"),
@@ -144,6 +152,7 @@ export async function handleAdminApi(r:Request):Promise<Response>{
   if(method==="GET")return await list(pool as DB,k,u,p[1]);
   if(method==="POST"&&p.length===1){const b=await input(r);return await tx(db=>save(db as DB,a,k,b))}
   if(method==="PATCH"&&p.length===2){const b=await input(r);return await tx(db=>save(db as DB,a,k,b,p[1]))}
+  if(method==="DELETE"&&p.length===2)return await tx(db=>remove(db as DB,a,k,p[1]));
   return await bad(405,"Metode tidak didukung");
  }catch(e){
   if(e instanceof AdminError)return J({error:e.message},e.status);

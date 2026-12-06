@@ -2,6 +2,7 @@
 import {useCallback,useEffect,useState,type FormEvent} from "react";
 import Link from "next/link";
 import {useAuth,useToast,useConfirm} from "./Providers";
+import {Icon} from "./Icons";
 import {api} from "@/lib/api";
 import {Dialog} from "./Dialog";
 import {ADMIN_SCHEMA,type AdminField} from "@/lib/administrasi-ui";
@@ -18,6 +19,12 @@ function getLabel(item:Row|undefined,field:AdminField,meta:Meta|null){
 }
 export function AdministrationBoard({resource}:{resource:string}){
  const {user,loading}=useAuth(),toast=useToast(),confirm=useConfirm(),config=ADMIN_SCHEMA[resource];
+ async function removeItem(item:Row){
+  const note=resource==="pendaftaran"&&item.status==="Diterima"?" Data santri yang sudah dibuat dari pendaftaran ini tidak ikut terhapus.":"";
+  if(!(await confirm({title:"Hapus "+config.title+"?",description:"Hapus "+String(item.nomor??item.kode??item.nama??"data ini")+" secara permanen? Penghapusan tercatat di Log Aktivitas."+note,confirmLabel:"Hapus",destructive:true})))return;
+  try{await api("/api/administrasi/"+resource+"/"+item.id,{method:"DELETE"});toast("Data dihapus");setRevision(x=>x+1)}
+  catch(e){toast(e instanceof Error?e.message:"Gagal menghapus")}
+ }
  const [meta,setMeta]=useState<Meta|null>(null),[items,setItems]=useState<Row[]>([]),[total,setTotal]=useState(0),[page,setPage]=useState(1);
  const [year,setYear]=useState(""),[revision,setRevision]=useState(0),[busy,setBusy]=useState(false),[error,setError]=useState("");
  const [edit,setEdit]=useState<Row|"new"|null>(null),[accept,setAccept]=useState<Row|null>(null);
@@ -78,6 +85,7 @@ export function AdministrationBoard({resource}:{resource:string}){
        {resource==="pendaftaran"&&item.status==="Diverifikasi"?<><button className="btn sm" type="button" onClick={()=>{setAccept(item);setKelas("");setWali("");setAcceptError("")}}>Terima</button><button className="btn outline sm" type="button" onClick={()=>void transition(item,"Diajukan")}>Revisi Data</button></>:null}
        {resource==="pendaftaran"&&["Diajukan","Diverifikasi"].includes(item.status)?<button className="btn outline sm" type="button" onClick={()=>void transition(item,"Ditolak")}>Tolak</button>:null}
        {resource==="surat"&&item.status==="Draf"?<button className="btn sm" type="button" onClick={()=>void publish(item)}>Terbitkan</button>:null}
+       {!(resource==="surat"&&item.status==="Terbit"&&user?.role!=="admin")?<button className="icon-btn danger" title="Hapus" aria-label="Hapus" type="button" onClick={()=>void removeItem(item)}><Icon name="trash"/></button>:null}
        {resource==="surat"?<button className="btn outline sm" type="button" onClick={()=>printLetter(item)}>Cetak</button>:null}
       </div></td></tr>)}
    </tbody></table></div></div>

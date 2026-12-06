@@ -111,7 +111,7 @@ async function checkSpecialExam(db:DB,a:Actor,parts:string[],method:string,r:Req
  bad(403,"Periode ujian tidak ditentukan.");
 }
 async function period(db:DB,key:string){return row(db,"SELECT * FROM ujian_periode WHERE id=$1",[key],"Periode")}
-async function unlocked(db:DB,key:string){const p=await period(db,key);if(p.status==="Dikunci")bad(409,"Periode terkunci");return p}
+async function unlocked(db:DB,key:string){const p=await period(db,key);if(p.status==="Dikunci")bad(409,"Periode ujian terkunci. Admin atau Kepala Madrasah dapat membukanya lewat tombol Buka kunci di Dashboard Ujian.");return p}
 function parse(k:K,b:Record<string,any>){const out:Record<string,any>={};for(const field of spec[k].fields){const v=b[field.n];switch(field.type){
 case "uuid":out[field.n]=uuid(v);break;case "nullable":out[field.n]=nullable(v);break;
 case "text":out[field.n]=label(v,field.max);break;case "optional":out[field.n]=optional(v,field.max);break;
@@ -200,10 +200,13 @@ async function register(db:DB,a:Actor,b:any){allow(a,roles.write);const key=uuid
  const inserted=await db.query("WITH eligible AS (SELECT r.santri_id,r.kelas_id,row_number() OVER (ORDER BY c.urutan,c.nama,s.nama,s.id) AS rn FROM riwayat_pendidikan r JOIN kelas c ON c.id=r.kelas_id JOIN santri_master s ON s.id=r.santri_id WHERE r.tahun_ajaran_id=$2 AND c.jenjang_id=$3 AND r.status='Aktif' AND s.aktif AND NOT EXISTS(SELECT 1 FROM ujian_peserta p WHERE p.periode_id=$1 AND p.santri_id=r.santri_id)) INSERT INTO ujian_peserta(periode_id,santri_id,kelas_id,nomor) SELECT $1,santri_id,kelas_id,'U'||left(replace($1::text,'-',''),6)||'-'||lpad((rn+(SELECT count(*) FROM ujian_peserta WHERE periode_id=$1))::text,4,'0') FROM eligible RETURNING id",[key,p.tahun_ajaran_id,p.jenjang_id]);
  await log(db,a,"daftar-massal","peserta",key,{jumlah:inserted.rowCount});return J({ok:true,created:inserted.rowCount})}
 async function changeState(db:DB,a:Actor,b:any){allow(a,roles.lead);const key=uuid(b.periode_id),next=oneOf(b.status,["Draf","Dijadwalkan","Berlangsung","Selesai","Dikunci"]),p=await period(db,key);
- const states:any={Draf:["Dijadwalkan"],Dijadwalkan:["Draf","Berlangsung"],Berlangsung:["Selesai"],Selesai:["Berlangsung","Dikunci"],Dikunci:[]};
- if(!states[p.status]?.includes(next))bad(409,"Transisi status tidak diizinkan");
+ // Dikunci → Selesai is "Buka kunci": admin/kepala only (allow above), reason required and logged.
+ const states:any={Draf:["Dijadwalkan"],Dijadwalkan:["Draf","Berlangsung"],Berlangsung:["Selesai"],Selesai:["Berlangsung","Dikunci"],Dikunci:["Selesai"]};
+ if(!states[p.status]?.includes(next))bad(409,"Perubahan status dari "+p.status+" ke "+next+" tidak diizinkan.");
+ let alasan:string|null=null;
+ if(p.status==="Dikunci"){if(typeof b.alasan!=="string"||!b.alasan.trim()||b.alasan.length>500)bad(400,"Tuliskan alasan membuka kunci periode (maksimal 500 karakter).");alasan=b.alasan.trim()}
  if(next==="Dikunci"){const pending=(await db.query("SELECT count(*)::integer AS n FROM ujian_peserta p WHERE p.periode_id=$1 AND p.status='Terdaftar' AND NOT EXISTS(SELECT 1 FROM rapor_pengesahan r WHERE r.periode_id=p.periode_id AND r.peserta_id=p.id AND r.status='Disahkan')",[key])).rows[0].n;if(pending)bad(409,"Semua peserta aktif harus memiliki rapor disahkan")}
- await db.query("UPDATE ujian_periode SET status=$1 WHERE id=$2",[next,key]);await log(db,a,"status","periode",key,{from:p.status,to:next});return J({ok:true,status:next})}
+ await db.query("UPDATE ujian_periode SET status=$1 WHERE id=$2",[next,key]);await log(db,a,alasan?"buka-kunci":"status","periode",key,{from:p.status,to:next,...(alasan?{alasan}:{})});return J({ok:true,status:next})}
 async function config(db:DB,a:Actor,b:any){allow(a,roles.lead);const key=uuid(b.periode_id);await unlocked(db,key);const signed=await db.query("SELECT 1 FROM rapor_pengesahan WHERE periode_id=$1 AND status='Disahkan' LIMIT 1",[key]);if(signed.rowCount)bad(409,"Konfigurasi tidak dapat diubah setelah rapor disahkan");const kkm=num(b.kkm),attendance=num(b.minimal_kehadiran??0);
  await db.query("INSERT INTO rapor_konfigurasi(periode_id,kkm,minimal_kehadiran) VALUES($1,$2,$3) ON CONFLICT(periode_id) DO UPDATE SET kkm=excluded.kkm,minimal_kehadiran=excluded.minimal_kehadiran,updated_at=now()",[key,kkm,attendance]);await log(db,a,"konfigurasi","rapor",key,{kkm,attendance});return J({ok:true})}
 async function cards(db:DB,a:Actor,key:string){allow(a,roles.read);await period(db,key);

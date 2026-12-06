@@ -131,6 +131,34 @@ async function cancel(db:DB,a:Actor,key:string,b:Record<string,any>){
  await audit(db,a,"batalkan","keuangan-transaksi",key,{alasan:reason});
  return J({ok:true});
 }
+// Delete is allowed for finance writers while the module is still being set up (owner decision 2026-12-06).
+// Every FK to keuangan_* is ON DELETE RESTRICT, so nothing cascades; blocked deletes answer 409 with the reason.
+async function remove(db:DB,a:Actor,kind:K,key:string){
+ writer(a);const obj=id(key);
+ const row=await one(db,"SELECT * FROM "+tables[kind]+" WHERE id=$1 FOR UPDATE",[obj],DELETE_LABEL[kind]);
+ if(kind==="akun"){
+  const used=(await db.query("SELECT (SELECT count(*)::integer FROM keuangan_transaksi WHERE akun_id=$1 OR kas_id=$1) AS transaksi,(SELECT count(*)::integer FROM keuangan_anggaran WHERE akun_id=$1) AS anggaran",[obj])).rows[0];
+  if(used.transaksi||used.anggaran)bad(409,"Akun masih dipakai "+[used.transaksi?used.transaksi+" transaksi":"",used.anggaran?used.anggaran+" anggaran":""].filter(Boolean).join(" dan ")+". Hapus data tersebut dulu atau nonaktifkan akun.");
+ }
+ if(kind==="kegiatan"){
+  const used=Number((await db.query("SELECT count(*)::integer AS n FROM keuangan_transaksi WHERE kegiatan_id=$1",[obj])).rows[0].n);
+  if(used)bad(409,"Anggaran kegiatan masih dipakai "+used+" transaksi. Hapus transaksi tersebut dulu.");
+ }
+ if(kind==="tagihan"){
+  const paid=Number((await db.query("SELECT count(*)::integer AS n FROM keuangan_pembayaran WHERE tagihan_id=$1",[obj])).rows[0].n);
+  if(paid)bad(409,"Tagihan sudah memiliki "+paid+" pembayaran. Hapus atau batalkan transaksi pembayarannya dulu di Buku Kas & Bank.");
+ }
+ if(kind==="bisyarah"&&row.status==="Dibayar")bad(409,"Bisyarah sudah dibayar. Hapus atau batalkan transaksi pembayarannya dulu di Buku Kas & Bank.");
+ if(kind==="transaksi"){
+  // A payment transaction: deleting it re-opens the bill or bisyarah, exactly like cancelling it.
+  await db.query("DELETE FROM keuangan_pembayaran WHERE transaksi_id=$1",[obj]);
+  await db.query("UPDATE keuangan_bisyarah SET status='Terutang',transaksi_id=NULL WHERE transaksi_id=$1",[obj]);
+ }
+ await db.query("DELETE FROM "+tables[kind]+" WHERE id=$1",[obj]);
+ await audit(db,a,"hapus","keuangan-"+kind,obj,{data:row});
+ return J({ok:true});
+}
+const DELETE_LABEL:Record<K,string>={akun:"Akun",anggaran:"Anggaran",tagihan:"Tagihan",transaksi:"Transaksi",bisyarah:"Bisyarah",kegiatan:"Anggaran kegiatan"};
 async function meta(db:DB){
  const [akun,tahun,santri,asatidz,kalender,kegiatan]=await Promise.all([
   db.query("SELECT id,kode,nama,jenis,aktif FROM keuangan_akun ORDER BY kode"),
@@ -166,6 +194,7 @@ export async function handleFinanceApi(r:Request):Promise<Response>{
   if(method==="GET")return await list(pool as DB,a,kind,url,p[1]);
   if(method==="POST"&&p.length===1){const b=await input(r);return await tx(db=>save(db as DB,a,kind,b))}
   if(method==="PATCH"&&p.length===2){const b=await input(r);return await tx(db=>save(db as DB,a,kind,b,p[1]))}
+  if(method==="DELETE"&&p.length===2)return await tx(db=>remove(db as DB,a,kind,p[1]));
   return await bad(405,"Metode tidak didukung");
  }catch(e){
   if(e instanceof FinanceError)return J({error:e.message},e.status);
