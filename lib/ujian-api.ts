@@ -142,15 +142,13 @@ async function validate(db:DB,a:Actor,k:K,v:any,old?:any){
   if(k==="nilai"){const m=await row(db,"SELECT jenjang_id FROM mata_pelajaran WHERE id=$1",[v.mata_pelajaran_id],"Mapel");if(m.jenjang_id!==pe.jenjang_id)bad(400,"Jenjang mapel salah");const c=await row(db,"SELECT periode_id FROM penilaian_komponen WHERE id=$1",[v.komponen_id],"Komponen");if(c.periode_id!==v.periode_id)bad(400,"Komponen tidak satu periode");const j=await db.query("SELECT 1 FROM ujian_jadwal WHERE periode_id=$1 AND kelas_id=$2 AND mata_pelajaran_id=$3",[v.periode_id,pe.kelas_id,v.mata_pelajaran_id]);if(!j.rowCount)bad(400,"Mapel belum terjadwal untuk kelas peserta");}
  }
 }
-async function getList(db:DB,a:Actor,k:K,u:URL,key?:string){allow(a,["nilai","periode","peserta","komponen"].includes(k)?[...roles.read,"asatidz"]:roles.read);const q=spec[k];const page=Math.min(10000,Math.max(1,Number(u.searchParams.get("page"))||1)),size=Math.min(100,Math.max(1,Number(u.searchParams.get("size"))||50));const where:string[]=[],args:any[]=[];if(key){args.push(uuid(key));where.push("id=$"+args.length)}const per=u.searchParams.get("periode_id");if(per&&k!=="periode"&&k!=="soal"){args.push(uuid(per));where.push(["ruang","jadwal","peserta","komponen","nilai","catatan"].includes(k)?"periode_id=$"+args.length:"jadwal_id IN (SELECT id FROM ujian_jadwal WHERE periode_id=$"+args.length+")")}
+async function getList(db:DB,a:Actor,k:K,u:URL,key?:string){allow(a,k==="nilai"?[...roles.read,"asatidz"]:roles.read);const q=spec[k];const page=Math.min(10000,Math.max(1,Number(u.searchParams.get("page"))||1)),size=Math.min(100,Math.max(1,Number(u.searchParams.get("size"))||50));const where:string[]=[],args:any[]=[];if(key){args.push(uuid(key));where.push("id=$"+args.length)}const per=u.searchParams.get("periode_id");if(per&&k!=="periode"&&k!=="soal"){args.push(uuid(per));where.push(["ruang","jadwal","peserta","komponen","nilai","catatan"].includes(k)?"periode_id=$"+args.length:"jadwal_id IN (SELECT id FROM ujian_jadwal WHERE periode_id=$"+args.length+")")}
  if(["catatan","nilai"].includes(k)&&u.searchParams.get("peserta_id")){args.push(uuid(u.searchParams.get("peserta_id")));where.push("peserta_id=$"+args.length)}
  const scope=scopedJenjang(a);
  if(scope)where.push("("+examPredicate(k,scope)+")");
  if(a.role==="asatidz"){
   args.push(a.id);const uid="$"+args.length;
   if(k==="nilai")where.push("EXISTS(SELECT 1 FROM ujian_peserta pe WHERE pe.id=t.peserta_id AND pe.periode_id=t.periode_id AND pe.status='Terdaftar' AND "+teacherSchedule(uid,"pe.periode_id","pe.kelas_id","t.mata_pelajaran_id")+")");
-  else if(k==="peserta")where.push("t.status='Terdaftar' AND "+teacherSchedule(uid,"t.periode_id","t.kelas_id"));
-  else where.push(teacherSchedule(uid,k==="periode"?"t.id":"t.periode_id"));
  }
  const clause=where.length?" WHERE "+where.join(" AND "):"";const total=(await db.query("SELECT count(*)::integer AS n FROM "+q.table+" t"+clause,args)).rows[0].n;
  const rows=(await db.query("SELECT * FROM "+q.table+" t"+clause+" ORDER BY "+q.order+" LIMIT "+size+" OFFSET "+((page-1)*size),args)).rows;

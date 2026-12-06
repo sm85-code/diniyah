@@ -10,7 +10,7 @@ const suite=url?describe:describe.skip;
 const DB="diniyah_scores_test";
 // Teacher score entry through /api/ujian/nilai*, nilai-upsert and nilai-batch: scope, locks, logging.
 suite("input nilai guru: cakupan, kunci, log (PostgreSQL)",()=>{
- let admin:Pool,db:Pool,api:typeof import("./ujian-api"),pub:typeof import("../app/api/publikasi-ujian/route");
+ let admin:Pool,db:Pool,api:typeof import("./ujian-api"),pub:typeof import("../app/api/publikasi-ujian/route"),hasil:typeof import("../app/api/hasil-ujian/route");
  const base="http://localhost:3000",sha=(x:string)=>createHash("sha256").update(x).digest("hex");
  const cookie=(r:string)=>"diniyah_session=fx-"+r;
  const call=(method:string,path:string,role?:string,body?:any)=>api.handleExamsApi(new Request(base+"/api/ujian/"+path,{method,headers:{...(role?{cookie:cookie(role)}:{}),...(method==="GET"?{}:{origin:base,"content-type":"application/json"})},...(body===undefined?{}:{body:JSON.stringify(body)})}));
@@ -54,7 +54,7 @@ suite("input nilai guru: cakupan, kunci, log (PostgreSQL)",()=>{
   F.p1b=await id("INSERT INTO ujian_peserta(periode_id,santri_id,kelas_id,nomor) VALUES($1,$2,$3,'NG-002')",[F.period,s2,F.c1]);
   F.p2=await id("INSERT INTO ujian_peserta(periode_id,santri_id,kelas_id,nomor) VALUES($1,$2,$3,'NG-003')",[F.period,s3,F.c2]);
   F.comp=await id("INSERT INTO penilaian_komponen(periode_id,nama,bobot) VALUES($1,'Ujian',100)",[F.period]);
-  api=await import("./ujian-api");pub=await import("../app/api/publikasi-ujian/route");
+  api=await import("./ujian-api");pub=await import("../app/api/publikasi-ujian/route");hasil=await import("../app/api/hasil-ujian/route");
  },60000);
  afterAll(async()=>{if(db)await db.end();if(api)await (await import("./db")).pool.end();if(admin)await admin.end()}); // the database is dropped and recreated at the start of the next run
 
@@ -150,10 +150,56 @@ suite("input nilai guru: cakupan, kunci, log (PostgreSQL)",()=>{
   const r=await call("POST","nilai-upsert","nonaktif",mark({mata_pelajaran_id:F.m1,peserta_id:F.p2}));expect(r.status).toBe(403);expect((await r.json()).error).toBe("Data Asatidz Anda tidak aktif. Hubungi Admin.");
   expect(Number((await db.query("SELECT count(*) AS n FROM penilaian_nilai")).rows[0].n)).toBe(before);
  });
+ it("daftar jadwal Publikasi: guru hanya melihat jadwalnya; akun belum terhubung/nonaktif/tanpa jadwal mendapat pesan",async()=>{
+  const list=(role:string)=>pub.GET(new Request(base+"/api/publikasi-ujian",{headers:{cookie:cookie(role)}})).then(r=>r.json());
+  const own=await list("guru");expect(own.items.map((x:any)=>x.mapel+"|"+x.kelas).sort()).toEqual(["NG Mapel 1|NG A"]);expect(own.pesan).toBeNull();
+  expect((await list("admin")).pesan).toBeNull();
+  const lepas=await list("lepas");expect(lepas.items).toEqual([]);expect(lepas.pesan).toBe("Akun Anda belum terhubung ke data Asatidz. Hubungi Admin.");
+  const off=await list("nonaktif");expect(off.items).toEqual([]);expect(off.pesan).toBe("Data Asatidz Anda tidak aktif. Hubungi Admin.");
+  await db.query("INSERT INTO users(id,username,password_hash,display_name,role,created_at) VALUES('kosong','kosong','fixture-only','kosong','asatidz',0)");
+  await db.query("INSERT INTO sessions(id,user_id,token_hash,expires_at,created_at) VALUES('kosong','kosong',$1,$2,0)",[sha("fx-kosong"),Math.floor(Date.now()/1000)+3600]);
+  const t4=await id("INSERT INTO asatidz(nama) VALUES('NG GURU KOSONG')");await db.query("INSERT INTO asatidz_akun(user_id,asatidz_id) VALUES('kosong',$1)",[t4]);
+  expect((await list("kosong")).pesan).toContain("Belum ada jadwal ujian");
+ });
  it("admin tetap bisa menulis di semua kelas, nilai pecahan ditolak untuk semua peran",async()=>{
   expect((await call("POST","nilai-upsert","admin",mark({peserta_id:F.p2,mata_pelajaran_id:F.m2,nilai:100}))).status).toBe(200);
   expect((await call("POST","nilai-upsert","admin",mark({peserta_id:F.p2,mata_pelajaran_id:F.m2,nilai:99.5}))).status).toBe(400);
   expect((await stored(F.p2,F.m2)).nilai).toBe(100);
+ });
+ it("nilai yang sudah dipublikasikan tidak berubah di halaman publik walau guru mengedit lewat Publikasi atau API ujian",async()=>{
+  // own class/period so the earlier tests' rows cannot interfere
+  const c3=await id("INSERT INTO kelas(jenjang_id,nama) VALUES('ula','NG C')");
+  await db.query("INSERT INTO jadwal_pelajaran(kelas_id,mata_pelajaran_id,asatidz_id,semester_id,hari,mulai,selesai) VALUES($1,$2,$3,$4,5,'08:00','09:00')",[c3,F.m1,F.t1,F.sem]);
+  const sid=await id("INSERT INTO santri_master(nama,jenis_kelamin) VALUES('NG SANTRI C1','L')");
+  await db.query("INSERT INTO riwayat_pendidikan(santri_id,kelas_id,tahun_ajaran_id,status) VALUES($1,$2,$3,'Aktif')",[sid,c3,F.year]);
+  const per=await id("INSERT INTO ujian_periode(nama,tahun_ajaran_id,semester_id,jenjang_id,mulai,selesai,status) VALUES('NG Beku',$1,$2,'ula','2099-12-01','2099-12-10','Berlangsung')",[F.year,F.sem]);
+  const jid=await id("INSERT INTO ujian_jadwal(periode_id,kelas_id,mata_pelajaran_id,tanggal,mulai,selesai) VALUES($1,$2,$3,'2099-12-01','08:00','09:00')",[per,c3,F.m1]);
+  const pes=await id("INSERT INTO ujian_peserta(periode_id,santri_id,kelas_id,nomor) VALUES($1,$2,$3,'NG-C01')",[per,sid,c3]);
+  const comp=await id("INSERT INTO penilaian_komponen(periode_id,nama,bobot) VALUES($1,'Ujian',100)",[per]);
+  const post=(role:string,body:any)=>pub.POST(new Request(base+"/api/publikasi-ujian",{method:"POST",headers:{cookie:cookie(role),origin:base,"content-type":"application/json"},body:JSON.stringify({jadwal:jid,...body})}));
+  const detail=async(role:string)=>(await pub.GET(new Request(base+"/api/publikasi-ujian?jadwal="+jid,{headers:{cookie:cookie(role)}}))).json();
+  expect((await post("guru",{action:"nilai",items:[{peserta_id:pes,komponen_id:comp,nilai:80}]})).status).toBe(200);
+  expect((await post("guru",{action:"koreksi",items:[{peserta_id:pes,pg_benar:8,pg_salah:2,pg_kosong:0,esai:null,catatan:"awal"}]})).status).toBe(200);
+  const kode=(await (await post("admin",{action:"kode",revisi:0,peserta_id:pes})).json()).kode;
+  expect((await post("admin",{action:"verifikasi",revisi:0,alasan:"QA"})).status).toBe(200);
+  expect((await post("admin",{action:"publikasi",revisi:1,alasan:"QA"})).status).toBe(200);
+  const publicView=async()=>{const r=await hasil.POST(new Request(base+"/api/hasil-ujian",{method:"POST",headers:{"x-forwarded-for":"198.51.100.77"},body:JSON.stringify({kode})}));return {status:r.status,body:await r.json()}};
+  const frozen=async()=>({pub:(await db.query("SELECT status,revisi,snapshot FROM ujian_publikasi WHERE jadwal_id=$1",[jid])).rows,hist:(await db.query("SELECT revisi,status,snapshot FROM ujian_riwayat_publikasi WHERE jadwal_id=$1 ORDER BY revisi",[jid])).rows});
+  const before=await frozen(),viewBefore=await publicView();
+  expect(viewBefore.status).toBe(200);expect(viewBefore.body.items[0].nilai).toBe(80);expect(viewBefore.body.items[0].koreksi).toMatchObject({pg_benar:8,pg_salah:2});
+  // teacher edits through every write path
+  expect((await post("guru",{action:"nilai",items:[{peserta_id:pes,komponen_id:comp,nilai:95,catatan:"revisi"}]})).status).toBe(200);
+  expect((await post("guru",{action:"koreksi",items:[{peserta_id:pes,pg_benar:10,pg_salah:0,pg_kosong:0,esai:null,catatan:"revisi"}]})).status).toBe(200);
+  expect((await call("POST","nilai-upsert","guru",{periode_id:per,peserta_id:pes,mata_pelajaran_id:F.m1,komponen_id:comp,nilai:96,catatan:""})).status).toBe(200);
+  const row=(await db.query("SELECT id,nilai::int AS nilai FROM penilaian_nilai WHERE peserta_id=$1",[pes])).rows[0];expect(row.nilai).toBe(96);
+  expect((await call("PATCH","nilai/"+row.id,"guru",{periode_id:per,peserta_id:pes,mata_pelajaran_id:F.m1,komponen_id:comp,nilai:97,catatan:""})).status).toBe(200);
+  expect((await call("DELETE","nilai/"+row.id,"guru")).status).toBe(200);
+  expect(await frozen()).toEqual(before);
+  expect(await publicView()).toEqual(viewBefore);
+  const d=await detail("admin");expect(d.perubahan_setelah_publikasi).toBe(true);expect(d.jadwal.status).toBe("Dipublikasikan");
+  // an unverified republish cannot happen: the stale draft must be verified again before it replaces the public snapshot
+  expect((await post("admin",{action:"publikasi",revisi:d.jadwal.revisi,alasan:"QA"})).status).toBe(409);
+  expect(await publicView()).toEqual(viewBefore);
  });
  it("Publikasi: cakupan guru sama dan nilai pecahan ditolak",async()=>{
   const jadwal=(await db.query("SELECT id FROM ujian_jadwal WHERE periode_id=$1 AND kelas_id=$2 AND mata_pelajaran_id=$3",[F.period,F.c1,F.m1])).rows[0].id;

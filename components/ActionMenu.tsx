@@ -10,7 +10,7 @@ export type ActionMenuItem = { label: string; onSelect: () => void; danger?: boo
 export function ActionMenu({ label = "Aksi lainnya", items }: { label?: string; items: ActionMenuItem[] }) {
   const id = useId();
   const button = useRef<HTMLButtonElement>(null);
-  const [pos, setPos] = useState<{ top: number; right: number } | null>(null);
+  const [pos, setPos] = useState<{ top: number; right?: number; left?: number } | null>(null);
   const close = useCallback(() => setPos(null), []);
 
   useEffect(() => {
@@ -42,7 +42,9 @@ export function ActionMenu({ label = "Aksi lainnya", items }: { label?: string; 
     if (pos) { close(); return; }
     const rect = button.current?.getBoundingClientRect();
     if (!rect) return;
-    setPos({ top: rect.bottom + 4, right: Math.max(8, window.innerWidth - rect.right) });
+    // Menus open leftwards from the button; when the button is near the left edge (e.g. a row action beside a name) open rightwards instead so nothing is clipped.
+    if (rect.right < 168) setPos({ top: rect.bottom + 4, left: Math.max(8, rect.left) });
+    else setPos({ top: rect.bottom + 4, right: Math.max(8, window.innerWidth - rect.right) });
   }
 
   return (
@@ -51,7 +53,7 @@ export function ActionMenu({ label = "Aksi lainnya", items }: { label?: string; 
         <Icon name="dots" />
       </button>
       {pos ? createPortal(
-        <div className="action-menu" data-action-menu={id} role="menu" style={{ top: pos.top, right: pos.right }}>
+        <div className="action-menu" data-action-menu={id} role="menu" style={{ top: pos.top, right: pos.right, left: pos.left }}>
           {items.map((item) => (
             <button key={item.label} type="button" role="menuitem" className={item.danger ? "action-menu-item danger" : "action-menu-item"} disabled={item.disabled} onClick={() => { close(); item.onSelect(); }}>
               {item.label}

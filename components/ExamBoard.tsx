@@ -36,8 +36,7 @@ export function ExamBoard({resource}:{resource:string}){
  const [selected,setSelected]=useState(params.get("periode_id")??""),[periods,setPeriods]=useState<RecordRow[]>([]);
  const [busy,setBusy]=useState(false),[error,setError]=useState(""),[edit,setEdit]=useState<RecordRow|"new"|null>(null);
  const [revision,setRevision]=useState(0),[lookups,setLookups]=useState<Record<string,Lookup[]>>({});
- const isTeacher=user?.role==="asatidz";
- const allowed=who(user?.role)||(isTeacher&&resource==="nilai"),isLead=["admin","kepala_madrasah"].includes(user?.role??"");
+ const allowed=who(user?.role),isLead=["admin","kepala_madrasah"].includes(user?.role??"");
  const writable=allowed&&(resource!=="periode"||isLead);
  useEffect(()=>{void examFetch("periode").then(r=>setPeriods(r.items)).catch(()=>{});},[]);
  const load=useCallback(async()=>{
@@ -74,7 +73,7 @@ export function ExamBoard({resource}:{resource:string}){
   catch(e){notify(e instanceof Error?e.message:"Tidak dapat menghapus")}
  }
  if(loading)return <section className="page">Memuat…</section>;
- if(!user||!allowed)return <section className="page"><h1>Akses ditolak</h1></section>;
+ if(!user||!["admin","kepala_madrasah","operator"].includes(user.role))return <section className="page"><h1>Akses ditolak</h1></section>;
  return <section className="page school-page">
   <div className="section-head"><div><h1>{config.title}</h1></div>
   {writable?<button className="btn" type="button" onClick={()=>setEdit("new")}>Tambah Data</button>:null}</div>
@@ -82,7 +81,7 @@ export function ExamBoard({resource}:{resource:string}){
     {config.filter?<label className="school-filter">Periode ujian
      <select value={selected} onChange={e=>{setSelected(e.target.value);setPage(1)}}><option value="">Semua periode</option>{periods.map(p=><option key={p.id} value={p.id}>{String(p.nama)} ({String(p.jenjang_id)})</option>)}</select>
     </label>:null}
-    {!isTeacher?<div className="school-toolbar-actions"><Link className="btn outline sm" href="/ujian">Dashboard Ujian</Link><Link className="btn outline sm" href="/rapor">Leger & Rapor</Link></div>:null}
+    <div className="school-toolbar-actions"><Link className="btn outline sm" href="/ujian">Dashboard Ujian</Link><Link className="btn outline sm" href="/rapor">Leger & Rapor</Link></div>
   </div>
   {error?<p role="alert" className="alert">{error}</p>:null}
   <div className="card"><div className="table-shell" tabIndex={0} role="region" aria-label={config.title}>

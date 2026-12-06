@@ -6,10 +6,11 @@ const nav=vi.hoisted(()=>({cookie:"",redirect:vi.fn((path:string)=>{throw new Er
 vi.mock("next/headers",()=>({cookies:async()=>({toString:()=>nav.cookie})}));
 vi.mock("next/navigation",()=>({redirect:nav.redirect}));
 vi.mock("@/components/ExamDashboard",()=>({ExamDashboard:()=>null}));
+vi.mock("@/components/ExamBoard",()=>({ExamBoard:()=>null}));
 const url=process.env.DINIYAH_TEST_DATABASE_URL;
 const suite=url?describe:describe.skip;
 suite("publikasi integrasi PostgreSQL",()=>{
- let db:Pool,api:typeof import("../app/api/publikasi-ujian/route"),pub:typeof import("../app/api/hasil-ujian/route"),legacy:typeof import("./ujian-api"),page:typeof import("../app/ujian/page"),auth:typeof import("./school-auth");
+ let db:Pool,api:typeof import("../app/api/publikasi-ujian/route"),pub:typeof import("../app/api/hasil-ujian/route"),legacy:typeof import("./ujian-api"),page:typeof import("../app/ujian/page"),resource:typeof import("../app/ujian/[resource]/page"),auth:typeof import("./school-auth");
  let year:string,sem:string,cls:string,other:string,subject:string,subject2:string,period:string,jadwal:string,crossClass:string,crossMapel:string,student:string,participant:string,component:string,teacher:string;
  let code:string;
  const base="http://localhost:3000",hash=(x:string)=>createHash("sha256").update(x).digest("hex");
@@ -46,7 +47,7 @@ suite("publikasi integrasi PostgreSQL",()=>{
   jadwal=await schedule(cls,subject,"08:00","09:00");crossClass=await schedule(other,subject,"08:00","09:00");crossMapel=await schedule(cls,subject2,"09:00","10:00");
   participant=await id("INSERT INTO ujian_peserta(periode_id,santri_id,kelas_id,nomor) VALUES($1,$2,$3,'QA-001')",[period,student,cls]);
   component=await id("INSERT INTO penilaian_komponen(periode_id,nama,bobot) VALUES($1,'Ujian',100)",[period]);
-  api=await import("../app/api/publikasi-ujian/route");pub=await import("../app/api/hasil-ujian/route");legacy=await import("./ujian-api");auth=await import("./school-auth");page=await import("../app/ujian/page");
+  api=await import("../app/api/publikasi-ujian/route");pub=await import("../app/api/hasil-ujian/route");legacy=await import("./ujian-api");auth=await import("./school-auth");resource=await import("../app/ujian/[resource]/page");page=await import("../app/ujian/page");
  },30000);
  afterAll(async()=>{if(db)await db.end();if(api)await (await import("./db")).pool.end()});
  it("open Asatidz registration, optional invitations, approval and spam guards behind proxy",async()=>{
@@ -89,10 +90,14 @@ suite("publikasi integrasi PostgreSQL",()=>{
  it("akses modul Ujian asatidz 3dd9626, tanpa membuka API administratif",async()=>{
   nav.cookie="";await expect(page.default()).rejects.toThrow("REDIRECT:/masuk");
   nav.cookie=cookie("asatidz");await expect(page.default()).rejects.toThrow("REDIRECT:/ujian/publikasi");
+  // Teachers have one score-entry page (/ujian/publikasi, shown as "Input Nilai"); the generic score table stays for admin, head and operator.
+  const nilai=()=>resource.default({params:Promise.resolve({resource:"nilai"})});
+  nav.cookie=cookie("asatidz");await expect(nilai()).rejects.toThrow("REDIRECT:/ujian/publikasi");
+  nav.cookie=cookie("asatidz");await expect(resource.default({params:Promise.resolve({resource:"periode"})})).rejects.toThrow("REDIRECT:/");
+  nav.cookie=cookie("admin");await expect(nilai()).resolves.toBeTruthy();
   nav.cookie=cookie("wali");await expect(page.default()).rejects.toThrow("REDIRECT:/");
   expect((await auth.getActor(cookie("asatidz")))?.role).toBe("asatidz");
-  const periods=await legacy.handleExamsApi(req("/api/ujian/periode","asatidz"));expect(periods.status).toBe(200);expect((await periods.json()).items.map((x:any)=>x.id)).toEqual([period]);
-   expect((await legacy.handleExamsApi(req("/api/ujian/jadwal","asatidz"))).status).toBe(403);
+  for(const resource of ["periode","jadwal","peserta","komponen"])expect((await legacy.handleExamsApi(req("/api/ujian/"+resource,"asatidz"))).status,resource).toBe(403);
  });
  it("RBAC jadwal mapel dan kelas, termasuk write langsung",async()=>{
   const list=await (await api.GET(req("/api/publikasi-ujian","asatidz"))).json();expect(list.items.map((x:any)=>x.id)).toEqual([jadwal]);
