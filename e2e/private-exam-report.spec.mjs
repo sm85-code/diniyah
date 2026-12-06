@@ -1,0 +1,21 @@
+import {test,expect} from "@playwright/test";
+test("kode akses mengganti halaman publik dan memilih satu mapel",async({page})=>{
+ await page.setViewportSize({width:360,height:800});
+ const a={nama:"QA SANTRI",kelas:"Wustho 1",jenjang:"wustho",mapel:"Fiqih",periode:"Semester I",nilai:78,tahun_ajaran:"2026/2027",tanggal:"2026-12-03",mulai:"13:30:00",selesai:"14:30:00",komponen:[],koreksi:null,report:{paket:"05",materi:"Sullam Munajat",bagian:[{judul:"A. Uraian singkat",soal:[{no:1,nilai:0,maks:4}]}],pembetulan:["Pelajari wudhu"],kesimpulan:null}};
+ await page.route("**/api/hasil-ujian",r=>r.request().method()==="POST"?r.fulfill({json:{items:[a,{...a,mapel:"Hadits",nilai:0,report:null}]}}):r.fulfill({json:{items:[a,{...a,nama:"QA LAIN"}],activePeriods:["Semester I"]}}));
+ await page.goto("http://127.0.0.1:3100/hasil-ujian");
+ await page.getByLabel("Kode akses santri").fill("a".repeat(32));
+ await page.getByRole("button",{name:"Lihat detail nilai"}).click();
+ await expect(page.getByRole("heading",{name:"QA SANTRI",exact:true})).toBeVisible();
+ await expect(page.getByLabel("Kode akses santri")).toHaveCount(0);
+ await expect(page.getByText("QA LAIN")).toHaveCount(0);
+ await expect(page.getByRole("heading",{name:"A. Uraian singkat"})).toBeVisible();
+ await expect(page.getByText("Pelajari wudhu")).toBeVisible();
+ await page.getByRole("button",{name:"Hadits"}).click();
+ await expect(page.getByText("Rincian per nomor belum tersedia.")).toBeVisible();
+ await expect(page.getByRole("heading",{name:"A. Uraian singkat"})).toHaveCount(0);
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+2)).toBe(true);
+ await page.getByRole("button",{name:"Keluar",exact:true}).click();
+ await expect(page.getByLabel("Kode akses santri")).toHaveValue("");
+ await expect(page.getByText("QA LAIN")).toBeVisible();
+});
