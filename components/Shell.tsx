@@ -5,6 +5,7 @@ import {useEffect,useState,type ReactNode} from "react";
 import {api} from "@/lib/api";
 import {Providers,useAuth} from "./Providers";
 
+import {RoleSwitcher} from "./RoleSwitcher";
 const ROLE_LABEL:Record<string,string>={admin:"Administrator",kepala_madrasah:"Kepala Madrasah",operator:"Operator",bendahara:"Bendahara",asatidz:"Asatidz",wali:"Wali Santri",bendahara_khataman:"Petugas",bendahara_non_khataman:"Petugas"};
 type NavigationItem={label:string;href:string;roles:string[];glyph:string};
 const groups:{label:string;items:NavigationItem[]}[]=[
@@ -12,9 +13,9 @@ const groups:{label:string;items:NavigationItem[]}[]=[
   {label:"Dashboard",href:"/",roles:["admin","kepala_madrasah","operator","bendahara","asatidz"],glyph:"dashboard"}
  ]},
  {label:"DATA MADRASAH",items:[
-  {label:"Santri",href:"/master/santri",roles:["admin","kepala_madrasah","operator","bendahara","asatidz","wali"],glyph:"users"},
-  {label:"Wali Santri",href:"/master/wali",roles:["admin","kepala_madrasah","operator","bendahara","asatidz","wali"],glyph:"users"},
-  {label:"Asatidz",href:"/master/asatidz",roles:["admin","kepala_madrasah","operator","bendahara","asatidz","wali"],glyph:"users"},
+  {label:"Santri",href:"/master/santri",roles:["admin","kepala_madrasah","operator","bendahara","asatidz"],glyph:"users"},
+  {label:"Wali Santri",href:"/master/wali",roles:["admin","kepala_madrasah","operator","bendahara","asatidz"],glyph:"users"},
+  {label:"Asatidz",href:"/master/asatidz",roles:["admin","kepala_madrasah","operator","bendahara","asatidz"],glyph:"users"},
   {label:"Kelas",href:"/master/kelas",roles:["admin","kepala_madrasah","operator","bendahara","asatidz"],glyph:"grid"},
   {label:"Riwayat Pendidikan",href:"/master/riwayat",roles:["admin","kepala_madrasah","operator"],glyph:"history"}
  ]},
@@ -95,7 +96,7 @@ function Navigation({children}:{children:ReactNode}){
  const visible=groups.map(group=>({...group,items:group.items.filter(item=>user&&item.roles.includes(user.role))})).filter(group=>group.items.length);
  const quickNavigation=[
   {label:"Beranda",href:"/",glyph:"dashboard",roles:["admin","kepala_madrasah","operator","bendahara","asatidz","wali"]},
-  {label:"Santri",href:"/master/santri",glyph:"users",roles:["admin","kepala_madrasah","operator","bendahara","asatidz","wali"]},
+  {label:"Santri",href:"/master/santri",glyph:"users",roles:["admin","kepala_madrasah","operator","bendahara","asatidz"]},
   {label:"Akademik",href:"/akademik/mata-pelajaran",glyph:"book",roles:["admin","kepala_madrasah","operator","bendahara","asatidz"]},
   {label:"Ujian",href:"/ujian",glyph:"exam",roles:["admin","kepala_madrasah","operator","asatidz"]}
  ].filter(item=>user&&item.roles.includes(user.role));
@@ -107,7 +108,7 @@ function Navigation({children}:{children:ReactNode}){
   {user?<><button type="button" className={"diniyah-scrim"+(open?" open":"")} aria-label="Tutup navigasi" aria-hidden={!open} tabIndex={open?0:-1} onClick={()=>setOpen(false)}/>
    <aside className={"diniyah-sidebar"+(open?" open":"")} id="diniyah-navigation" aria-label="Navigasi aplikasi">
     <div className="diniyah-side-brand"><Brand/><button type="button" className="diniyah-side-close" aria-label="Tutup menu" onClick={()=>setOpen(false)}>×</button></div>
-    <nav className="diniyah-side-nav" aria-label="Menu utama">
+    <RoleSwitcher/><nav className="diniyah-side-nav" aria-label="Menu utama">
      {visible.map(group=><section key={group.label} className="diniyah-nav-group" aria-label={group.label}>
       <h2>{group.label}</h2>
       {group.items.map(item=><Link href={item.href} key={item.href} className="diniyah-nav-link" aria-current={current?.href===item.href?"page":undefined} onClick={()=>setOpen(false)}><NavGlyph name={item.glyph}/><span>{item.label}</span></Link>)}
