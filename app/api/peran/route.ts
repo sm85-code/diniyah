@@ -1,4 +1,5 @@
 import {pool} from "@/lib/db";
+import {registrationSameOrigin} from "@/lib/registration-origin";
 import {getActor} from "@/lib/school-auth";
 import {effectiveRole} from "@/lib/rbac";
 import {createHash} from "node:crypto";
@@ -13,4 +14,4 @@ async function context(r:Request){
  return q.rowCount?{a,hash,row:q.rows[0]}:null;
 }
 export async function GET(r:Request){const c=await context(r);if(!c)return J({error:"Silakan masuk"},401);const roles=[c.row.base,...c.row.grants].filter(x=>effectiveRole(c.row.base,x,c.row.grants,c.row.jenjang_id)===x);return J({roles,active:c.a.role})}
-export async function POST(r:Request){if(r.headers.get("origin")!==new URL(r.url).origin)return J({error:"Permintaan ditolak"},403);const c=await context(r);if(!c)return J({error:"Silakan masuk"},401);let b;try{b=await r.json()}catch{return J({error:"Format tidak valid"},400)}if(!b||effectiveRole(c.row.base,b.role,c.row.grants,c.row.jenjang_id)!==b.role)return J({error:"Peran tidak tersedia"},403);await pool.query("UPDATE sessions SET active_role=$1 WHERE token_hash=$2",[b.role,c.hash]);return J({ok:true})}
+export async function POST(r:Request){if(!registrationSameOrigin(r))return J({error:"Permintaan ditolak"},403);const c=await context(r);if(!c)return J({error:"Silakan masuk"},401);let b;try{b=await r.json()}catch{return J({error:"Format tidak valid"},400)}if(!b||effectiveRole(c.row.base,b.role,c.row.grants,c.row.jenjang_id)!==b.role)return J({error:"Peran tidak tersedia"},403);await pool.query("UPDATE sessions SET active_role=$1 WHERE token_hash=$2",[b.role,c.hash]);return J({ok:true})}

@@ -1,4 +1,5 @@
 import {pool} from "@/lib/db";
+import {registrationSameOrigin} from "@/lib/registration-origin";
 import {getActor} from "@/lib/school-auth";
 import {randomBytes,createHash} from "node:crypto";
 import {EXTRA_ROLES} from "@/lib/rbac";
@@ -16,7 +17,7 @@ export async function GET(r:Request){
  ]);return J({invitations:inv.rows,registrations:reg.rows,teachers:teachers.rows,grants:grants.rows});
 }
 export async function POST(r:Request){
- if(r.headers.get("origin")!==new URL(r.url).origin)return J({error:"Permintaan ditolak"},403);
+ if(!registrationSameOrigin(r))return J({error:"Permintaan ditolak"},403);
  const a=await getActor(r.headers.get("cookie")??"");if(a?.role!=="admin")return J({error:"Akses ditolak"},403);
  const raw=await r.text();if(raw.length>12000)return J({error:"Isian terlalu besar"},413);
  let b;try{b=JSON.parse(raw)}catch{return J({error:"Format tidak valid"},400)}

@@ -47,6 +47,37 @@ suite("publikasi integrasi PostgreSQL",()=>{
   api=await import("../app/api/publikasi-ujian/route");pub=await import("../app/api/hasil-ujian/route");legacy=await import("./ujian-api");auth=await import("./school-auth");page=await import("../app/ujian/page");
  },30000);
  afterAll(async()=>{if(db)await db.end();if(api)await (await import("./db")).pool.end()});
+ it("open Asatidz registration, optional invitations, approval and spam guards behind proxy",async()=>{
+  const register=await import("../app/api/daftar/route");
+  const admin=await import("../app/api/registrasi-admin/route");
+  const roles=await import("../app/api/peran/route");
+  const origin="https://diniyah.banihusen.web.id";
+  const make=(path:string,body:any,role?:string,ip="192.0.2.200",o=origin)=>new Request("http://app-diniyah:3000"+path,{method:"POST",headers:{origin:o,"content-type":"application/json","x-forwarded-for":ip,...(role?{cookie:cookie(role)}:{})},body:JSON.stringify(body)});
+  const input={nama:"QA OPEN REGISTRATION",jenis_kelamin:"L",tempat_lahir:"QA",tanggal_lahir:"1990-01-01",telepon:"080000000001",alamat:"QA",username:"qa.open",password:"fixture-password-only",confirmPassword:"fixture-password-only"};
+  expect((await register.POST(make("/api/daftar",input,undefined,"192.0.2.200","https://foreign.example"))).status).toBe(403);
+  expect((await register.POST(make("/api/daftar",{...input,website:"spam"}))).status).toBe(400);
+  expect((await register.POST(make("/api/daftar",input))).status).toBe(201);
+  const pending=(await db.query("SELECT p.id,p.status,p.invitation_id,u.active,u.role,u.id AS user_id FROM asatidz_pendaftaran p JOIN users u ON u.id=p.user_id WHERE u.username=$1",[input.username])).rows[0];
+  expect(pending).toMatchObject({status:"pending",invitation_id:null,active:false,role:"asatidz"});
+  expect((await register.POST(make("/api/daftar",input))).status).toBe(409);
+  expect((await admin.POST(make("/api/registrasi-admin",{action:"approve",id:pending.id},"asatidz"))).status).toBe(403);
+  const master=await id("INSERT INTO asatidz(nama) VALUES('QA OPEN MASTER')");
+  expect((await admin.POST(make("/api/registrasi-admin",{action:"approve",id:pending.id,teacherId:master},"admin"))).status).toBe(200);
+  expect((await db.query("SELECT p.status,u.active,a.asatidz_id FROM asatidz_pendaftaran p JOIN users u ON u.id=p.user_id JOIN asatidz_akun a ON a.user_id=u.id WHERE p.id=$1",[pending.id])).rows[0]).toMatchObject({status:"approved",active:true,asatidz_id:master});
+  const invite=await admin.POST(make("/api/registrasi-admin",{action:"invite",label:"QA",days:1,maxUses:1},"admin"));
+  expect(invite.status).toBe(200);
+  const token=new URL((await invite.json()).link,origin).searchParams.get("token");
+  const other={...input,nama:"QA INVITED",username:"qa.invited",token};
+  expect((await register.POST(make("/api/daftar",other))).status).toBe(201);
+  const invited=(await db.query("SELECT p.id,p.invitation_id FROM asatidz_pendaftaran p JOIN users u ON u.id=p.user_id WHERE u.username='qa.invited'")).rows[0];
+  expect(invited.invitation_id).toBeTruthy();
+  expect((await admin.POST(make("/api/registrasi-admin",{action:"reject",id:invited.id},"admin"))).status).toBe(200);
+  expect((await db.query("SELECT p.status,u.active FROM asatidz_pendaftaran p JOIN users u ON u.id=p.user_id WHERE p.id=$1",[invited.id])).rows[0]).toMatchObject({status:"rejected",active:false});
+  expect((await register.POST(make("/api/daftar",{...other,nama:"QA EXHAUSTED",username:"qa.exhausted"}))).status).toBe(403);
+  expect((await roles.POST(make("/api/peran",{role:"admin"},"admin"))).status).toBe(200);
+  for(let i=0;i<10;i++)expect((await register.POST(make("/api/daftar",{},undefined,"192.0.2.201"))).status).toBe(400);
+  expect((await register.POST(make("/api/daftar",{},undefined,"192.0.2.201"))).status).toBe(429);
+ });
  it("anonim ditolak API internal, wali ditolak, publik tanpa cookie",async()=>{
   expect((await api.GET(req("/api/publikasi-ujian"))).status).toBe(401);
   expect((await api.GET(req("/api/publikasi-ujian","wali"))).status).toBe(403);
