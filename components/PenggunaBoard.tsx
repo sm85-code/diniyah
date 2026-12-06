@@ -85,26 +85,24 @@ export function PenggunaBoard() {
       {error ? <p className="alert" role="alert">{error}</p> : null}
       <div className="card">
         <div className="table-shell" role="region" aria-label="Daftar pengguna" tabIndex={0}>
-          <table className="data">
+          <table className="data pg-table pg-users">
             <thead>
               <tr>
-                <th className="sticky-no col-no">No.</th>
-                <th className="sticky-nama">Nama</th>
-                <th>Nama pengguna</th>
-                <th>Peran</th>
-                <th>Status</th>
-                <th>Aksi</th>
+                <th className="col-no">No.</th>
+                <th className="pg-c-nama">Nama</th>
+                <th className="pg-c-role">Peran</th>
+                <th className="pg-c-status">Status</th>
+                <th className="pg-c-aksi2">Aksi</th>
               </tr>
             </thead>
             <tbody>
               {items.map((row, index) => (
                 <tr key={row.id}>
-                  <td className="sticky-no col-no num">{index + 1}</td>
-                  <td className="sticky-nama nama">{row.displayName}</td>
-                  <td>{row.username}</td>
-                  <td>{row.role==="kepala_madrasah"?headRoleLabel(row.role,row.jenjangId):ROLE_LABEL[row.role]}</td>
-                  <td>{row.active ? "Aktif" : "Nonaktif"}</td>
-                  <td>
+                  <td className="col-no num">{index + 1}</td>
+                  <td className="pg-c-nama"><strong>{row.displayName}</strong><small className="pg-sub">{row.username}</small></td>
+                  <td className="pg-c-role">{row.role==="kepala_madrasah"?headRoleLabel(row.role,row.jenjangId):ROLE_LABEL[row.role]}</td>
+                  <td className="pg-c-status"><span className={`badge ${row.active ? "badge-lunas" : "badge-belum"}`}>{row.active ? "Aktif" : "Nonaktif"}</span></td>
+                  <td className="pg-c-aksi2">
                     <div className="actions">
                       <button type="button" className="icon-btn" title="Ubah" aria-label={`Ubah ${row.username}`} onClick={() => setEditing(row)}><Icon name="pencil" /></button>
                       <button type="button" className="icon-btn danger" title="Hapus" aria-label={`Hapus ${row.username}`} disabled={row.id === user.id} onClick={() => void remove(row)}><Icon name="trash" /></button>

@@ -11,7 +11,7 @@ export async function GET(r:Request){
  const a=await getActor(r.headers.get("cookie")??"");if(a?.role!=="admin")return J({error:"Akses ditolak"},403);
  const [inv,reg,teachers,grants]=await Promise.all([
  pool.query("SELECT id,label,expires_at,max_uses,uses,active FROM asatidz_undangan ORDER BY created_at DESC"),
- pool.query("SELECT p.id,p.nama,p.jenis_kelamin,p.tempat_lahir,p.tanggal_lahir,p.telepon,p.alamat,p.status,u.username FROM asatidz_pendaftaran p JOIN users u ON u.id=p.user_id ORDER BY p.created_at DESC"),
+ pool.query("SELECT p.id,p.nama,p.jenis_kelamin,p.tempat_lahir,to_char(p.tanggal_lahir,'YYYY-MM-DD') AS tanggal_lahir,p.telepon,p.alamat,p.status,u.username FROM asatidz_pendaftaran p JOIN users u ON u.id=p.user_id ORDER BY p.created_at DESC"),
  pool.query("SELECT a.id,a.nama,a.telepon, m.user_id FROM asatidz a LEFT JOIN asatidz_akun m ON m.asatidz_id=a.id WHERE a.aktif ORDER BY a.nama"),
  pool.query("SELECT u.id,u.display_name,u.active,coalesce(array_agg(g.role) FILTER(WHERE g.role IS NOT NULL),ARRAY[]::text[]) AS roles,k.jenjang_id FROM users u LEFT JOIN user_role_grants g ON g.user_id=u.id LEFT JOIN kepala_jenjang k ON k.user_id=u.id AND k.aktif WHERE u.role='asatidz' GROUP BY u.id,k.jenjang_id ORDER BY u.display_name")
  ]);return J({invitations:inv.rows,registrations:reg.rows,teachers:teachers.rows,grants:grants.rows});
