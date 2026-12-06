@@ -59,6 +59,8 @@ async function handler(r:Request){
  if(!Array.isArray(b.items)||!b.items.length||b.items.length>100)throw new Fail(400,"Masukkan 1–100 nilai");
  const seen=new Set<string>();
  for(const n of b.items){
+ // penilaian_nilai.nilai is numeric(3,0): fractions would be rounded silently, so reject them.
+ if(typeof n.nilai==="number"&&Number.isFinite(n.nilai)&&!Number.isInteger(n.nilai))throw new Fail(400,"Nilai harus bilangan bulat 0–100");
  if(!people.some(p=>p.id===n.peserta_id)||!parts.some(p=>p.id===n.komponen_id)||typeof n.nilai!=="number"||!Number.isFinite(n.nilai)||n.nilai<0||n.nilai>100||typeof(n.catatan??"")!=="string"||(n.catatan??"").length>400)throw new Fail(400,"Nilai atau relasi tidak valid");
  const k=n.peserta_id+":"+n.komponen_id;if(seen.has(k))throw new Fail(400,"Nilai duplikat");seen.add(k);
  const signed=await c.query("SELECT 1 FROM rapor_pengesahan WHERE periode_id=$1 AND peserta_id=$2 AND status='Disahkan'",[j.periode_id,n.peserta_id]);if(signed.rowCount)throw new Fail(409,"Rapor sudah disahkan");
