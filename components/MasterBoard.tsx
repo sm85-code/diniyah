@@ -1,6 +1,6 @@
 "use client";
 import {useCallback,useEffect,useMemo,useState,type FormEvent} from "react";
-import {MASTER_CONFIG,type MasterKey,type UIField} from "@/lib/master-ui";
+import {MASTER_CONFIG,masterPayloadValue,type MasterKey,type UIField} from "@/lib/master-ui";
 import {ApiError,api} from "@/lib/api";
 import {useAuth,useConfirm,useToast} from "./Providers";
 import {Dialog} from "./Dialog";
@@ -213,7 +213,7 @@ function EditMaster({resource,item,config,lookups,onClose,onSaved}:{
   const payload:Record<string,unknown>={};
   for(const field of config.fields){
    const v=values[field.name];
-   payload[field.name]=field.kind==="bool"?Boolean(v):field.kind==="integer"?(resource==="santri"&&v===""?null:Number(v||0)):field.kind==="date"||field.kind==="select"?v||null:v||null;
+   payload[field.name]=masterPayloadValue(resource,field,v);
   }
   if(resource==="santri"&&!item&&!String(values.nis??"").trim()){setError("NIS wajib diisi untuk santri baru.");setBusy(false);return;}
   try{

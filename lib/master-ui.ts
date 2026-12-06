@@ -75,3 +75,14 @@ export const MASTER_CONFIG:Record<string,MasterConfig>={
    text("keterangan","Keterangan")]}
 };
 export type MasterKey=keyof typeof MASTER_CONFIG;
+
+/** Optional whole-number fields that must stay empty (not 0) when the form leaves them blank. */
+export function blankIntegerIsNull(resource:string,name:string):boolean{
+ return resource==="santri"||(resource==="kelas"&&(name==="tingkat"||name==="kapasitas"));
+}
+/** The value MasterBoard sends for one form field: blank optional fields go out as null. */
+export function masterPayloadValue(resource:string,field:UIField,v:string|boolean|undefined):unknown{
+ if(field.kind==="bool")return Boolean(v);
+ if(field.kind==="integer")return blankIntegerIsNull(resource,field.name)&&(v===""||v===undefined)?null:Number(v||0);
+ return v||null;
+}

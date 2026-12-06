@@ -320,6 +320,21 @@ async function getResource(request:Request,actor:Actor,key:string,id?:string):Pr
  const rows=await pool.query((key==="tahun-ajaran"?"SELECT "+tahunFields+" FROM ":key==="semester"?"SELECT "+semesterFields+" FROM ":key==="jabatan-organisasi"?"SELECT "+jabatanFields+" FROM ":key==="kurikulum"?"SELECT "+kurikulumFields+" FROM ":key==="mata-pelajaran"?"SELECT "+mapelFields+" FROM ":key==="kelas"?"SELECT "+kelasFields+" FROM ":key==="jenjang"?"SELECT "+jenjangFields+" FROM ":key==="santri"?"SELECT t.id,t.dibuat,"+config.fields.map(f=>"t."+f.name).join(",")+",(t.foto_mime IS NOT NULL) AS foto_tersedia,(SELECT c.nama FROM riwayat_pendidikan r JOIN kelas c ON c.id=r.kelas_id WHERE r.santri_id=t.id AND r.status='Aktif' ORDER BY r.dibuat DESC LIMIT 1) AS kelas FROM ":key==="asatidz"?"SELECT t.id,t.dibuat,"+config.fields.map(f=>"t."+f.name).join(",")+",(t.foto_mime IS NOT NULL) AS foto_tersedia FROM ":"SELECT * FROM ")+config.table+" t"+where+" ORDER BY "+config.order+" LIMIT "+size+" OFFSET "+((page-1)*size),params);
  return json({items:key==="santri"?rows.rows.map(row=>sanitizeStudent(row,actor)):key==="asatidz"?rows.rows.map(row=>teacherPublic(row,actor)):key==="wali"?rows.rows.map(row=>guardianPublic(row,actor)):rows.rows,total:Number(count.rows[0]?.n??0),page,size});
 }
+const notNullTextColumns=new Map<string,Promise<Set<string>>>();
+/** Text columns declared NOT NULL (default ''): a blank optional field must be stored as '' instead of NULL. */
+function requiredTextColumns(client:PoolClient,table:string):Promise<Set<string>> {
+ let known=notNullTextColumns.get(table);
+ if(!known){
+   known=client.query<{column_name:string}>("SELECT column_name FROM information_schema.columns WHERE table_schema=current_schema() AND table_name=$1 AND is_nullable='NO' AND data_type IN ('text','character varying','character')",[table]).then(r=>new Set(r.rows.map(x=>x.column_name)));
+   known.catch(()=>notNullTextColumns.delete(table));
+   notNullTextColumns.set(table,known);
+ }
+ return known;
+}
+async function blankTextAsEmpty(client:PoolClient,table:string,columns:string[],values:unknown[]):Promise<unknown[]> {
+ const required=await requiredTextColumns(client,table);
+ return values.map((v,i)=>v===null&&required.has(columns[i])?"":v);
+}
 async function saveResource(request:Request,actor:Actor,key:string,id?:string):Promise<Response> {
  const config=RESOURCES[key];authorize(actor,config.write);
  if(id && !uuid(id) && !(key==="jenjang"&&/^[a-z0-9_-]{1,32}$/.test(id)))error(400,"ID tidak valid.");
@@ -459,13 +474,14 @@ async function saveResource(request:Request,actor:Actor,key:string,id?:string):P
      }
    }
    let row;
+   const storedValues=await blankTextAsEmpty(client,config.table,columns,updatedValues);
    if(id) {
      const sql="UPDATE "+config.table+" SET "+columns.map((c,i)=>c+"=$"+(i+1)).join(",")+" WHERE id=$"+(columns.length+1)+" RETURNING id";
-     row=await client.query<{id:string}>(sql,[...updatedValues,id]);
+     row=await client.query<{id:string}>(sql,[...storedValues,id]);
      if(!row.rowCount)error(404,"Data tidak ditemukan.");
    } else {
      const sql="INSERT INTO "+config.table+"("+columns.join(",")+") VALUES ("+columns.map((_,i)=>"$"+(i+1)).join(",")+") RETURNING id";
-     row=await client.query<{id:string}>(sql,updatedValues);
+     row=await client.query<{id:string}>(sql,storedValues);
    }
    const rowId=row.rows[0].id;
    if(key==="semester"&&data.aktif===true){
