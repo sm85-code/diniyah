@@ -45,3 +45,15 @@
  .diniyah-main .auth-page .login-card h1{font-size:2.35rem}
 }
 @media(prefers-reduced-motion:reduce){.diniyah-main .auth-page .btn{transition:none}}
+
+/* Decorative exterior: original card and authentication remain untouched. */
+.diniyah-main .auth-page.page{isolation:isolate;overflow:hidden}
+.diniyah-main .auth-page.page::before,.diniyah-main .auth-page.page::after{content:"";position:absolute;pointer-events:none;z-index:-1}
+.diniyah-main .auth-page.page::before{inset:auto 0 0;height:clamp(110px,23vw,310px);background:url("/login-heritage-panorama.svg") center bottom/100% auto no-repeat;opacity:.65}
+.diniyah-main .auth-page.page::after{inset:0;background:url("/islamic-geometry.svg") right -40px top -40px/220px auto no-repeat,url("/islamic-geometry.svg") left -75px top 40px/220px auto no-repeat;opacity:.16}
+.diniyah-main .auth-page .login-wrap{position:relative;z-index:1}
+@media(max-width:760px){
+ .diniyah-main .auth-page.page{padding:clamp(48px,8vh,82px) 1rem clamp(100px,15vh,150px);background:radial-gradient(ellipse at 0% 0%,#ead9b6 0%,transparent 45%),linear-gradient(155deg,#f9f6ed,#e3ece4)}
+ .diniyah-main .auth-page.page::before{height:clamp(115px,34vw,180px);background-size:max(100%,420px) auto;opacity:.82}
+ .diniyah-main .auth-page.page::after{background-size:150px auto,165px auto;opacity:.26}
+}
