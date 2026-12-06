@@ -66,6 +66,45 @@ suite("publikasi integrasi PostgreSQL",()=>{
   for(const j of [crossClass,crossMapel]){expect((await detail("asatidz",j)).status).toBe(403);expect((await action("asatidz","nilai",{items:[{peserta_id:participant,komponen_id:component,nilai:80}]},j)).status).toBe(403)}
   expect((await action("asatidz","verifikasi",{revisi:0,alasan:"QA"})).status).toBe(403);
  });
+ it("multi-role session and cross-jenjang API isolation",async()=>{
+  const wc=await id("INSERT INTO kelas(jenjang_id,nama) VALUES('wustho','QA W')");
+  const wm=await id("INSERT INTO mata_pelajaran(kode,nama,jenjang_id) VALUES('QA-W','QA Mapel W','wustho')");
+  const wp=await id("INSERT INTO ujian_periode(nama,tahun_ajaran_id,semester_id,jenjang_id,mulai,selesai,status) VALUES('QA W',$1,$2,'wustho','2099-11-01','2099-11-10','Berlangsung')",[year,sem]);
+  const wj=await id("INSERT INTO ujian_jadwal(periode_id,kelas_id,mata_pelajaran_id,tanggal,mulai,selesai) VALUES($1,$2,$3,'2099-11-01','08:00','09:00')",[wp,wc,wm]);
+  await db.query("INSERT INTO kepala_jenjang(jenjang_id,asatidz_id,user_id) VALUES('ula',$1,'asatidz')",[teacher]);
+  await db.query("INSERT INTO user_role_grants(user_id,role) VALUES('asatidz','kepala_madrasah'),('asatidz','operator'),('asatidz','bendahara')");
+  const roles=await import("../app/api/peran/route");
+  const registration=await import("../app/api/registrasi-admin/route");
+  const switchTo=(role:string)=>roles.POST(req("/api/peran","asatidz",{role}));
+  try{
+   expect((await switchTo("admin")).status).toBe(403);
+   expect((await switchTo("kepala_madrasah")).status).toBe(200);
+   expect(await auth.getActor(cookie("asatidz"))).toMatchObject({role:"kepala_madrasah",jenjangId:"ula"});
+   expect((await detail("asatidz",crossClass)).status).toBe(200);
+   expect((await detail("asatidz",wj)).status).toBe(403);
+   expect((await action("asatidz","verifikasi",{revisi:0,alasan:"QA"},wj)).status).toBe(403);
+   expect((await registration.GET(req("/api/registrasi-admin","asatidz"))).status).toBe(403);
+   expect((await switchTo("bendahara")).status).toBe(200);
+   expect((await detail("asatidz")).status).toBe(403);
+   expect((await switchTo("operator")).status).toBe(200);
+   expect((await detail("asatidz",wj)).status).toBe(200);
+   expect((await action("asatidz","verifikasi",{revisi:0,alasan:"QA"},wj)).status).toBe(403);
+   expect((await switchTo("asatidz")).status).toBe(200);
+   expect((await detail("asatidz",crossClass)).status).toBe(403);
+   expect((await detail("asatidz",wj)).status).toBe(403);
+   expect((await switchTo("kepala_madrasah")).status).toBe(200);
+   await db.query("UPDATE kepala_jenjang SET jenjang_id='wustho' WHERE user_id='asatidz'");
+   expect((await detail("asatidz",jadwal)).status).toBe(403);
+   expect((await detail("asatidz",wj)).status).toBe(200);
+   await db.query("DELETE FROM user_role_grants WHERE user_id='asatidz' AND role='kepala_madrasah'");
+   expect(await auth.getActor(cookie("asatidz"))).toMatchObject({role:"asatidz",jenjangId:null});
+   expect((await detail("asatidz",wj)).status).toBe(403);
+  }finally{
+   await db.query("UPDATE sessions SET active_role=NULL WHERE user_id='asatidz'");
+   await db.query("DELETE FROM user_role_grants WHERE user_id='asatidz'");
+   await db.query("DELETE FROM kepala_jenjang WHERE user_id='asatidz'");
+  }
+ });
  it("data kosong tidak dianggap nol, detail koreksi nullable dan tidak memengaruhi nilai",async()=>{
   let d=await (await detail("admin")).json();expect(d.items[0].akhir).toBeNull();
   expect((await action("admin","verifikasi",{revisi:0,alasan:"QA"})).status).toBe(409);
