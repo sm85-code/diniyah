@@ -1,0 +1,26 @@
+/* Mobile accessibility: actual non-overlapping hit boxes, compact table padding.
+   Keep desktop and printed reports unchanged. */
+@media screen and (max-width: 920px) {
+  :is(.diniyah-layout,.exam-portal,.action-menu,.dialog) :is(button,a.btn,[role="button"],[role="menuitem"],select,input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]),textarea) {
+    min-height:44px!important; min-width:44px!important; box-sizing:border-box;
+  }
+  .diniyah-layout :is(.diniyah-side-close,.diniyah-logout,.diniyah-nav-link,.diniyah-bottom-item,.skip),
+  .diniyah-main table :is(a[href],button,[role="button"]),
+  .exam-portal table :is(a[href],button,[role="button"]),
+  .action-menu :is(button,[role="menuitem"]) {
+    min-width:44px!important; min-height:44px!important; box-sizing:border-box;
+    display:inline-flex; align-items:center; justify-content:center;
+  }
+  .diniyah-layout .diniyah-nav-link { display:flex; justify-content:flex-start; }
+  .diniyah-layout .diniyah-bottom-item { display:flex; }
+  .diniyah-main table.data tbody td:has(:is(button,a[href],[role="button"])),
+  .exam-portal table tbody td:has(:is(button,a[href],[role="button"])) { padding-block:0!important; }
+  .diniyah-main table .actions { gap:2px; }
+  .diniyah-main table .action-menu-btn { width:44px!important;height:44px!important;padding:0!important; }
+  .diniyah-main table td a:not(.btn) {justify-content:flex-start;}
+  .diniyah-main :is(.muted,.subtle,.lede,.school-eyebrow,.school-pagination,.school-kpi-foot small,.school-quicklinks a span),
+  .diniyah-layout :is(.school-footer,.diniyah-bottom-item,.diniyah-page-location small) {
+    color:#43584a!important;
+  }
+  .diniyah-main :is(input,textarea)::placeholder,.exam-portal :is(input,textarea)::placeholder {color:#526458;opacity:1;}
+}
