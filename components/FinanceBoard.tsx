@@ -26,7 +26,7 @@ export function FinanceBoard({resource}:{resource:string}){
  const [meta,setMeta]=useState<Meta|null>(null),[items,setItems]=useState<Row[]>([]),[page,setPage]=useState(1),[total,setTotal]=useState(0),[year,setYear]=useState("");
  const [revision,setRevision]=useState(0),[busy,setBusy]=useState(false),[error,setError]=useState("");
  const [editing,setEditing]=useState<Row|"new"|null>(null),[paying,setPaying]=useState<Row|null>(null),[cancelling,setCancelling]=useState<Row|null>(null),[reason,setReason]=useState("");
- const canRead=writable(user?.role),canWrite=canRead;
+ const canRead=writable(user?.role)||user?.role==="kepala_madrasah",canWrite=writable(user?.role);
  const load=useCallback(async()=>{
   if(!canRead)return;setBusy(true);setError("");
   try{const q=new URLSearchParams({page:String(page),size:"50"});if(year&&resource!=="akun")q.set("tahun_ajaran_id",year);
@@ -53,7 +53,7 @@ export function FinanceBoard({resource}:{resource:string}){
  if(!canRead)return <section className="page"><h1>Akses ditolak</h1></section>;
  return <section className="page school-page">
   <div className="section-head"><div><h1>{conf.title}</h1></div><div className="school-toolbar-actions">
-   <Link href="/keuangan" className="btn outline sm">Ringkasan</Link>
+   <Link href="/keuangan" className="btn outline sm">Ringkasan</Link>{!canWrite?<span className="pn-note">Lihat saja</span>:null}
    {canWrite?<button className="btn sm" type="button" onClick={()=>setEditing("new")}>Tambah Data</button>:null}</div></div>
   <div className="school-toolbar"><label className="school-filter">Tahun Ajaran
    <select value={year} onChange={e=>{setYear(e.target.value);setPage(1)}}><option value="">Semua Tahun</option>{meta?.tahun.map(y=><option key={y.id} value={y.id}>{y.nama}</option>)}</select></label></div>

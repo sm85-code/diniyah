@@ -40,7 +40,7 @@ function canWrite(role:string|undefined,key:string):boolean{
  if(!role)return false;
  if(["santri","wali","asatidz","riwayat"].includes(key))return role==="admin"||role==="operator";
  if(["jenjang","tahun-ajaran","semester","jabatan-organisasi"].includes(key))return role==="admin";
- if(key==="kurikulum")return role==="admin"||role==="kepala_madrasah";
+ if(key==="kurikulum"||key==="alokasi-mapel")return role==="admin"||role==="kepala_madrasah";
  return ["admin","kepala_madrasah","operator"].includes(role);
 }
 function canRead(role:string|undefined,key:string):boolean{

@@ -23,7 +23,7 @@ export function LearningHome(){
    <div className="exam-nav-grid">{LEARNING_LINKS.map(link=><Link key={link.href} href={link.href}>{link.label}</Link>)}</div>
   </section>
   {(user.role==="admin"||user.role==="kepala_madrasah")?<section className="school-panel learning-panel"><h2>Pengelolaan</h2>
-   <div className="exam-nav-grid"><Link href="/pembelajaran/penugasan">Penugasan Asatidz</Link>{user.role==="admin"?<Link href="/pembelajaran/akun">Pemetaan Akun</Link>:null}</div>
+   <div className="exam-nav-grid"><Link href="/akademik/jadwal">Jadwal Pelajaran (siapa mengajar apa)</Link><Link href="/pembelajaran/penugasan">Wali Kelas</Link>{user.role==="admin"?<Link href="/pengguna#hubungkan">Hubungkan Akun</Link>:null}</div>
   </section>:null}
  </section>;
 }

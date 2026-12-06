@@ -45,3 +45,17 @@ export function reportProblem(parts:NamedPart[],subjects:{nama:string;nilai:Reco
  if(!gaps.length)return null;
  return "Nilai belum lengkap: "+gaps.slice(0,6).map(x=>x.s.nama+" ("+x.miss.map(p=>p.nama).join(", ")+")").join("; ")+(gaps.length>6?"; dan "+(gaps.length-6)+" mapel lain":"")+"."+(gaps.some(x=>x.miss.some(p=>Number(p.bobot)===0))?ZERO_NOTE:"");
 }
+export type ReportCheck={syarat:string;terpenuhi:boolean;keterangan:string};
+/** Rapor pengesahan checklist: the same conditions approve() enforces, shown so the head sees exactly what is missing. */
+export function reportChecklist(v:{periode:{status:string};peserta:{status:string};komponen:NamedPart[];mata_pelajaran:{nama:string;nilai:Record<string,number>}[];lengkap:boolean;catatan:{keputusan:string};absensi:{tercatat:number;terjadwal:number;persen:number|null};minimal_kehadiran:number}):ReportCheck[]{
+ const marks=v.lengkap?null:reportProblem(v.komponen,v.mata_pelajaran)??"Nilai belum lengkap.";
+ const percentOk=v.absensi.persen===null||v.absensi.persen>=v.minimal_kehadiran;
+ return [
+  {syarat:"Periode ujian berstatus Selesai",terpenuhi:v.periode.status==="Selesai",keterangan:v.periode.status==="Selesai"?"Selesai":"Status sekarang: "+v.periode.status+(v.periode.status==="Dikunci"?" (buka kunci di Dashboard Ujian)":" (ubah status di Dashboard Ujian)")},
+  {syarat:"Peserta terdaftar",terpenuhi:v.peserta.status==="Terdaftar",keterangan:v.peserta.status},
+  {syarat:"Bobot komponen 100% dan nilai semua mapel lengkap",terpenuhi:!marks,keterangan:marks??"Lengkap"},
+  {syarat:"Absensi ujian tercatat lengkap",terpenuhi:v.absensi.tercatat>=v.absensi.terjadwal,keterangan:v.absensi.tercatat+" dari "+v.absensi.terjadwal+" jadwal tercatat"},
+  {syarat:"Kehadiran memenuhi batas minimal",terpenuhi:percentOk,keterangan:(v.absensi.persen===null?"Belum ada jadwal":v.absensi.persen+"%")+" · minimal "+v.minimal_kehadiran+"%"},
+  {syarat:"Keputusan akademik ditetapkan",terpenuhi:v.catatan.keputusan!=="Belum Ditetapkan",keterangan:v.catatan.keputusan},
+ ];
+}

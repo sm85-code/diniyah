@@ -11,14 +11,14 @@ type Meta={tahun:Row[]};
 const Rp=(v:unknown)=>rupiah(Number(v??0));
 export function FinanceHome(){
  const {user,loading}=useAuth(),[meta,setMeta]=useState<Meta|null>(null),[year,setYear]=useState(""),[data,setData]=useState<Summary|null>(null),[error,setError]=useState(""),[busy,setBusy]=useState(false);
- useEffect(()=>{if(!user||!["admin","bendahara"].includes(user.role))return;void api<Meta>("/api/keuangan/meta").then(setMeta).catch(e=>setError(e instanceof Error?e.message:"Referensi gagal dimuat"))},[user]);
- useEffect(()=>{if(!user||!["admin","bendahara"].includes(user.role))return;let alive=true;setBusy(true);
+ useEffect(()=>{if(!user||!["admin","bendahara","kepala_madrasah"].includes(user.role))return;void api<Meta>("/api/keuangan/meta").then(setMeta).catch(e=>setError(e instanceof Error?e.message:"Referensi gagal dimuat"))},[user]);
+ useEffect(()=>{if(!user||!["admin","bendahara","kepala_madrasah"].includes(user.role))return;let alive=true;setBusy(true);
   const url="/api/keuangan/dashboard"+(year?"?tahun_ajaran_id="+year:"");
   void api<Summary>(url).then(v=>{if(alive)setData(v)}).catch(e=>{if(alive)setError(e instanceof Error?e.message:"Ringkasan gagal dimuat")}).finally(()=>{if(alive)setBusy(false)});
   return()=>{alive=false}
  },[user,year]);
  if(loading)return <section className="page">Memuat…</section>;
- if(!user||!["admin","bendahara"].includes(user.role))return <section className="page"><h1>Akses ditolak</h1></section>;
+ if(!user||!["admin","bendahara","kepala_madrasah"].includes(user.role))return <section className="page"><h1>Akses ditolak</h1></section>;
  const metrics=[["Pemasukan",data?.pemasukan],["Pengeluaran",data?.pengeluaran],["Sisa Tagihan",data?.sisa_tagihan],["Bisyarah Terutang",data?.bisyarah_terutang]];
  return <section className="page school-page finance-home">
   <div className="section-head"><div><h1>Keuangan Madrasah</h1></div>

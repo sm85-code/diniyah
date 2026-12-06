@@ -78,7 +78,7 @@ export const RESOURCES:Record<string,Resource>={
    f("nama","Nama kurikulum","text",true,120),f("jenjang_id","Jenjang","choice",true,undefined,["ula","wustho"]),
    f("tahun_ajaran_id","Tahun ajaran","uuid",true),f("keterangan","Keterangan","text",false,1000),
    f("aktif","Aktif","bool",true)]},
- "alokasi-mapel":{table:"kurikulum_mapel",order:"kurikulum_id,kelas_id,urutan",read:academics,write:staff,fields:[
+ "alokasi-mapel":{table:"kurikulum_mapel",order:"kurikulum_id,kelas_id,urutan",read:academics,write:managers,fields:[
    f("kurikulum_id","Kurikulum","uuid",true),f("mata_pelajaran_id","Mata pelajaran","uuid",true),
    f("kelas_id","Kelas","uuid",true),f("jam_per_minggu","Jam per minggu","integer",true),
    f("urutan","Urutan","integer",true),f("capaian_pembelajaran","Capaian pembelajaran","text",false,3000)]},
@@ -194,7 +194,7 @@ function scopePredicate(key:string,scope:string,alias="t"):string {
  case "kelas":case "mata-pelajaran":case "kurikulum":return c+"jenjang_id="+v;
  case "santri":return "EXISTS(SELECT 1 FROM riwayat_pendidikan r JOIN kelas cl ON cl.id=r.kelas_id WHERE r.santri_id="+c+"id AND r.status='Aktif' AND cl.jenjang_id="+v+")";
  case "wali":return "EXISTS(SELECT 1 FROM santri_wali sw JOIN riwayat_pendidikan r ON r.santri_id=sw.santri_id JOIN kelas cl ON cl.id=r.kelas_id WHERE sw.wali_id="+c+"id AND r.status='Aktif' AND cl.jenjang_id="+v+")";
- case "asatidz":return "(EXISTS(SELECT 1 FROM asatidz_penugasan p JOIN kelas cl ON cl.id=p.kelas_id WHERE p.asatidz_id="+c+"id AND cl.jenjang_id="+v+") OR EXISTS(SELECT 1 FROM kepala_jenjang kj WHERE kj.asatidz_id="+c+"id AND kj.aktif AND kj.jenjang_id="+v+"))";
+ case "asatidz":return "(EXISTS(SELECT 1 FROM jadwal_pelajaran jp JOIN kelas cl ON cl.id=jp.kelas_id WHERE jp.asatidz_id="+c+"id AND cl.jenjang_id="+v+") OR EXISTS(SELECT 1 FROM asatidz_penugasan p JOIN kelas cl ON cl.id=p.kelas_id WHERE p.asatidz_id="+c+"id AND cl.jenjang_id="+v+") OR EXISTS(SELECT 1 FROM kepala_jenjang kj WHERE kj.asatidz_id="+c+"id AND kj.aktif AND kj.jenjang_id="+v+"))";
  case "alokasi-mapel":case "jadwal":case "riwayat":return "EXISTS(SELECT 1 FROM kelas cl WHERE cl.id="+c+"kelas_id AND cl.jenjang_id="+v+")";
  case "kalender":return "("+c+"jenjang_id="+v+" OR "+c+"jenjang_id IS NULL)";
  case "tahun-ajaran":case "semester":case "jabatan-organisasi":return "true";

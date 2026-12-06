@@ -3,7 +3,7 @@ import {readFileSync} from "node:fs";
 import {isSameOrigin} from "./same-origin";
 import {dateKey} from "./date-key";
 import {dbErrorReply} from "./db-errors";
-import {verificationProblem,reportProblem} from "./ujian-calculation";
+import {verificationProblem,reportProblem,reportChecklist} from "./ujian-calculation";
 import {MASTER_PAGE_ROLES,AKADEMIK_PAGE_ROLES,JENJANG_PAGE_ROLES,canOpen} from "./page-access";
 vi.mock("server-only",()=>({}));
 vi.mock("next/headers",()=>({cookies:async()=>({toString:()=>""})}));
@@ -83,3 +83,9 @@ describe("hapus data yang masih dipakai",()=>{
  });
 });
 describe("RESTRICT (23001)",()=>{it("juga 409 dengan nama pemakai",()=>{expect(dbErrorReply({code:"23001",table:"riwayat_pendidikan"})).toEqual({status:409,error:expect.stringContaining("riwayat pendidikan")})})});
+describe("reportChecklist",()=>{
+ const base={periode:{status:"Selesai"},peserta:{status:"Terdaftar"},komponen:[{id:"a",nama:"UTS",bobot:100}],mata_pelajaran:[{nama:"Fiqih",nilai:{a:80}}],lengkap:true,catatan:{keputusan:"Naik Kelas"},absensi:{tercatat:1,terjadwal:1,persen:100},minimal_kehadiran:75};
+ it("semua terpenuhi",()=>{expect(reportChecklist(base).every(c=>c.terpenuhi)).toBe(true)});
+ it("menyebut syarat yang belum",()=>{const r=reportChecklist({...base,periode:{status:"Dikunci"},lengkap:false,mata_pelajaran:[{nama:"Fiqih",nilai:{}}],catatan:{keputusan:"Belum Ditetapkan"},absensi:{tercatat:0,terjadwal:1,persen:0}});
+  const bad=r.filter(c=>!c.terpenuhi).map(c=>c.syarat);expect(bad).toHaveLength(5);expect(r[0].keterangan).toContain("buka kunci");expect(r[2].keterangan).toContain("Fiqih (UTS)")});
+});

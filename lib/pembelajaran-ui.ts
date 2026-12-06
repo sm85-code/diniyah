@@ -17,7 +17,7 @@ export const LEARNING_SCHEMA:Record<string,LearningSchema>={
   ref("semester_id","Semester","semesters"),ref("kelas_id","Kelas","kelas"),ref("santri_id","Santri","santri"),date(),
   select("kategori","Kategori",["Pembinaan","Prestasi","Pelanggaran"]),memo("uraian","Uraian",true),
   memo("tindak_lanjut","Tindak Lanjut"),select("status","Status",["Proses","Ditindaklanjuti","Selesai"])]},
- penugasan:{title:"Penugasan Asatidz",description:"Tetapkan asatidz, kelas, dan semester yang menjadi tanggung jawabnya.",managerOnly:true,filter:true,fields:[
+ penugasan:{title:"Wali Kelas",description:"Catat wali kelas per kelas dan semester. Siapa mengajar mapel apa diatur hanya di Jadwal Pelajaran.",managerOnly:true,filter:true,fields:[
   ref("asatidz_id","Asatidz","asatidz"),ref("kelas_id","Kelas","kelas"),ref("semester_id","Semester","semesters"),
   {name:"wali_kelas",label:"Wali Kelas",type:"boolean"},{name:"aktif",label:"Aktif",type:"boolean"}]}
 };

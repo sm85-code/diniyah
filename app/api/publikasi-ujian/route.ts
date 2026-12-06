@@ -3,8 +3,6 @@ import {getActor,scopedJenjang} from "@/lib/school-auth";
 import {examResult,publicRows} from "@/lib/publikasi-core";
 import {validCorrection} from "@/lib/koreksi-ujian";
 import {invalidatePublicSummary} from "@/lib/public-summary-cache";
-import {createHash,randomBytes} from "node:crypto";
-import {sealCode} from "@/lib/exam-access-crypto";
 import {isSameOrigin,ORIGIN_REJECTED} from "@/lib/same-origin";
 import {verificationProblem} from "@/lib/ujian-calculation";
 export const dynamic="force-dynamic";
@@ -14,6 +12,8 @@ const allowed=["admin","kepala_madrasah","operator","asatidz"];
 const scopeSQL="($1::text IS NOT NULL AND ($2::text IS NULL OR p.jenjang_id=$2)) AND ($3::text <> 'asatidz' OR EXISTS (SELECT 1 FROM asatidz_akun a JOIN asatidz t ON t.id=a.asatidz_id AND t.aktif JOIN jadwal_pelajaran l ON l.asatidz_id=t.id AND l.aktif WHERE a.user_id=$1 AND l.kelas_id=j.kelas_id AND l.mata_pelajaran_id=j.mata_pelajaran_id AND l.semester_id=p.semester_id))";
 const base=" FROM ujian_jadwal j JOIN ujian_periode p ON p.id=j.periode_id JOIN kelas c ON c.id=j.kelas_id JOIN mata_pelajaran m ON m.id=j.mata_pelajaran_id LEFT JOIN ujian_publikasi pub ON pub.jadwal_id=j.id WHERE "+scopeSQL;
 function normalize(v:any):any{if(Array.isArray(v))return v.map(normalize);if(v&&typeof v==="object")return Object.fromEntries(Object.keys(v).sort().map(k=>[k,normalize(v[k])]));return v}
+const LOCKED="Periode ujian terkunci. Nilai boleh diubah selama periode belum dikunci; Admin atau Kepala Madrasah dapat membukanya lewat Buka kunci di Dashboard Ujian.";
+const SIGNED="Rapor santri ini sudah disahkan. Buka kunci rapor (batalkan pengesahan) di Leger & Rapor sebelum mengubah nilai.";
 class Fail extends Error{constructor(public status:number,message:string){super(message)}}
 async function handler(r:Request){
  const a=await getActor(r.headers.get("cookie")??"");if(!a)return reply({error:"Silakan masuk"},401);
@@ -33,7 +33,7 @@ async function handler(r:Request){
  if(!list.rowCount&&a.role==="asatidz"){
  // explain why a teacher sees nothing instead of leaving a blank board
  const g=(await c.query("SELECT t.aktif FROM asatidz_akun k JOIN asatidz t ON t.id=k.asatidz_id WHERE k.user_id=$1",[a.id])).rows[0];
- pesan=!g?"Akun Anda belum terhubung ke data Asatidz. Hubungi Admin.":!g.aktif?"Data Asatidz Anda tidak aktif. Hubungi Admin.":"Belum ada jadwal ujian untuk kelas dan mapel yang Anda ajar. Jika ini keliru, hubungi Admin untuk memeriksa penugasan mengajar Anda."}
+ pesan=!g?"Akun Anda belum terhubung ke data Asatidz. Hubungi Admin.":!g.aktif?"Data Asatidz Anda tidak aktif. Hubungi Admin.":"Belum ada jadwal ujian untuk kelas dan mapel yang Anda ajar. Jika ini keliru, hubungi Admin untuk memeriksa Jadwal Pelajaran Anda."}
  await c.query("COMMIT");return reply({items:list.rows,role:a.role,pesan})}
  if(!uuid(key))throw new Fail(400,"Jadwal tidak valid");
  if(isWrite)await c.query("SELECT pg_advisory_xact_lock(hashtextextended($1,0))",[key]);
@@ -45,20 +45,20 @@ async function handler(r:Request){
  const correctionRows=(await c.query("SELECT peserta_id,pg_benar,pg_salah,pg_kosong,esai,catatan FROM ujian_detail_koreksi WHERE jadwal_id=$1",[j.id])).rows;
  const snapshot=people.map(p=>{const own=marks.filter(n=>n.peserta_id===p.id);const k=correctionRows.find(n=>n.peserta_id===p.id);const result=examResult(parts,Object.fromEntries(own.map(n=>[n.komponen_id,Number(n.nilai)])));return {peserta_id:p.id,nama:p.nama,kelas:j.kelas,mapel:j.mapel,periode:j.periode,jenjang:j.jenjang,...result,komponen:result.komponen.map((v,i)=>({...v,catatan:own.find(n=>n.komponen_id===parts[i].id)?.catatan??null})),koreksi:k?{pg_benar:k.pg_benar,pg_salah:k.pg_salah,pg_kosong:k.pg_kosong,esai:k.esai===null?null:Number(k.esai),catatan:k.catatan}:null}}); 
  const lead=["admin","kepala_madrasah"].includes(a.role);
- if(!isWrite){const details=correctionRows.filter(n=>people.some(p=>p.id===n.peserta_id));const source=Array.isArray(j.snapshot)&&(j.publikasi==="Dipublikasikan"||j.publikasi==="Terverifikasi")?j.snapshot:snapshot;const preview=lead?people.map(p=>({key:p.id,rows:publicRows(source,p.id)})).filter(p=>p.rows.length):[];const history=lead?(await c.query("SELECT h.revisi,h.status,h.actor_id,u.display_name AS pelaksana,h.alasan,h.diubah,jsonb_array_length(h.snapshot) AS jumlah FROM ujian_riwayat_publikasi h LEFT JOIN users u ON u.id=h.actor_id WHERE h.jadwal_id=$1 ORDER BY h.revisi DESC",[j.id])).rows:[];await c.query("COMMIT");return reply({perubahan_setelah_publikasi:j.publikasi==="Dipublikasikan"&&JSON.stringify(normalize(j.snapshot))!==JSON.stringify(normalize(snapshot)),preview,history,details,jadwal:{id:j.id,periode:j.periode,kelas:j.kelas,mapel:j.mapel,jenjang:j.jenjang,status:j.publikasi??"Draf",revisi:j.revisi??0},parts,items:snapshot,marks:marks.filter(n=>people.some(p=>p.id===n.peserta_id)),lead})}
+ if(!isWrite){const details=correctionRows.filter(n=>people.some(p=>p.id===n.peserta_id));const source=Array.isArray(j.snapshot)&&(j.publikasi==="Dipublikasikan"||j.publikasi==="Terverifikasi")?j.snapshot:snapshot;const preview=lead?people.map(p=>({key:p.id,rows:publicRows(source,p.id)})).filter(p=>p.rows.length):[];const history=lead?(await c.query("SELECT h.revisi,h.status,h.actor_id,u.display_name AS pelaksana,h.alasan,h.diubah,jsonb_array_length(h.snapshot) AS jumlah FROM ujian_riwayat_publikasi h LEFT JOIN users u ON u.id=h.actor_id WHERE h.jadwal_id=$1 ORDER BY h.revisi DESC",[j.id])).rows:[];await c.query("COMMIT");return reply({perubahan_setelah_publikasi:j.publikasi==="Dipublikasikan"&&JSON.stringify(normalize(j.snapshot))!==JSON.stringify(normalize(snapshot)),preview,history,details,jadwal:{id:j.id,periode:j.periode,kelas:j.kelas,mapel:j.mapel,jenjang:j.jenjang,status:j.publikasi??"Draf",revisi:j.revisi??0,periode_status:j.periode_status},disahkan:(await c.query("SELECT peserta_id FROM rapor_pengesahan WHERE periode_id=$1 AND status='Disahkan'",[j.periode_id])).rows.map((x:any)=>x.peserta_id),parts,items:snapshot,marks:marks.filter(n=>people.some(p=>p.id===n.peserta_id)),lead})}
  const action=b.action;
  if(action==="koreksi"){
- if(j.periode_status==="Dikunci")throw new Fail(409,"Periode terkunci");
+ if(j.periode_status==="Dikunci")throw new Fail(409,LOCKED);
  if(!Array.isArray(b.items)||!b.items.length||b.items.length>100)throw new Fail(400,"Masukkan 1–100 detail koreksi");
  const seen=new Set<string>();
  for(const n of b.items){
  if(!validCorrection(n)||!people.some(p=>p.id===n.peserta_id)||seen.has(n.peserta_id))throw new Fail(400,"Detail koreksi atau peserta tidak valid/duplikat");
  seen.add(n.peserta_id);
- const signed=await c.query("SELECT 1 FROM rapor_pengesahan WHERE periode_id=$1 AND peserta_id=$2 AND status='Disahkan'",[j.periode_id,n.peserta_id]);if(signed.rowCount)throw new Fail(409,"Rapor sudah disahkan");
+ const signed=await c.query("SELECT 1 FROM rapor_pengesahan WHERE periode_id=$1 AND peserta_id=$2 AND status='Disahkan'",[j.periode_id,n.peserta_id]);if(signed.rowCount)throw new Fail(409,SIGNED);
  await c.query("INSERT INTO ujian_detail_koreksi(jadwal_id,peserta_id,pg_benar,pg_salah,pg_kosong,esai,catatan,actor_id) VALUES($1,$2,$3,$4,$5,$6,$7,$8) ON CONFLICT(jadwal_id,peserta_id) DO UPDATE SET pg_benar=excluded.pg_benar,pg_salah=excluded.pg_salah,pg_kosong=excluded.pg_kosong,esai=excluded.esai,catatan=excluded.catatan,actor_id=excluded.actor_id,diubah=now()",[j.id,n.peserta_id,n.pg_benar,n.pg_salah,n.pg_kosong,n.esai,n.catatan,a.id]);
  }
  }else if(action==="nilai"){
- if(j.periode_status==="Dikunci")throw new Fail(409,"Periode terkunci");
+ if(j.periode_status==="Dikunci")throw new Fail(409,LOCKED);
  if(!Array.isArray(b.items)||!b.items.length||b.items.length>100)throw new Fail(400,"Masukkan 1–100 nilai");
  const seen=new Set<string>();
  for(const n of b.items){
@@ -66,18 +66,13 @@ async function handler(r:Request){
  if(typeof n.nilai==="number"&&Number.isFinite(n.nilai)&&!Number.isInteger(n.nilai))throw new Fail(400,"Nilai harus bilangan bulat 0–100");
  if(!people.some(p=>p.id===n.peserta_id)||!parts.some(p=>p.id===n.komponen_id)||typeof n.nilai!=="number"||!Number.isFinite(n.nilai)||n.nilai<0||n.nilai>100||typeof(n.catatan??"")!=="string"||(n.catatan??"").length>400)throw new Fail(400,"Nilai atau relasi tidak valid");
  const k=n.peserta_id+":"+n.komponen_id;if(seen.has(k))throw new Fail(400,"Nilai duplikat");seen.add(k);
- const signed=await c.query("SELECT 1 FROM rapor_pengesahan WHERE periode_id=$1 AND peserta_id=$2 AND status='Disahkan'",[j.periode_id,n.peserta_id]);if(signed.rowCount)throw new Fail(409,"Rapor sudah disahkan");
+ const signed=await c.query("SELECT 1 FROM rapor_pengesahan WHERE periode_id=$1 AND peserta_id=$2 AND status='Disahkan'",[j.periode_id,n.peserta_id]);if(signed.rowCount)throw new Fail(409,SIGNED);
  await c.query("INSERT INTO penilaian_nilai(periode_id,peserta_id,mata_pelajaran_id,komponen_id,nilai,catatan,diinput_oleh) VALUES($1,$2,$3,$4,$5,$6,$7) ON CONFLICT(peserta_id,mata_pelajaran_id,komponen_id) DO UPDATE SET nilai=excluded.nilai,catatan=excluded.catatan,diinput_oleh=excluded.diinput_oleh,diubah=now()",[j.periode_id,n.peserta_id,j.mata_pelajaran_id,n.komponen_id,n.nilai,n.catatan??"",a.id]);
  }
  }else{
  if(!lead)throw new Fail(403,"Hanya admin atau kepala madrasah");
  if(b.revisi!==(j.revisi??0))throw new Fail(409,"Data berubah, muat ulang");
- if(action==="kode"){
- if(!people.some(p=>p.id===b.peserta_id))throw new Fail(400,"Peserta tidak valid");
- const kode=randomBytes(16).toString("hex");
- await c.query("INSERT INTO ujian_akses_hasil(peserta_id,kode_hash,kode_encrypted) VALUES($1,$2,$3) ON CONFLICT(peserta_id) DO UPDATE SET kode_hash=excluded.kode_hash,kode_encrypted=excluded.kode_encrypted,dibuat=now()",[b.peserta_id,createHash("sha256").update(kode).digest("hex"),sealCode(kode,b.peserta_id)]);
- await c.query("INSERT INTO aktivitas_log(actor_id,aksi,entitas,entitas_id,rincian) VALUES($1,'rotasi-kode','ujian-publikasi',$2,'{}')",[a.id,b.peserta_id]);await c.query("COMMIT");return reply({kode});
- }
+ if(action==="kode")throw new Fail(400,"Kode akses dibuat hanya dari menu Kode Akses Santri.");
  if(typeof b.alasan!=="string"||!b.alasan.trim()||b.alasan.length>500)throw new Fail(400,"Alasan wajib");
  let next:string,snap:any;
  if(action==="verifikasi"){const why=verificationProblem(parts,people,marks);if(why)throw new Fail(409,why);if(!snapshot.length||snapshot.some(x=>x.akhir===null))throw new Fail(409,"Nilai belum lengkap.");next="Terverifikasi";snap=snapshot}

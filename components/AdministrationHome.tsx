@@ -7,9 +7,9 @@ import {useAuth} from "./Providers";
 type Counts={diajukan:number;diverifikasi:number;diterima:number;surat_terbit:number;arsip:number};
 export function AdministrationHome(){
  const {user,loading}=useAuth(),[data,setData]=useState<Counts|null>(null),[error,setError]=useState("");
- useEffect(()=>{if(!user||!["admin","operator"].includes(user.role))return;void api<{summary:Counts}>("/api/administrasi/dashboard").then(r=>setData(r.summary)).catch(e=>setError(e instanceof Error?e.message:"Ringkasan gagal dimuat"))},[user]);
+ useEffect(()=>{if(!user||!["admin","operator","kepala_madrasah"].includes(user.role))return;void api<{summary:Counts}>("/api/administrasi/dashboard").then(r=>setData(r.summary)).catch(e=>setError(e instanceof Error?e.message:"Ringkasan gagal dimuat"))},[user]);
  if(loading)return <section className="page">Memuat…</section>;
- if(!user||!["admin","operator"].includes(user.role))return <section className="page"><h1>Akses ditolak</h1></section>;
+ if(!user||!["admin","operator","kepala_madrasah"].includes(user.role))return <section className="page"><h1>Akses ditolak</h1></section>;
  return <section className="page school-page">
   <div className="section-head"><div><h1>Administrasi & PPDB</h1></div><Link className="btn outline sm" href="/administrasi/pendaftaran">Kelola Pendaftaran</Link></div>
   {error?<p className="alert" role="alert">{error}</p>:null}
