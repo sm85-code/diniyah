@@ -185,3 +185,12 @@
 .exam-portal .public-exam-table .exam-class{width:3rem}
 .exam-portal .public-exam-table .exam-score{width:2.8rem}
 }
+
+/* Compact public list only; private detail and admin tables stay unchanged. */
+.exam-portal .exam-public-list :is(th,td){padding-block:.48rem;line-height:1.35}
+.exam-portal .exam-public-list .exam-name{word-break:normal;overflow-wrap:break-word}
+@media(max-width:640px){
+.exam-portal .exam-public-list :is(th,td){padding-block:.38rem}
+.exam-portal .exam-public-list .exam-subject{width:26%}
+.exam-portal .exam-public-list .exam-score{width:2.8rem;white-space:nowrap}
+}

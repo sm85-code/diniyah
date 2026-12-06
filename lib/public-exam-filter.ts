@@ -14,3 +14,7 @@ export function filterResults<T extends PublicExamRow>(rows:readonly T[],filters
 export function filterOptions(rows:readonly PublicExamRow[],field:FilterField):string[]{
  return [...new Set(rows.map(row=>row[field]).filter(Boolean))].sort((a,b)=>a.localeCompare(b,"id",{numeric:true}));
 }
+
+export function showSubjectColumn(rows:readonly PublicExamRow[],filters:ExamFilters,mode:"santri"|"mapel"):boolean{
+ return mode==="santri"&&!filters.mapel&&filterOptions(rows,"mapel").length>1;
+}
