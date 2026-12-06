@@ -1,0 +1,5 @@
+import {createHmac,createCipheriv,createDecipheriv,randomBytes,createHash} from "node:crypto";
+function key(){const secret=process.env.DINIYAH_SETUP_KEY;if(!secret)throw new Error("Kunci penyimpanan belum tersedia");return createHmac("sha256",secret).update("diniyah/exam-access/v1").digest()}
+export const codeHash=(code:string)=>createHash("sha256").update(code).digest("hex");
+export function sealCode(code:string,id:string){const iv=randomBytes(12),c=createCipheriv("aes-256-gcm",key(),iv);c.setAAD(Buffer.from(id+":"+codeHash(code)));return [iv.toString("hex"),c.update(code,"utf8","hex")+c.final("hex"),c.getAuthTag().toString("hex")].join(":")}
+export function openCode(value:string,id:string,hash:string){const [iv,body,tag]=value.split(":");const d=createDecipheriv("aes-256-gcm",key(),Buffer.from(iv,"hex"));d.setAAD(Buffer.from(id+":"+hash));d.setAuthTag(Buffer.from(tag,"hex"));const code=d.update(body,"hex","utf8")+d.final("utf8");if(codeHash(code)!==hash)throw new Error("Kode tidak cocok");return code}

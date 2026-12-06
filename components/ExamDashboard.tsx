@@ -50,7 +50,7 @@ export function ExamDashboard(){
   </div>
   <div className="school-panel exam-panel"><h2>Menu Ujian & Penilaian</h2>
     <div className="exam-nav-grid">{EXAM_MENU.map(m=><Link key={m.path} href={"/ujian/"+m.path}>{m.label}</Link>)}
-    <Link href="/rapor">Leger & Rapor</Link></div>
+    {canManage&&<Link href="/ujian/kode-akses">Kode Akses Santri</Link>}<Link href="/rapor">Leger & Rapor</Link></div>
   </div>
  </section>;
 }
