@@ -197,3 +197,14 @@
 
 .exam-portal .exam-public-list .exam-class{width:5rem;white-space:nowrap;overflow-wrap:normal;word-break:normal}
 @media(max-width:640px){.exam-portal .exam-public-list .exam-class{width:4.4rem}.exam-portal .exam-public-list:has(.exam-class):has(.exam-subject){min-width:390px}}
+
+/* Rekap uses existing table palette, typography and row rhythm. */
+.exam-portal .exam-student-groups{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+.exam-portal .exam-student-groups section{min-width:0}
+.exam-portal .exam-student-table .exam-no{width:2rem}
+.exam-portal .exam-student-table .exam-name{width:11rem}
+.exam-portal .exam-student-table .exam-pivot-score{width:4.75rem;text-align:center;font-variant-numeric:tabular-nums}
+.exam-portal .exam-student-table td.exam-pivot-score{font-weight:750;color:#174534}
+.exam-portal .exam-student-table :is(th,td).exam-no{position:sticky;left:0;z-index:2}
+.exam-portal .exam-student-table :is(th,td).exam-name{position:sticky;left:2rem;z-index:2;box-shadow:2px 0 0 #dbe5de}
+.exam-portal .exam-student-wrap:focus-visible{outline:2px solid #a38343;outline-offset:2px}

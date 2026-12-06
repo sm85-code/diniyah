@@ -29,3 +29,19 @@ export function showSubjectColumn(rows:readonly PublicExamRow[],filters:ExamFilt
 export function defaultExamFilters(activePeriods:readonly string[]):ExamFilters{
  return {...emptyFilters(),periode:activePeriods.length===1?activePeriods[0]:""};
 }
+
+export function groupByStudent(rows:readonly PublicExamRow[]){
+ type Student={key:string;nama:string;kelas:string;marks:Map<string,number|null>};
+ const groups=new Map<string,{key:string;jenjang:string;periode:string;subjects:Set<string>;students:Map<string,Student>}>();
+ for(const r of rows){
+  const key=JSON.stringify([r.jenjang,r.periode]);
+  let g=groups.get(key);if(!g){g={key,jenjang:r.jenjang,periode:r.periode,subjects:new Set(),students:new Map()};groups.set(key,g)}
+  g.subjects.add(r.mapel);
+  const sk=JSON.stringify([r.nama,r.kelas]);
+  let student=g.students.get(sk);if(!student){student={key:sk,nama:r.nama,kelas:r.kelas,marks:new Map()};g.students.set(sk,student)}
+  // Conflicting duplicate public rows cannot be safely resolved by display order.
+  if(student.marks.has(r.mapel)&&student.marks.get(r.mapel)!==r.nilai)student.marks.set(r.mapel,null);else student.marks.set(r.mapel,r.nilai);
+ }
+ const compare=(a:string,b:string)=>a.localeCompare(b,"id",{numeric:true});
+ return [...groups.values()].sort((a,b)=>compare(a.jenjang,b.jenjang)||compare(a.periode,b.periode)).map(g=>({key:g.key,jenjang:g.jenjang,periode:g.periode,subjects:[...g.subjects].sort(compare),rows:[...g.students.values()].sort((a,b)=>compare(a.nama,b.nama)||compare(a.kelas,b.kelas))}));
+}
