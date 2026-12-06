@@ -166,7 +166,8 @@ async function save(db:DB,a:Actor,k:K,b:any,key?:string){allow(a,k==="nilai"?[..
  if(k==="nilai"||k==="catatan"){cols.push("diubah");vals.push(new Date())}
  const out=key?await db.query("UPDATE "+q.table+" SET "+cols.map((c,i)=>c+"=$"+(i+1)).join(",")+" WHERE id=$"+(cols.length+1)+" RETURNING id",[...vals,key]):await db.query("INSERT INTO "+q.table+"("+cols.join(",")+") VALUES("+cols.map((_,i)=>"$"+(i+1)).join(",")+") RETURNING id",vals);
  const pk=out.rows[0].id;await log(db,a,key?"ubah":"tambah",k,pk,{fields:cols.filter(s=>s!=="kunci_jawaban"&&s!=="pilihan")});return J({ok:true,id:pk},key?200:201)}
-async function remove(db:DB,a:Actor,k:K,key:string){allow(a,spec[k].write);const r=await row(db,"SELECT * FROM "+spec[k].table+" WHERE id=$1",[uuid(key)]);
+async function remove(db:DB,a:Actor,k:K,key:string){allow(a,k==="nilai"?[...spec[k].write,"asatidz"]:spec[k].write);const r=await row(db,"SELECT * FROM "+spec[k].table+" WHERE id=$1",[uuid(key)]);
+ if(k==="nilai")await checkTeacherScore(db,a,r);
  await checkExamId(db,a,k,key);
  if(k==="periode")await unlocked(db,key);
  else if(r.periode_id)await unlocked(db,r.periode_id);

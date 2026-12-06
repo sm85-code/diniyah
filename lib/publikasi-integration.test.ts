@@ -86,10 +86,11 @@ suite("publikasi integrasi PostgreSQL",()=>{
  });
  it("akses modul Ujian asatidz 3dd9626, tanpa membuka API administratif",async()=>{
   nav.cookie="";await expect(page.default()).rejects.toThrow("REDIRECT:/masuk");
-  nav.cookie=cookie("asatidz");await expect(page.default()).rejects.toThrow("REDIRECT:/ujian/publikasi");
+  nav.cookie=cookie("asatidz");await expect(page.default()).rejects.toThrow("REDIRECT:/ujian/nilai");
   nav.cookie=cookie("wali");await expect(page.default()).rejects.toThrow("REDIRECT:/");
   expect((await auth.getActor(cookie("asatidz")))?.role).toBe("asatidz");
-  expect((await legacy.handleExamsApi(req("/api/ujian/periode","asatidz"))).status).toBe(403);
+  const periods=await legacy.handleExamsApi(req("/api/ujian/periode","asatidz"));expect(periods.status).toBe(200);expect((await periods.json()).items.map((x:any)=>x.id)).toEqual([period]);
+   expect((await legacy.handleExamsApi(req("/api/ujian/jadwal","asatidz"))).status).toBe(403);
  });
  it("RBAC jadwal mapel dan kelas, termasuk write langsung",async()=>{
   const list=await (await api.GET(req("/api/publikasi-ujian","asatidz"))).json();expect(list.items.map((x:any)=>x.id)).toEqual([jadwal]);

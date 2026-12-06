@@ -93,7 +93,7 @@ export function ExamBoard({resource}:{resource:string}){
       {f.kind==="relation"&&item[f.name]!=null?(options(f).find(o=>o.value===String(item[f.name]))?.label??String(item[f.name]).slice(0,8)):stringify(item[f.name],f.kind)}
      </td>)}
     {writable?<td><div className="actions"><button type="button" className="btn outline sm" onClick={()=>setEdit(item)}>Ubah</button>
-      {!isTeacher?<button type="button" className="btn outline sm" onClick={()=>void destroy(item)}>Hapus</button>:null}
+      <button type="button" className="btn outline sm" onClick={()=>void destroy(item)}>Hapus</button>
       {resource==="naskah"?<Link className="btn outline sm" href={"/ujian/cetak/naskah?uid="+item.id}>Cetak</Link>:null}
     </div></td>:null}
    </tr>)}</tbody></table>
