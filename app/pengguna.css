@@ -1,0 +1,68 @@
+/* Kelola Pengguna + Pendaftaran Asatidz: reuse the Diniyah table look, sized to fit a 402px phone. */
+.pg-section{padding-top:0}
+.pg-section h2{font-size:1.05rem;margin:1.1rem 0 .65rem;color:#164737}
+.pg-sub{display:block;margin-top:1px;font-size:11px;font-weight:500;line-height:1.3;color:#6b7f72;overflow-wrap:anywhere}
+
+/* segmented tab bar */
+.diniyah-main .seg-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px;padding:3px;margin:0 0 .75rem;background:#eaf0e9;border:1px solid #d9e3d8;border-radius:12px}
+.diniyah-main .seg-tab{min-height:40px;padding:.35rem .3rem;border:0;border-radius:9px;background:transparent;color:#3c5a47;font:inherit;font-size:13px;font-weight:700;line-height:1.2;cursor:pointer;box-shadow:none;-webkit-tap-highlight-color:transparent}
+.diniyah-main .seg-tab:hover{background:#dfe9de}
+.diniyah-main .seg-tab[aria-selected="true"]{background:#164737;color:#fff;box-shadow:0 1px 3px rgba(14,57,45,.3)}
+.diniyah-main .seg-tab:focus-visible{outline:2px solid #b69a63;outline-offset:1px}
+
+/* compact tables: fixed layout that fills the card instead of forcing a 640px minimum */
+.diniyah-layout.is-authenticated .diniyah-main .card > .table-shell table.data.pg-table{width:100%;min-width:0;table-layout:fixed}
+.diniyah-layout.is-authenticated .diniyah-main .card > .table-shell table.data.pg-table thead th{padding:.5rem .35rem!important;font-size:12px;line-height:1.25;white-space:normal;overflow-wrap:anywhere}
+.diniyah-layout.is-authenticated .diniyah-main .card > .table-shell table.data.pg-table tbody td{padding:.45rem .35rem!important;font-size:12px;line-height:1.35;vertical-align:top;overflow:visible;overflow-wrap:anywhere;white-space:normal}
+.diniyah-layout.is-authenticated .diniyah-main .card > .table-shell table.data.pg-table :is(th,td).col-no{width:2.2rem;min-width:0;max-width:none;padding-left:.15rem!important;padding-right:.15rem!important;text-align:center}
+.diniyah-layout.is-authenticated .diniyah-main .card > .table-shell table.data.pg-table td.num{text-align:center}
+.diniyah-layout.is-authenticated .diniyah-main .card > .table-shell table.data.pg-table :is(th,td):nth-child(2){padding-left:.45rem!important}
+.diniyah-layout.is-authenticated .diniyah-main .card > .table-shell table.data.pg-table :is(th,td):last-child{padding-right:.4rem!important}
+.diniyah-main table.data.pg-table td.empty{text-align:center;padding:1.1rem .6rem!important}
+.diniyah-main table.data.pg-table .badge{font-size:11px;padding:.14rem .45rem}
+.diniyah-main table.data.pg-table .pg-c-nama strong{font-weight:700;color:#1f4634;overflow-wrap:anywhere}
+.diniyah-main table.data.pg-table .pg-c-data span{display:block}
+.diniyah-main table.data.pg-table .pg-c-data span+span{margin-top:1px;color:#4d6455}
+.diniyah-main table.data.pg-table .icon-btn{width:30px;height:30px;min-width:30px;min-height:30px;border-radius:8px}
+.diniyah-main table.data.pg-table .icon-btn .icon{width:.95rem;height:.95rem}
+.diniyah-main table.data.pg-table .actions{gap:.25rem;flex-wrap:nowrap}
+.diniyah-main table.data.pg-table td:has(.actions){min-width:0}
+.diniyah-main table.data.pg-table :is(th,td).pg-c-aksi{width:2.4rem;text-align:center}
+.diniyah-main table.data.pg-table :is(th,td).pg-c-aksi2{width:4.6rem}
+.diniyah-main table.data.pg-table :is(th,td).pg-c-status{width:4.7rem}
+.diniyah-main table.data.pg-table.pg-users :is(th,td).pg-c-status{width:4.4rem}
+.diniyah-main table.data.pg-table :is(th,td).pg-c-role{width:6.3rem;overflow-wrap:break-word}
+.diniyah-main table.data.pg-table :is(th,td).pg-c-uses{width:3.9rem;text-align:center}
+.diniyah-main table.data.pg-table.pg-reg :is(th,td).pg-c-nama{width:5.9rem}
+@media(min-width:700px){
+ .diniyah-layout.is-authenticated .diniyah-main .card > .table-shell table.data.pg-table thead th{padding:.64rem .82rem!important;font-size:12.5px}
+ .diniyah-layout.is-authenticated .diniyah-main .card > .table-shell table.data.pg-table tbody td{padding:.55rem .82rem!important;font-size:13px}
+ .diniyah-main table.data.pg-table :is(th,td).pg-c-status,.diniyah-main table.data.pg-table.pg-users :is(th,td).pg-c-status{width:7rem}
+ .diniyah-main table.data.pg-table :is(th,td).pg-c-role{width:11rem}
+ .diniyah-main table.data.pg-table.pg-reg :is(th,td).pg-c-nama{width:15rem}
+ .diniyah-main table.data.pg-table :is(th,td).pg-c-aksi2{width:6rem}
+ .diniyah-main table.data.pg-table :is(th,td).pg-c-uses{width:6rem}
+ .diniyah-layout.is-authenticated .diniyah-main .card > .table-shell table.data.pg-table :is(th,td).col-no{width:3.2rem}
+}
+
+/* three-dots menu */
+.action-menu{position:fixed;z-index:90;min-width:9.5rem;padding:.25rem;background:#fff;border:1px solid #d6e1d4;border-radius:11px;box-shadow:0 12px 32px rgba(9,49,28,.2)}
+.action-menu-item{display:block;width:100%;min-height:42px;padding:.45rem .8rem;border:0;border-radius:8px;background:transparent;color:#1f4634;font:inherit;font-size:14px;font-weight:650;text-align:left;cursor:pointer}
+.action-menu-item:hover,.action-menu-item:focus-visible{background:#eaf2e8;outline:none}
+.action-menu-item.danger{color:#ad2f3f}
+.action-menu-item.danger:hover,.action-menu-item.danger:focus-visible{background:#f8e4e6}
+.action-menu-item:disabled{opacity:.45;cursor:not-allowed}
+
+/* forms and cards in the Undangan and Role tambahan tabs */
+.diniyah-main .pg-form{padding:.85rem;margin-bottom:.7rem;display:grid;gap:.65rem}
+.diniyah-main .pg-form label{display:grid;gap:.25rem;font-size:13px;font-weight:650;color:#1f4634}
+.diniyah-main .pg-form .btn{justify-self:stretch;min-height:44px}
+.diniyah-main .pg-form-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.6rem}
+.diniyah-main .pg-cards{display:grid;gap:.7rem}
+.diniyah-main .pg-card-head{display:flex;align-items:center;justify-content:space-between;gap:.6rem}
+.diniyah-main .pg-card-head strong{overflow-wrap:anywhere;color:#1f4634}
+.diniyah-main .pg-checks{display:flex;flex-wrap:wrap;gap:.45rem}
+.diniyah-main .pg-form label.pg-check{display:inline-flex;align-items:center;gap:.4rem;padding:.4rem .65rem;border:1px solid #d6e1d4;border-radius:999px;background:#f5f8f4;font-size:13px;font-weight:650}
+.diniyah-main .pg-check input{width:18px;height:18px;margin:0}
+.pg-hint{font-size:12px;color:#6b7f72;margin:0}
+.pg-section{padding-bottom:calc(1.5rem + env(safe-area-inset-bottom,0px))}
