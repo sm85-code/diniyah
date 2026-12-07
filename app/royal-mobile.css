@@ -16,7 +16,7 @@
     inset:0 0 0 42%;
     z-index:0;
     pointer-events:none;
-    background:url("/islamic-geometry.svg") right -22px center / 180px auto repeat;
+    background:url("/iznik-pattern.svg") right -22px center / 180px auto repeat;
     opacity:.23;
   }
   .diniyah-layout.is-authenticated .diniyah-topbar::after {
