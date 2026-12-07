@@ -16,10 +16,11 @@
   z-index:2;
 }
 .diniyah-layout.is-authenticated .diniyah-main .school-welcome::before{
-  opacity:.10;
+  background:url('/iznik-corner.svg') right top/260px auto no-repeat;
+  opacity:.075;
 }
 .diniyah-layout.is-authenticated .diniyah-main .school-welcome::after{
-  opacity:.35;
+  opacity:.13;
 }
 .diniyah-layout.is-authenticated .diniyah-main .school-kpi-head>span:first-child,
 .diniyah-layout.is-authenticated .diniyah-main .school-kpi>span:first-child{
@@ -34,10 +35,11 @@
     background:linear-gradient(120deg,#10382d 0%,#124a37 64%,#1c5a42 100%);
   }
   .diniyah-layout.is-authenticated .diniyah-main .school-welcome::before{
-    opacity:.09;
+    background-size:210px auto;
+    opacity:.055;
   }
   .diniyah-layout.is-authenticated .diniyah-main .school-welcome::after{
-    opacity:.32;
+    opacity:.10;
   }
   .diniyah-bottom-nav{
     background:#fffdf6;
