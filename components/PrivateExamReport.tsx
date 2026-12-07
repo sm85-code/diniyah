@@ -2,7 +2,7 @@
 import {useEffect,useRef,useState} from "react";
 import type {PrivateRow} from "@/lib/private-exam-report";
 export type {PrivateRow} from "@/lib/private-exam-report";
-const show=(n:number|null|undefined)=>n==null?"—":Math.round(n);
+const show=(n:number|null|undefined)=>n==null?"-":Math.round(n);
 const date=(s:string|null)=>s?new Date(s.slice(0,10)+"T00:00:00").toLocaleDateString("id-ID",{day:"numeric",month:"long",year:"numeric"}):"—";
 export function PrivateExamReport({rows,onExit}:{rows:PrivateRow[];onExit:()=>void}){
  const sorted=[...rows].sort((a,b)=>a.mapel.localeCompare(b.mapel,"id")||a.periode.localeCompare(b.periode,"id"));

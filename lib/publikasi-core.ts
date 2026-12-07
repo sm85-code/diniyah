@@ -1,5 +1,5 @@
 import {weightedMark} from "./ujian-calculation";
-export function examResult(parts:{id:string;bobot:string|number;nama:string}[],marks:Record<string,number>){
+export function examResult(parts:{id:string;bobot:string|number;nama:string}[],marks:Record<string,number|null>){
  const akhir=weightedMark(parts,marks);
  return {akhir,komponen:parts.map(p=>({nama:p.nama,nilai:marks[p.id]??null}))};
 }

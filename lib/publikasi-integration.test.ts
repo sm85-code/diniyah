@@ -209,6 +209,20 @@ suite("publikasi integrasi PostgreSQL",()=>{
   expect((await get("192.0.2.61","203.0.113.99")).status).toBe(200);
   }finally{vi.useRealTimers()}
  });
+ it("tanda minus tersimpan sebagai NULL, dapat diverifikasi dan dipublikasikan tanpa menjadi nol",async()=>{
+  const mark=(nilai:string|number)=>action("admin","nilai",{items:[{peserta_id:participant,komponen_id:component,nilai}]},crossMapel);
+  expect((await mark("-")).status).toBe(200);
+  const stored=await db.query("SELECT nilai FROM penilaian_nilai WHERE peserta_id=$1 AND mata_pelajaran_id=$2",[participant,subject2]);
+  expect(stored.rows).toEqual([{nilai:null}]);
+  expect((await (await detail("admin",crossMapel)).json()).items[0].akhir).toBeNull();
+  expect((await action("admin","verifikasi",{revisi:0,alasan:"QA minus"},crossMapel)).status).toBe(200);
+  expect((await action("admin","publikasi",{revisi:1,alasan:"QA minus"},crossMapel)).status).toBe(200);
+  const listing=await (await pub.GET(req("/api/hasil-ujian"))).json();
+  expect(listing.items.find((x:any)=>x.mapel==="QA Mapel B").nilai).toBeNull();
+  expect((await mark(0)).status).toBe(200);
+  expect((await (await detail("admin",crossMapel)).json()).items[0].akhir).toBe(0);
+  expect((await mark("-")).status).toBe(200);
+ });
  it("regresi leger dan penguncian rapor",async()=>{
   const ledger=await legacy.handleExamsApi(req("/api/ujian/leger/"+period,"admin"));expect(ledger.status).toBe(200);const d=await ledger.json();expect(d.peserta[0].mapel.find((x:any)=>x.id===subject).akhir).toBe(90);expect(d.peserta[0].rerata).toBeNull();
   await db.query("INSERT INTO rapor_pengesahan(periode_id,peserta_id,snapshot,nilai_akhir,disahkan_oleh) VALUES($1,$2,'{\"qa\":true}',90,'admin')",[period,participant]);

@@ -175,7 +175,7 @@ async function save(db:DB,a:Actor,k:K,b:any,key?:string){allow(a,k==="nilai"?[..
  if(k==="nilai"){cols.push("diinput_oleh");vals.push(a.id)}if(["soal","berita-acara"].includes(k)){cols.push(k==="soal"?"dibuat_oleh":"dibuat_oleh");vals.push(a.id)}
  if(k==="nilai"||k==="catatan"){cols.push("diubah");vals.push(new Date())}
  const out=key?await db.query("UPDATE "+q.table+" SET "+cols.map((c,i)=>c+"=$"+(i+1)).join(",")+" WHERE id=$"+(cols.length+1)+" RETURNING id",[...vals,key]):await db.query("INSERT INTO "+q.table+"("+cols.join(",")+") VALUES("+cols.map((_,i)=>"$"+(i+1)).join(",")+") RETURNING id",vals);
- const pk=out.rows[0].id;await log(db,a,key?"ubah":"tambah",k,pk,{fields:cols.filter(s=>s!=="kunci_jawaban"&&s!=="pilihan"),...(k==="nilai"?scoreDetail(v,old?Number(old.nilai):null):{})});return J({ok:true,id:pk},key?200:201)}
+ const pk=out.rows[0].id;await log(db,a,key?"ubah":"tambah",k,pk,{fields:cols.filter(s=>s!=="kunci_jawaban"&&s!=="pilihan"),...(k==="nilai"?scoreDetail(v,old?.nilai!=null?Number(old.nilai):null):{})});return J({ok:true,id:pk},key?200:201)}
 function scoreDetail(v:any,before:number|null){return {periode_id:v.periode_id,peserta_id:v.peserta_id,mata_pelajaran_id:v.mata_pelajaran_id,komponen_id:v.komponen_id,sebelum:before,sesudah:v.nilai}}
 async function remove(db:DB,a:Actor,k:K,key:string){allow(a,k==="nilai"?[...spec[k].write,"asatidz"]:spec[k].write);const r=await row(db,"SELECT * FROM "+spec[k].table+" WHERE id=$1",[uuid(key)]);
  if(k==="nilai")await checkTeacherScore(db,a,r);
@@ -194,7 +194,7 @@ async function remove(db:DB,a:Actor,k:K,key:string){allow(a,k==="nilai"?[...spec
   const locked=await db.query("SELECT 1 FROM rapor_pengesahan WHERE periode_id=$1 AND peserta_id=$2 AND status='Disahkan'",[student.periode_id,r.peserta_id]);
   if(locked.rowCount)bad(409,"Absensi pada rapor yang disahkan tidak boleh dihapus");
  }
- await db.query("DELETE FROM "+spec[k].table+" WHERE id=$1",[key]);await log(db,a,"hapus",k,key,k==="nilai"?{periode_id:r.periode_id,peserta_id:r.peserta_id,mata_pelajaran_id:r.mata_pelajaran_id,komponen_id:r.komponen_id,sebelum:Number(r.nilai),sesudah:null}:{});return J({ok:true})}
+ await db.query("DELETE FROM "+spec[k].table+" WHERE id=$1",[key]);await log(db,a,"hapus",k,key,k==="nilai"?{periode_id:r.periode_id,peserta_id:r.peserta_id,mata_pelajaran_id:r.mata_pelajaran_id,komponen_id:r.komponen_id,sebelum:r.nilai===null?null:Number(r.nilai),sesudah:null}:{});return J({ok:true})}
 async function register(db:DB,a:Actor,b:any){allow(a,roles.write);const key=uuid(b.periode_id),p=await unlocked(db,key);
  const rs=await db.query("SELECT count(*)::integer AS n FROM riwayat_pendidikan r JOIN kelas c ON c.id=r.kelas_id JOIN santri_master s ON s.id=r.santri_id WHERE r.tahun_ajaran_id=$1 AND c.jenjang_id=$2 AND r.status='Aktif' AND s.aktif",[p.tahun_ajaran_id,p.jenjang_id]);if(!rs.rows[0].n)bad(409,"Belum ada santri aktif dalam jenjang/periode");
  const inserted=await db.query("WITH eligible AS (SELECT r.santri_id,r.kelas_id,row_number() OVER (ORDER BY c.urutan,c.nama,s.nama,s.id) AS rn FROM riwayat_pendidikan r JOIN kelas c ON c.id=r.kelas_id JOIN santri_master s ON s.id=r.santri_id WHERE r.tahun_ajaran_id=$2 AND c.jenjang_id=$3 AND r.status='Aktif' AND s.aktif AND NOT EXISTS(SELECT 1 FROM ujian_peserta p WHERE p.periode_id=$1 AND p.santri_id=r.santri_id)) INSERT INTO ujian_peserta(periode_id,santri_id,kelas_id,nomor) SELECT $1,santri_id,kelas_id,'U'||left(replace($1::text,'-',''),6)||'-'||lpad((rn+(SELECT count(*) FROM ujian_peserta WHERE periode_id=$1))::text,4,'0') FROM eligible RETURNING id",[key,p.tahun_ajaran_id,p.jenjang_id]);
@@ -221,7 +221,7 @@ async function report(db:DB,a:Actor,periodeId:string,pesertaId:string,approved=f
  const parts=(await db.query("SELECT id,nama,bobot FROM penilaian_komponen WHERE periode_id=$1 AND aktif ORDER BY nama",[periodeId])).rows;
  const sum=parts.reduce((n:number,p:any)=>n+Number(p.bobot),0);
  const grades=(await db.query("SELECT m.id,m.kode,m.nama,n.komponen_id,n.nilai FROM ujian_jadwal j JOIN mata_pelajaran m ON m.id=j.mata_pelajaran_id LEFT JOIN penilaian_nilai n ON n.periode_id=j.periode_id AND n.mata_pelajaran_id=j.mata_pelajaran_id AND n.peserta_id=$2 WHERE j.periode_id=$1 AND j.kelas_id=$3 ORDER BY m.urutan,m.nama",[periodeId,pesertaId,student.kelas_id])).rows;
- const map=new Map<string,any>();for(const g of grades){let m=map.get(g.id);if(!m){m={id:g.id,kode:g.kode,nama:g.nama,nilai:{},akhir:null};map.set(g.id,m)}if(g.komponen_id)m.nilai[g.komponen_id]=Number(g.nilai)}
+ const map=new Map<string,any>();for(const g of grades){let m=map.get(g.id);if(!m){m={id:g.id,kode:g.kode,nama:g.nama,nilai:{},akhir:null};map.set(g.id,m)}if(g.komponen_id&&g.nilai!==null)m.nilai[g.komponen_id]=Number(g.nilai)}
  const mata_pelajaran=[...map.values()];for(const m of mata_pelajaran)m.akhir=weightedMark(parts,m.nilai);
  const rerata=averageMarks(mata_pelajaran.map(m=>m.akhir));
  const lengkap=rerata!==null;
@@ -252,7 +252,7 @@ async function upsertScore(db:DB,a:Actor,b:any){
  const prev=(await db.query("SELECT nilai FROM penilaian_nilai WHERE peserta_id=$1 AND mata_pelajaran_id=$2 AND komponen_id=$3",[v.peserta_id,v.mata_pelajaran_id,v.komponen_id])).rows[0];
  const result=await db.query("INSERT INTO penilaian_nilai(periode_id,peserta_id,mata_pelajaran_id,komponen_id,nilai,catatan,diinput_oleh) VALUES($1,$2,$3,$4,$5,$6,$7) ON CONFLICT(peserta_id,mata_pelajaran_id,komponen_id) DO UPDATE SET nilai=excluded.nilai,catatan=excluded.catatan,diinput_oleh=excluded.diinput_oleh,diubah=now() WHERE penilaian_nilai.periode_id=excluded.periode_id RETURNING id",[v.periode_id,v.peserta_id,v.mata_pelajaran_id,v.komponen_id,v.nilai,v.catatan,a.id]);
  if(!result.rowCount)bad(409,"Nilai tidak sesuai dengan periode");
- await log(db,a,"input-nilai","nilai",result.rows[0].id,scoreDetail(v,prev?Number(prev.nilai):null));
+ await log(db,a,"input-nilai","nilai",result.rows[0].id,scoreDetail(v,prev?.nilai!=null?Number(prev.nilai):null));
  return J({ok:true,id:result.rows[0].id})
 }
 async function batchScores(db:DB,a:Actor,b:any){
@@ -312,7 +312,7 @@ async function book(db:DB,a:Actor,perId:string){allow(a,roles.read);const p=awai
  const components=(await db.query("SELECT id,nama,bobot FROM penilaian_komponen WHERE periode_id=$1 AND aktif ORDER BY nama",[perId])).rows;
  const subjects=(await db.query("SELECT DISTINCT j.kelas_id,m.id,m.nama,m.urutan FROM ujian_jadwal j JOIN mata_pelajaran m ON m.id=j.mata_pelajaran_id WHERE j.periode_id=$1 ORDER BY m.urutan,m.nama",[perId])).rows;
  const grades=(await db.query("SELECT peserta_id,mata_pelajaran_id,komponen_id,nilai FROM penilaian_nilai WHERE periode_id=$1",[perId])).rows;
- const keyed=new Map<string,number>();for(const n of grades)keyed.set(n.peserta_id+":"+n.mata_pelajaran_id+":"+n.komponen_id,Number(n.nilai));
+ const keyed=new Map<string,number>();for(const n of grades)if(n.nilai!==null)keyed.set(n.peserta_id+":"+n.mata_pelajaran_id+":"+n.komponen_id,Number(n.nilai));
  const weight=components.reduce((n:number,c:any)=>n+Number(c.bobot),0);
  const mapped=students.map(s=>{
    const matpel=subjects.filter(sub=>sub.kelas_id===s.kelas_id).map(sub=>{
