@@ -21,7 +21,7 @@ test("mode default santri dan rekap mapel lintas jenjang pada HP",async({page})=
  await expect(table.nth(0).locator("thead th")).toHaveText(["No.","Santri","Fiqih"]);
  await expect(table.nth(1).locator("thead th")).toHaveText(["No.","Santri","Fiqih","Hadits"]);
  await expect(table.nth(1).locator("tbody tr")).toHaveCount(2);
- await expect(table.nth(1).locator("tbody tr").first().locator("td")).toHaveText(["1","SANTRI B","—","70"]);
+ await expect(table.nth(1).locator("tbody tr").first().locator("td")).toHaveText(["1","SANTRI B","-","70"]);
  await expect(table.nth(0).locator("tbody tr td").last()).toHaveText("0");
  await page.setViewportSize({width:320,height:800});
  const wrap=page.locator(".exam-student-wrap").last();

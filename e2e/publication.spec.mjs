@@ -9,7 +9,7 @@ async function pick(page){
  const select=page.locator("select").first();
  await expect(select.locator("option").filter({hasText:"QA A · QA Mapel A"})).toHaveCount(1);
  await select.selectOption({label:await select.locator("option").filter({hasText:"QA A · QA Mapel A"}).textContent()});
- await expect(page.getByRole("spinbutton",{name:"QA Santri Ujian",exact:true})).toBeVisible();
+ await expect(page.getByRole("textbox",{name:"QA Santri Ujian",exact:true})).toBeVisible();
 }
 async function layout(page,testInfo,name){
  const sizes=await page.evaluate(()=>({width:document.documentElement.clientWidth,scroll:document.documentElement.scrollWidth}));
@@ -35,7 +35,10 @@ test("alur publikasi internal dan publik, desktop dan mobile",async({browser},in
  await expect(t.getByText("Buka halaman publik")).toHaveCount(0);await expect(t.getByRole("textbox",{name:"Alasan tindakan"})).toHaveCount(0);
  await expect(t.locator("select").first().locator("option")).toHaveCount(2);
  await expect(t.getByRole("button",{name:"publikasi",exact:true})).toHaveCount(0);
- await t.getByRole("spinbutton",{name:"QA Santri Ujian",exact:true}).fill("80");await save(t,"Simpan nilai");
+ await t.getByRole("textbox",{name:"QA Santri Ujian",exact:true}).fill("-");await save(t,"Simpan nilai");
+ await expect(t.getByRole("textbox",{name:"QA Santri Ujian",exact:true})).toHaveValue("-");
+ await expect(t.getByText("Peserta: 1 · Lengkap: 0")).toBeVisible();
+ await t.getByRole("textbox",{name:"QA Santri Ujian",exact:true}).fill("80");await save(t,"Simpan nilai");
  await expect(t.getByText("Peserta: 1 · Lengkap: 1")).toBeVisible();
  await t.getByRole("spinbutton",{name:"QA Santri PG benar"}).fill("0");await t.getByRole("spinbutton",{name:"QA Santri PG kosong"}).fill("2");
  await save(t,"Simpan detail koreksi");await expect(t.getByRole("spinbutton",{name:"QA Santri PG benar"})).toHaveValue("0");await expect(t.getByRole("spinbutton",{name:"QA Santri Nilai esai"})).toHaveValue("");
@@ -48,7 +51,7 @@ test("alur publikasi internal dan publik, desktop dan mobile",async({browser},in
  await save(a,"publikasi");await expect(a.getByText("Peserta: 1 · Lengkap: 1 · Status: Dipublikasikan")).toBeVisible();
  await layout(a,info,"admin-desktop-published");
  await a.setViewportSize({width:412,height:915});await layout(a,info,"admin-mobile-published");
- await t.reload();await pick(t);await t.getByRole("spinbutton",{name:"QA Santri Ujian",exact:true}).fill("90");await save(t,"Simpan nilai");
+ await t.reload();await pick(t);await t.getByRole("textbox",{name:"QA Santri Ujian",exact:true}).fill("90");await save(t,"Simpan nilai");
  await expect(t.getByText("Ada perubahan nilai setelah publikasi, perlu verifikasi dan publikasi ulang.")).toBeVisible();
  await a.reload();await pick(a);await expect(a.getByText("Ada perubahan nilai setelah publikasi, perlu verifikasi dan publikasi ulang.")).toBeVisible();await a.getByLabel("Alasan tindakan").fill("QA tarik");await save(a,"tarik");await expect(a.getByText("Peserta: 1 · Lengkap: 1 · Status: Ditarik")).toBeVisible();
  await layout(a,info,"admin-mobile-withdrawn");expect(errors).toEqual([]);await teacher.close();await admin.close();
