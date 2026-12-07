@@ -49,7 +49,7 @@ a:focus-visible,button:focus-visible,[tabindex]:focus-visible{outline:3px solid 
 }
 .diniyah-sidebar::before{
  content:"";position:absolute;inset:0;pointer-events:none;
- background:url("/islamic-geometry.svg") 5px 5px/240px auto repeat;opacity:.09;
+ background:url("/iznik-pattern.svg") 5px 5px/240px auto repeat;opacity:.09;
 }
 .diniyah-sidebar>*{position:relative;z-index:1}
 .diniyah-side-brand{padding:1.65rem 1.05rem 1.55rem;border-bottom:1px solid rgba(235,220,188,.16);display:flex;align-items:center;justify-content:space-between}
@@ -152,11 +152,11 @@ a:focus-visible,button:focus-visible,[tabindex]:focus-visible{outline:3px solid 
 }
 .diniyah-main .school-welcome::before{
  content:"";pointer-events:none;position:absolute;inset:0 0 0 40%;z-index:-1;
- background:url("/islamic-geometry.svg") right top/210px auto repeat;opacity:.16;
+ background:url("/iznik-pattern.svg") right top/210px auto repeat;opacity:.16;
 }
 .diniyah-main .school-welcome::after{
  content:"";position:absolute;right:-32px;bottom:-185px;width:300px;height:440px;
- pointer-events:none;z-index:-1;background:url("/islamic-arch.svg") center/contain no-repeat;
+ pointer-events:none;z-index:-1;background:url("/iznik-corner.svg") center/contain no-repeat;
  opacity:.48;
 }
 .diniyah-main .school-welcome-copy{position:relative;max-width:720px;flex:1 1 340px}
@@ -344,11 +344,11 @@ a:focus-visible,button:focus-visible,[tabindex]:focus-visible{outline:3px solid 
 }
 .diniyah-main .login-showcase::before{
  content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
- background:url("/islamic-geometry.svg") center/220px auto repeat;opacity:.17;
+ background:url("/iznik-pattern.svg") center/220px auto repeat;opacity:.17;
 }
 .diniyah-main .login-showcase::after{
  content:"";position:absolute;z-index:-1;pointer-events:none;
- background:url("/islamic-arch.svg") bottom right/contain no-repeat;
+ background:url("/iznik-corner.svg") bottom right/contain no-repeat;
  width:440px;height:540px;right:-125px;bottom:-145px;opacity:.54;
 }
 .diniyah-main .login-showcase-kicker{
@@ -372,7 +372,7 @@ a:focus-visible,button:focus-visible,[tabindex]:focus-visible{outline:3px solid 
 }
 .diniyah-main .login-card::before{
  content:"";position:absolute;right:-65px;top:-72px;width:225px;height:245px;pointer-events:none;
- background:url("/islamic-geometry.svg") center/185px auto repeat;opacity:.075;z-index:0;
+ background:url("/iznik-pattern.svg") center/185px auto repeat;opacity:.075;z-index:0;
 }
 .diniyah-main .login-card>*{position:relative;z-index:1}
 .diniyah-main .login-intro{margin-bottom:.6rem}
