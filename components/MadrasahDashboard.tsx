@@ -29,12 +29,12 @@ export function MadrasahDashboard(){
  ];
  return <section className="page school-page dashboard-page">
   <div className="school-welcome">
-   <div className="school-welcome-copy"><p className="school-eyebrow">PORTAL ADMINISTRASI PENDIDIKAN</p><h1>Assalamu’alaikum, <span>{user?.displayName??"Selamat datang"}.</span></h1><p className="lede">Kelola kegiatan Madrasah Diniyah Bani Husen dalam satu ruang kerja.</p></div>
+   <div className="school-welcome-copy"><span className="clay-institution">Madrasah Diniyah Bani Husen</span><p className="school-eyebrow">PORTAL ADMINISTRASI PENDIDIKAN</p><h1>Assalamu’alaikum, <span>{user?.displayName??"Selamat datang"}.</span></h1><p className="lede">Kelola kegiatan Madrasah Diniyah Bani Husen dalam satu ruang kerja.</p></div>
    <div className="school-term"><span>Tahun ajaran berjalan</span><strong>{data?.tahun_ajaran??"Belum ditetapkan"}</strong><small>Semester {data?.semester??"—"}</small></div>
   </div>
   {error?<p className="alert" role="alert">{error}</p>:null}
   <div className="school-section-title"><div><p className="school-eyebrow">IKHTISAR MADRASAH</p><h2>Informasi Utama</h2></div></div>
-  <div className="school-kpis">{cards.map(card=><Link key={card.href} href={card.href} className="school-kpi" aria-label={card.label+": lihat rincian"}>
+  <div className="school-kpis">{cards.map(card=><Link key={card.href} href={card.href} className="school-kpi" data-stat={card.icon} aria-label={card.label+": lihat rincian"}>
    <div className="school-kpi-head"><span>{card.label}</span><span className="school-kpi-icon"><StatIcon name={card.icon}/></span></div>
    <strong>{data?Number(card.count??0).toLocaleString("id-ID"):"—"}</strong>
    <div className="school-kpi-foot"><small>{card.caption}</small><span aria-hidden="true">↗</span></div>
