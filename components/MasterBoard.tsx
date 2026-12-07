@@ -1,4 +1,5 @@
 "use client";
+import {scopedLevelOptions,scopedLevelValue} from "@/lib/jenjang-permissions";
 import {useCallback,useEffect,useMemo,useState,type FormEvent} from "react";
 import {MASTER_CONFIG,masterPayloadValue,type MasterKey,type UIField} from "@/lib/master-ui";
 import {ApiError,api} from "@/lib/api";
@@ -199,6 +200,7 @@ function MasterHistory({resource,item,onClose}:{resource:string;item:Row;onClose
 function EditMaster({resource,item,config,lookups,onClose,onSaved}:{
  resource:string;item:Row|null;config:typeof MASTER_CONFIG[string];lookups:Record<string,SelectOption[]>;onClose:()=>void;onSaved:()=>void;
 }) {
+ const {user}=useAuth();
  const [values,setValues]=useState<Record<string,string|boolean>>(()=>{
   const base:Record<string,string|boolean>={};
   for(const field of config.fields)base[field.name]=valueOf(item??undefined,field);
@@ -207,12 +209,13 @@ function EditMaster({resource,item,config,lookups,onClose,onSaved}:{
  const [busy,setBusy]=useState(false),[error,setError]=useState("");
  const [ready,setReady]=useState(!item||!["santri","asatidz","wali"].includes(resource));
  useEffect(()=>{if(!["santri","asatidz","wali"].includes(resource)||!item)return;let live=true;void api<{item:Row}>("/api/madrasah/"+resource+"/"+item.id).then(({item:r})=>{if(live){setValues(Object.fromEntries(config.fields.map(field=>[field.name,valueOf(r,field)])));setReady(true);}}).catch(e=>{setError(e instanceof Error?e.message:"Detail santri gagal dimuat.");});return()=>{live=false;};},[resource,item?.id,config]);
- const optionsFor=(field:UIField)=>field.options??lookups[field.name]??[];
+ const optionsFor=(field:UIField)=>scopedLevelOptions(field.name,field.options??lookups[field.name]??[],user?.role,user?.jenjangId);
+ const levelValue=(field:UIField)=>scopedLevelValue(field.name,String(values[field.name]??""),user?.role,user?.jenjangId);
  async function submit(e:FormEvent){
   e.preventDefault();if(busy||!ready)return;setBusy(true);setError("");
   const payload:Record<string,unknown>={};
   for(const field of config.fields){
-   const v=values[field.name];
+   const v=field.name==="jenjang_id"?levelValue(field):values[field.name];
    payload[field.name]=masterPayloadValue(resource,field,v);
   }
   if(resource==="santri"&&!item&&!String(values.nis??"").trim()){setError("NIS wajib diisi untuk santri baru.");setBusy(false);return;}
@@ -237,8 +240,8 @@ function EditMaster({resource,item,config,lookups,onClose,onSaved}:{
    {!ready?<p role="status">Memuat detail santri…</p>:null}
    {config.fields.map(field=><label key={field.name}>{field.label}
     {field.kind==="bool"?<input type="checkbox" checked={Boolean(values[field.name])} onChange={e=>setValues(s=>({...s,[field.name]:e.target.checked}))}/>:
-      field.kind==="select"?<select required={field.required} value={String(values[field.name]??"")} onChange={e=>setValues(s=>({...s,[field.name]:e.target.value}))}>
-       <option value="">Pilih…</option>{optionsFor(field).map(opt=><option key={opt.value} value={opt.value}>{opt.label}</option>)}
+      field.kind==="select"?<select required={field.required} value={levelValue(field)} onChange={e=>setValues(s=>({...s,[field.name]:e.target.value}))}>
+       {field.name==="jenjang_id"&&user?.role==="kepala_madrasah"?null:<option value="">Pilih…</option>}{optionsFor(field).map(opt=><option key={opt.value} value={opt.value}>{opt.label}</option>)}
       </select>:
       field.name==="capaian_pembelajaran"?<textarea rows={4} maxLength={3000} value={String(values[field.name]??"")} onChange={e=>setValues(s=>({...s,[field.name]:e.target.value}))}/>:<input required={field.required||(!item&&["tahun-ajaran","semester"].includes(resource)&&field.kind==="date")} type={field.kind==="date"?"date":field.kind==="time"?"time":field.kind==="integer"?"number":"text"}
        min={field.kind==="integer"?(field.name==="anak_ke"||resource==="kelas"&&["tingkat","urutan"].includes(field.name)?1:0):undefined} readOnly={resource==="santri"&&Boolean(item)&&field.name==="nis"} maxLength={field.name==="nik"&&["asatidz","wali"].includes(resource)?16:field.kind==="text"&&resource==="santri"&&["nik","nomor_kk"].includes(field.name)?16:field.name==="nisn"?10:undefined} value={String(values[field.name]??"")}

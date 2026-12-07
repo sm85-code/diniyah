@@ -6,6 +6,7 @@ export type SessionUser = {
   username: string;
   displayName: string;
   role: Role;
+  jenjangId?: "ula"|"wustho"|null;
 };
 
 export type Cicilan = {

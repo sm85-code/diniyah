@@ -44,9 +44,9 @@ export async function handlePortalApi(r:Request):Promise<Response>{
  try{
   if(r.method!=="GET")bad(405,"Portal hanya baca; tidak menerima perubahan");
   const {actor,waliId}=await guardian(r);
-  if(path.length===1&&path[0]==="ringkasan")return overview(waliId);
+  if(path.length===1&&path[0]==="ringkasan")return await overview(waliId);
   if(path.length===1&&path[0]==="anak")return J({items:await children(waliId)});
-  if(path.length===2&&path[0]==="anak")return detail(waliId,path[1]);
+  if(path.length===2&&path[0]==="anak")return await detail(waliId,path[1]);
   if(path.length===1&&path[0]==="profil"){
    const a=await pool.query("SELECT w.nama,w.telepon,w.alamat,w.pekerjaan FROM wali_santri w WHERE w.id=$1",[waliId]);
    return J({item:a.rows[0],username:actor.username});
