@@ -2,7 +2,7 @@ import {test,expect} from "@playwright/test";
 test("kode akses mengganti halaman publik dan memilih satu mapel",async({page})=>{
  await page.setViewportSize({width:360,height:800});
  const a={nama:"QA SANTRI",kelas:"Wustho 1",jenjang:"wustho",mapel:"Fiqih",periode:"Semester I",nilai:78,tahun_ajaran:"2026/2027",tanggal:"2026-12-03",mulai:"13:30:00",selesai:"14:30:00",komponen:[],koreksi:null,report:{paket:"05",materi:"Sullam Munajat",bagian:[{judul:"A. Uraian singkat",soal:[{no:1,nilai:0,maks:4,catatan:"Salah. Berbicara tidak membatalkan wudhu."}]}],pembetulan:["Pelajari wudhu"],kesimpulan:null}};
- await page.route("**/api/hasil-ujian",r=>r.request().method()==="POST"?r.fulfill({json:{items:[a,{...a,mapel:"Hadits",nilai:0,report:null},{...a,mapel:"Tauhid",report:{...a.report,bagian:[{judul:"A. Uraian singkat",soal:[{no:1,nilai:4,maks:4,catatan:"Benar. Rincian Tauhid."}]}]}}]}}):r.fulfill({json:{items:[a,{...a,nama:"QA LAIN"}],activePeriods:["Semester I"]}}));
+ await page.route("**/api/hasil-ujian",r=>r.request().method()==="POST"?r.fulfill({json:{items:[a,{...a,mapel:"Hadits",nilai:0,report:null},{...a,mapel:"Akhlaq",nilai:82,report:null,koreksi:{pg_benar:8,pg_salah:2,pg_kosong:null,esai:3,catatan:"Pelajari kembali materi"}},{...a,mapel:"Tauhid",report:{...a.report,bagian:[{judul:"A. Uraian singkat",soal:[{no:1,nilai:4,maks:4,catatan:"Benar. Rincian Tauhid."}]}]}}]}}):r.fulfill({json:{items:[a,{...a,nama:"QA LAIN"}],activePeriods:["Semester I"]}}));
  await page.goto("http://127.0.0.1:3100/hasil-ujian");
  await page.getByLabel("Kode akses santri").fill("a".repeat(32));
  await page.getByRole("button",{name:"Lihat detail nilai"}).click();
@@ -20,8 +20,12 @@ test("kode akses mengganti halaman publik dan memilih satu mapel",async({page})=
  await expect(page.getByRole("button",{name:/Hadits/})).toHaveCount(0);
  await expect(page.getByText("Detail koreksi belum tersedia",{exact:true})).toBeVisible();
  await expect(fiqih).toBeVisible();
- await expect(page.getByLabel("Pilih rincian mata pelajaran").locator("option")).toHaveCount(2);
+ await expect(page.getByLabel("Pilih rincian mata pelajaran").locator("option")).toHaveCount(3);
  await expect(page.getByRole("heading",{name:"A. Uraian singkat"})).toBeVisible();
+ await page.getByLabel("Pilih rincian mata pelajaran").selectOption({label:"Akhlaq"});
+ await expect(page.getByRole("heading",{name:"Ringkasan koreksi"})).toBeVisible();
+ await expect(page.getByText("Belum dicatat",{exact:true})).toBeVisible();
+ await expect(page.getByText("Catatan guru: Pelajari kembali materi")).toBeVisible();
  await page.getByLabel("Pilih rincian mata pelajaran").selectOption({label:"Tauhid"});
  await expect(page.getByText("Benar. Rincian Tauhid.")).toBeVisible();
  await page.getByRole("button",{name:"Tutup rincian"}).click();

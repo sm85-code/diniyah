@@ -3,7 +3,7 @@ import {useState} from "react";
 import {correctionFields,correctionValue,type CorrectionField} from "@/lib/koreksi-ujian";
 const labels:Record<CorrectionField,string>={pg_benar:"PG benar",pg_salah:"PG salah",pg_kosong:"PG kosong",esai:"Nilai esai"};
 const short:Record<CorrectionField,string>={pg_benar:"Benar",pg_salah:"Salah",pg_kosong:"Kosong",esai:"Esai"};
-export function CorrectionInputs({people,details,save,busy}:{people:any[];details:any[];save:(items:any[])=>void;busy:boolean}){
+export function CorrectionInputs({people,details,save,busy,publication}:{people:any[];details:any[];save:(items:any[])=>void;busy:boolean;publication? : {status:string;changed:boolean;reason:string;setReason:(v:string)=>void;publish:()=>void}}){
  const [draft,setDraft]=useState<Record<string,Record<string,string>>>({});
  const value=(id:string,k:string)=>draft[id]?.[k]??String(details.find(d=>d.peserta_id===id)?.[k]??"");
  const change=(id:string,k:string,v:string)=>setDraft(prev=>({...prev,[id]:{...prev[id],[k]:v}}));
@@ -20,5 +20,5 @@ export function CorrectionInputs({people,details,save,busy}:{people:any[];detail
      </tbody>)}
     </table></div></div>
    <div className="pn-savebar"><span>{dirty?dirty+" santri diubah":"Tidak ada perubahan"}</span><button className="btn" disabled={busy||!dirty}>Simpan detail koreksi</button></div>
-  </form></section>
+  </form>{publication&&<div className="card pn-actions"><p role="status">{publication.status!=="Dipublikasikan"?"Belum dipublikasikan — publikasikan nilai terlebih dahulu.":publication.changed?"Ada perubahan detail koreksi yang belum dipublikasikan.":"Detail koreksi tersinkron dengan publikasi."}</p><label>Alasan publikasi koreksi<input value={publication.reason} maxLength={500} onChange={e=>publication.setReason(e.target.value)}/></label><button type="button" className="btn" disabled={busy||dirty>0||publication.status!=="Dipublikasikan"||!publication.changed||!publication.reason.trim()} onClick={publication.publish}>Publikasi Detail Koreksi</button></div>}</section>
 }
