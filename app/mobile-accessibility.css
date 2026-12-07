@@ -28,5 +28,9 @@
   .diniyah-layout :is(.school-footer,.diniyah-bottom-item,.diniyah-page-location small) {
     color:#43584a!important;
   }
+  /* Dark surfaces must not inherit light-surface accessibility colors. */
+  .diniyah-layout.is-authenticated .diniyah-topbar .diniyah-page-location small {color:#e8d5ac!important;}
+  .diniyah-layout.is-authenticated .diniyah-main .school-welcome .school-eyebrow {color:#efd19a!important;}
+  .diniyah-layout.is-authenticated .diniyah-main .school-welcome .lede {color:#e2eee6!important;}
   .diniyah-main :is(input,textarea)::placeholder,.exam-portal :is(input,textarea)::placeholder {color:#526458;opacity:1;}
 }

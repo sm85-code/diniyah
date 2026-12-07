@@ -16,8 +16,8 @@
     inset:0 0 0 42%;
     z-index:0;
     pointer-events:none;
-    background:url("/iznik-pattern.svg") right -22px center / 180px auto repeat;
-    opacity:.23;
+    background:url("/iznik-panorama.svg") right -12px center / 220px auto no-repeat;
+    opacity:.10;
   }
   .diniyah-layout.is-authenticated .diniyah-topbar::after {
     content:"";
