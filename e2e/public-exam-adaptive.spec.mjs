@@ -1,5 +1,5 @@
 import {test,expect} from "@playwright/test";
-test("mode default mapel dan rekap santri lintas jenjang pada HP",async({page})=>{
+test("mode default santri dan rekap mapel lintas jenjang pada HP",async({page})=>{
  await page.setViewportSize({width:360,height:800});
  const a={nama:"SANTRI WUSTHO",periode:"Semester I",jenjang:"wustho",kelas:"Wustho 1",mapel:"Fiqih",nilai:29};
  const rows=[a,{...a,nama:"SANTRI ULA",jenjang:"ula",kelas:"Ula 2",nilai:0},{...a,mapel:"Hadits",nilai:80},{...a,nama:"SANTRI B",mapel:"Hadits",nilai:70},{...a,periode:"Semester Lama",nama:"ARSIP"}];
@@ -8,6 +8,9 @@ test("mode default mapel dan rekap santri lintas jenjang pada HP",async({page})=
  const table=page.locator(".exam-public-list");
  await expect(page.getByLabel("Periode ujian")).toHaveValue("Semester I");
  for(const label of ["Jenjang","Kelas","Mata pelajaran"])await expect(page.getByLabel(label,{exact:true})).toHaveValue("");
+ await expect(page.getByRole("button",{name:"Per santri"})).toHaveAttribute("aria-pressed","true");
+ await expect(table).toHaveCount(2);
+ await page.getByRole("button",{name:"Per mata pelajaran"}).click();
  await expect(page.getByRole("button",{name:"Per mata pelajaran"})).toHaveAttribute("aria-pressed","true");
  await expect(table).toHaveCount(3);
  await expect(page.getByRole("heading",{name:"Ula 2",exact:true})).toBeVisible();
