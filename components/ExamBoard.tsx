@@ -1,4 +1,5 @@
 "use client";
+import {scopedLevelOptions,scopedLevelValue} from "@/lib/jenjang-permissions";
 import {useCallback,useEffect,useMemo,useState,type FormEvent} from "react";
 import {useSearchParams} from "next/navigation";
 import Link from "next/link";
@@ -108,6 +109,7 @@ export function ExamBoard({resource}:{resource:string}){
  </section>;
 }
 function Editor({resource,item,selected,fields,lookups,onClose,onSaved}:{resource:string;item:RecordRow|null;selected:string;fields:ExamField[];lookups:Record<string,Lookup[]>;onClose:()=>void;onSaved:()=>void}){
+ const {user}=useAuth();
  const [data,setData]=useState<Record<string,string>>(()=>{
   const out:Record<string,string>={};
   for(const f of fields){const val=item?.[f.name];if(f.name==="pilihan"&&Array.isArray(val)){out[f.name]=val.map(x=>String(x)).join("\n");continue}out[f.name]=val==null?(f.name==="periode_id"?selected:f.name==="jenis"?"Semester":f.name==="bentuk"?"Tertulis":f.name==="status"?"Hadir":f.name==="tipe"?"PG":f.name==="tugas"?"Pengawas":f.name==="keputusan"?"Belum Ditetapkan":f.name==="bobot"?"100":f.name==="waktu_menit"?"60":""):f.kind==="date"?String(val).slice(0,10):f.kind==="time"?String(val).slice(0,5):String(val)}
@@ -117,7 +119,7 @@ function Editor({resource,item,selected,fields,lookups,onClose,onSaved}:{resourc
  async function submit(event:FormEvent){
   event.preventDefault();if(saving)return;setSaving(true);setError("");
   const payload:Record<string,unknown>={};
-  for(const f of fields){const value=data[f.name];payload[f.name]=f.kind==="number"?Number(value):value||null;
+  for(const f of fields){const value=scopedLevelValue(f.name,data[f.name]??"",user?.role,user?.jenjangId);payload[f.name]=f.kind==="number"?Number(value):value||null;
    if(f.kind==="choice"&&(!value||value===""))payload[f.name]=null;
   }
   if(resource==="soal")payload.pilihan=(data.pilihan??"").trim()?(data.pilihan??"").split("\n").map(x=>x.trim()).filter(Boolean):null;
@@ -128,8 +130,8 @@ function Editor({resource,item,selected,fields,lookups,onClose,onSaved}:{resourc
   <form className="form-grid exam-form" onSubmit={e=>void submit(e)}>
    {error?<p role="alert" className="alert">{error}</p>:null}
    {fields.map(f=><label key={f.name}>{f.label}
-    {f.kind==="choice"||f.kind==="relation"?<select required={f.required} value={data[f.name]??""} onChange={e=>setData(s=>({...s,[f.name]:e.target.value}))}>
-      <option value="">Pilih…</option>{(f.options??lookups[f.lookup??""]??[]).map(x=><option key={x.value} value={x.value}>{x.label}</option>)}</select>:
+    {f.kind==="choice"||f.kind==="relation"?<select required={f.required} value={scopedLevelValue(f.name,data[f.name]??"",user?.role,user?.jenjangId)} onChange={e=>setData(s=>({...s,[f.name]:e.target.value}))}>
+      {f.name==="jenjang_id"&&user?.role==="kepala_madrasah"?null:<option value="">Pilih…</option>}{scopedLevelOptions(f.name,f.options??lookups[f.lookup??""]??[],user?.role,user?.jenjangId).map(x=><option key={x.value} value={x.value}>{x.label}</option>)}</select>:
      f.kind==="memo"?<textarea rows={3} value={data[f.name]??""} onChange={e=>setData(s=>({...s,[f.name]:e.target.value}))}/>:
      <input required={f.required} type={f.kind==="number"?"number":f.kind==="date"?"date":f.kind==="time"?"time":"text"}
       step={f.kind==="number"?(resource==="nilai"?"1":"0.01"):undefined} min={f.kind==="number"?0:undefined} value={data[f.name]??""} onChange={e=>setData(s=>({...s,[f.name]:e.target.value}))}/>}

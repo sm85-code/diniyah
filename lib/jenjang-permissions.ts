@@ -15,3 +15,11 @@ export function canAccessJenjang(role:string,assigned:string|null|undefined,targ
 export function validHeadAssignment(role:string,assigned:string|null|undefined):boolean {
  return role!=="kepala_madrasah" || assigned==="ula" || assigned==="wustho";
 }
+
+/** Limit explicit level choices in every scoped editor; fail closed without assignment. */
+export function scopedLevelOptions<T extends {value:string}>(field:string,options:T[],role?:string,assigned?:string|null):T[]{
+ return field==="jenjang_id"&&role==="kepala_madrasah"?options.filter(o=>o.value===parseHeadJenjang(assigned)):options;
+}
+export function scopedLevelValue(field:string,value:string,role?:string,assigned?:string|null):string{
+ return field==="jenjang_id"&&role==="kepala_madrasah"?parseHeadJenjang(assigned)??"":value;
+}

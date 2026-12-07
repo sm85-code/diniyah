@@ -1,4 +1,5 @@
 "use client";
+import {scopedLevelOptions,scopedLevelValue} from "@/lib/jenjang-permissions";
 import {useCallback,useEffect,useState,type FormEvent} from "react";
 import Link from "next/link";
 import {useAuth,useToast,useConfirm} from "./Providers";
@@ -105,6 +106,7 @@ export function AdministrationBoard({resource}:{resource:string}){
  </section>;
 }
 function AdminEditor({resource,item,meta,onClose,onSaved}:{resource:string;item:Row|null;meta:Meta;onClose:()=>void;onSaved:()=>void}){
+ const {user}=useAuth();
  const schema=ADMIN_SCHEMA[resource];
  const [value,setValue]=useState<Record<string,string>>(()=>{
   const init:Record<string,string>={};
@@ -114,21 +116,21 @@ function AdminEditor({resource,item,meta,onClose,onSaved}:{resource:string;item:
  });
  const [letters,setLetters]=useState<Row[]>([]),[error,setError]=useState(""),[busy,setBusy]=useState(false);
  useEffect(()=>{if(resource!=="arsip")return;void api<List>("/api/administrasi/surat?size=100").then(data=>setLetters(data.items)).catch(()=>setLetters([]))},[resource]);
- function opts(f:AdminField){if(f.options)return f.options.map(x=>({value:x,label:x}));
+ function opts(f:AdminField){if(f.options)return scopedLevelOptions(f.name,f.options.map(x=>({value:x,label:x})),user?.role,user?.jenjangId);
   const rows=f.lookup==="surat"?letters:(meta[f.lookup as "tahun"|"kelas"|"wali"]??[]);
   return rows.map(x=>({value:x.id,label:String(x.nomor?x.nomor+" · "+x.perihal:x.nama)}));
  }
  async function save(e:FormEvent){
   e.preventDefault();setBusy(true);setError("");
-  const payload:Record<string,any>={};for(const f of schema.fields)payload[f.name]=value[f.name]||null;
+  const payload:Record<string,any>={};for(const f of schema.fields)payload[f.name]=scopedLevelValue(f.name,value[f.name]??"",user?.role,user?.jenjangId)||null;
   try{await api("/api/administrasi/"+resource+(item?"/"+item.id:""),{method:item?"PATCH":"POST",body:JSON.stringify(payload)});onSaved()}
   catch(e){setError(e instanceof Error?e.message:"Penyimpanan gagal");setBusy(false)}
  }
  return <Dialog title={(item?"Ubah ":"Tambah ")+schema.title} onClose={onClose}><form className="form-grid school-form" onSubmit={e=>void save(e)}>
   {error?<p className="alert" role="alert">{error}</p>:null}
   {schema.fields.map(f=><label key={f.name}>{f.label}
-   {f.type==="select"?<select required={f.required} value={value[f.name]??""} onChange={e=>setValue(v=>({...v,[f.name]:e.target.value}))}>
-     <option value="">Pilih…</option>{opts(f).map(o=><option key={o.value} value={o.value}>{o.label}</option>)}</select>:
+   {f.type==="select"?<select required={f.required} value={scopedLevelValue(f.name,value[f.name]??"",user?.role,user?.jenjangId)} onChange={e=>setValue(v=>({...v,[f.name]:e.target.value}))}>
+     {f.name==="jenjang_id"&&user?.role==="kepala_madrasah"?null:<option value="">Pilih…</option>}{opts(f).map(o=><option key={o.value} value={o.value}>{o.label}</option>)}</select>:
     f.type==="memo"?<textarea rows={4} required={f.required} maxLength={25000} value={value[f.name]??""} onChange={e=>setValue(v=>({...v,[f.name]:e.target.value}))}/>:
     <input type={f.type==="date"?"date":"text"} required={f.required} value={value[f.name]??""} onChange={e=>setValue(v=>({...v,[f.name]:e.target.value}))}/>}
   </label>)}

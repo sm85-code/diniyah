@@ -40,6 +40,7 @@ type UserRow = {
   username: string;
   display_name: string;
   role: Role;
+  jenjangId?: "ula"|"wustho"|null;
   password_hash?: string;
   active?: boolean;
 };
@@ -572,7 +573,7 @@ async function publicUser(request: Request, env: Env) {
 }
 
 function toPublic(user: UserRow) {
-  return { id: user.id, username: user.username, displayName: user.display_name, role: user.role };
+  return { id: user.id, username: user.username, displayName: user.display_name, role: user.role, jenjangId: user.jenjangId??null };
 }
 
 const serviceCache = new WeakMap<Request, UserRow | null>();
@@ -641,7 +642,7 @@ async function currentUser(request: Request, env: Env): Promise<UserRow | null> 
   }
   if(!row)return null;
   const actor=await getActor(request.headers.get("cookie")??"");
-  return actor?{...row,role:actor.role}:null;
+  return actor?{...row,role:actor.role,jenjangId:parseHeadJenjang(actor.jenjangId)}:null;
 }
 
 function assertSameOrigin(request: Request): void {
