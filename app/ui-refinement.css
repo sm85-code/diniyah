@@ -219,7 +219,10 @@
 .exam-personal :is(.exam-person-kpis,.exam-score-parts) small,.exam-personal .exam-score-card small{display:block;color:#506557;font-size:11px}
 .exam-personal :is(.exam-person-kpis,.exam-score-parts) strong{display:block;font-size:21px;color:#174534;margin-top:5px}
 .exam-personal .exam-person-subjects tr.selected td{background:#e2eee5}
-.exam-personal .exam-subject-pick{border:0;background:transparent;color:inherit;width:100%;display:flex;align-items:center;justify-content:space-between;gap:8px;text-align:left;font:inherit;padding:3px 0;cursor:pointer}
+.exam-personal .exam-subject-pick{border:0;background:transparent;color:inherit;width:100%;display:flex;align-items:center;justify-content:space-between;gap:8px;text-align:left;font:inherit;padding:0;cursor:pointer;max-width:none;min-width:0;margin:0;flex-wrap:nowrap}
+.exam-personal .exam-person-subjects td:nth-child(2){text-align:left}
+.exam-personal .exam-subject-pick>span:first-child{flex:1;min-width:0;text-align:left}
+.exam-personal .exam-subject-pick>span:last-child{flex:none}
 .exam-personal .exam-subject-pick[aria-pressed=true]{font-weight:700}
 .exam-personal .exam-identity{margin:14px 0;font-size:12px}
 .exam-personal .exam-identity>div{display:grid;grid-template-columns:35% 1fr;gap:8px;padding:7px 0;border-bottom:1px solid #e2e9e3}

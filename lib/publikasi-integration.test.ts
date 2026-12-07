@@ -174,10 +174,28 @@ suite("publikasi integrasi PostgreSQL",()=>{
   expect((await action("admin","tarik",{revisi:2,alasan:"QA tarik"})).status).toBe(200);expect((await lookup(code)).status).toBe(404);expect((await (await pub.GET(req("/api/hasil-ujian"))).json()).items).toEqual([]);
   expect((await action("admin","verifikasi",{revisi:3,alasan:"QA revisi"})).status).toBe(200);
   expect((await action("admin","publikasi",{revisi:4,alasan:"QA publish revisi"})).status).toBe(200);
-  const revised=(await (await lookup(code)).json()).items[0];expect(revised.nilai).toBe(90);expect(revised.koreksi).not.toHaveProperty("catatan");expect((await (await pub.GET(req("/api/hasil-ujian"))).json()).items[0].nilai).toBe(90);
+  const revised=(await (await lookup(code)).json()).items[0];expect(revised.nilai).toBe(90);expect(revised.koreksi.catatan).toBe("QA revised");expect((await (await pub.GET(req("/api/hasil-ujian"))).json()).items[0].nilai).toBe(90);
   const d=await (await detail("admin")).json();expect(d.history.map((x:any)=>x.revisi)).toEqual([5,4,3,2,1]);expect(d.preview[0].rows[0].nilai).toBe(90);expect(d.perubahan_setelah_publikasi).toBe(false);
   expect((await (await detail("asatidz")).json()).history).toEqual([]);
   expect((await db.query("SELECT snapshot FROM ujian_riwayat_publikasi WHERE jadwal_id=$1 AND revisi=2",[jadwal])).rows[0].snapshot[0].akhir).toBe(80);
+  const revision=(await (await detail("admin")).json()).jadwal.revisi;
+  const report={bagian:[{judul:"QA",soal:[{no:1,nilai:1,maks:2}]}]};
+  await db.query("INSERT INTO ujian_laporan_koreksi(jadwal_id,peserta_id,revisi,detail) VALUES($1,$2,$3,$4)",[jadwal,participant,revision,JSON.stringify(report)]);
+  expect((await mark(70)).status).toBe(200);
+  expect((await action("asatidz","koreksi",{items:[{peserta_id:participant,pg_benar:0,pg_salah:2,pg_kosong:null,esai:0,catatan:"QA wali"}]})).status).toBe(200);
+  expect((await (await detail("admin")).json()).koreksi_berubah).toBe(true);
+  expect((await action("asatidz","publikasi_koreksi",{revisi:revision,alasan:"QA"})).status).toBe(403);
+  expect((await action("operator","publikasi_koreksi",{revisi:revision,alasan:"QA"})).status).toBe(403);
+  expect((await action("admin","publikasi_koreksi",{revisi:revision-1,alasan:"QA"})).status).toBe(409);
+  expect((await action("admin","publikasi_koreksi",{revisi:revision,alasan:"QA"})).status).toBe(200);
+  const corrected=(await (await lookup(code)).json()).items[0];
+  expect(corrected.nilai).toBe(90);expect(corrected.koreksi).toEqual({pg_benar:0,pg_salah:2,pg_kosong:null,esai:0,catatan:"QA wali"});expect(corrected.report.bagian).toEqual(report.bagian);
+  const summary=(await (await pub.GET(req("/api/hasil-ujian"))).json()).items[0];expect(summary.nilai).toBe(90);expect(summary).not.toHaveProperty("koreksi");expect(summary).not.toHaveProperty("report");
+  const after=await (await detail("admin")).json();expect(after.koreksi_berubah).toBe(false);expect(after.perubahan_setelah_publikasi).toBe(true);
+  expect((await action("admin","publikasi_koreksi",{revisi:revision+1,alasan:"QA"})).status).toBe(409);
+  expect((await mark(90)).status).toBe(200);
+  expect((await action("asatidz","koreksi",{items:[{peserta_id:participant,pg_benar:9,pg_salah:1,pg_kosong:0,esai:90,catatan:"QA revised"}]})).status).toBe(200);
+  expect((await action("admin","publikasi_koreksi",{revisi:revision+1,alasan:"QA restore"})).status).toBe(200);
  });
  it("rate limit per IP Caddy, abaikan CF palsu, fallback dan format salah tanpa write",async()=>{
   freezeMinute();try{

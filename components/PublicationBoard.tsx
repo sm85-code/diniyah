@@ -39,7 +39,7 @@ export function PublicationBoard(){
    {data.lead&&<div className="card pn-actions"><label>Alasan tindakan<input value={reason} maxLength={500} onChange={e=>setReason(e.target.value)}/></label><div className="pn-action-row">{["verifikasi","publikasi","tarik"].map(a=><button key={a} className={a==="tarik"?"btn outline sm":"btn sm"} disabled={busy||!reason.trim()||changed>0} onClick={()=>void act(a)}>{a}</button>)}</div></div>}
    {data.lead&&<p className="pn-note">Kode akses wali dibuat dan dilihat di menu <Link href="/ujian/kode-akses">Kode Akses Santri</Link>.</p>}
    {data.lead&&<PublicationPreview key={"pratinjau-"+id} preview={data.preview??[]} history={data.history??[]} status={data.jadwal.status} dirty={changed>0}/>}
-   <CorrectionInputs key={"koreksi-"+id} people={data.items} details={data.details??[]} busy={busy||locked} save={items=>void act("koreksi",{items})}/>
+   <CorrectionInputs key={"koreksi-"+id} people={data.items} details={data.details??[]} busy={busy||locked} save={items=>void act("koreksi",{items})} publication={data.lead?{status:data.jadwal.status,changed:!!data.koreksi_berubah,reason,setReason,publish:()=>void act("publikasi_koreksi")}:undefined}/>
   </>}
  </section>
 }
