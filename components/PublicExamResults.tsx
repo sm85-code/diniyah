@@ -6,7 +6,7 @@ const labels={periode:"Periode ujian",jenjang:"Jenjang",kelas:"Kelas",mapel:"Mat
 const jenjangLabel=(id:string)=>id==="ula"?"Ula":id==="wustho"?"Wustho":id;
 const show=(n:number|null|undefined)=>n==null?"—":Math.round(n);
 export function PublicExamResults(){
- const [items,setItems]=useState<PublicExamRow[]>([]),[filters,setFilters]=useState<ExamFilters>(emptyFilters),[mode,setMode]=useState<"santri"|"mapel">("mapel"),[loading,setLoading]=useState(true),[listError,setListError]=useState("");
+ const [items,setItems]=useState<PublicExamRow[]>([]),[filters,setFilters]=useState<ExamFilters>(emptyFilters),[mode,setMode]=useState<"santri"|"mapel">("santri"),[loading,setLoading]=useState(true),[listError,setListError]=useState("");
  const [defaultFilters,setDefaultFilters]=useState<ExamFilters>(emptyFilters);
  const [kode,setKode]=useState(""),[details,setDetails]=useState<PrivateRow[]>([]),[error,setError]=useState(""),[busy,setBusy]=useState(false);
  useEffect(()=>{let active=true;fetch("/api/hasil-ujian",{cache:"no-store"}).then(async r=>{const d=await r.json();if(!r.ok)throw Error(d.error);if(active){setItems(d.items);const defaults=defaultExamFilters(d.activePeriods??[]);setDefaultFilters(defaults);setFilters(defaults)}}).catch(e=>{if(active)setListError(String(e))}).finally(()=>{if(active)setLoading(false)});return()=>{active=false}},[]);
