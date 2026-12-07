@@ -32,7 +32,7 @@ const ZERO_NOTE=" Komponen berbobot 0% tetap wajib diisi; nonaktifkan komponen y
 export function verificationProblem(parts:NamedPart[],people:{id:string}[],marks:{peserta_id:string;komponen_id:string;nilai:unknown}[]):string|null{
  if(!people.length)return "Belum ada peserta terdaftar untuk kelas ini pada periode ujian.";
  const w=weightProblem(parts);if(w)return w;
- const have=new Set(marks.filter(m=>m.nilai!==null&&m.nilai!==undefined).map(m=>m.peserta_id+":"+m.komponen_id));
+ const have=new Set(marks.filter(m=>m.nilai!==undefined).map(m=>m.peserta_id+":"+m.komponen_id));
  const missing=parts.map(p=>({p,n:people.filter(x=>!have.has(x.id+":"+p.id)).length})).filter(x=>x.n>0);
  if(!missing.length)return null;
  return "Nilai belum lengkap: "+missing.map(x=>x.p.nama+" ("+x.n+" santri belum dinilai)").join(", ")+"."+(missing.some(x=>Number(x.p.bobot)===0)?ZERO_NOTE:"");

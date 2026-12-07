@@ -4,7 +4,7 @@ import {PrivateExamReport,type PrivateRow} from "./PrivateExamReport";
 import {emptyFilters,filterFields,filterOptions,filterResults,groupBySubject,groupByStudent,groupByClass,defaultExamFilters,type ExamFilters,type PublicExamRow} from "@/lib/public-exam-filter";
 const labels={periode:"Periode ujian",jenjang:"Jenjang",kelas:"Kelas",mapel:"Mata pelajaran"};
 const jenjangLabel=(id:string)=>id==="ula"?"Ula":id==="wustho"?"Wustho":id;
-const show=(n:number|null|undefined)=>n==null?"—":Math.round(n);
+const show=(n:number|null|undefined)=>n==null?"-":Math.round(n);
 export function PublicExamResults(){
  const [items,setItems]=useState<PublicExamRow[]>([]),[filters,setFilters]=useState<ExamFilters>(emptyFilters),[mode,setMode]=useState<"santri"|"mapel">("santri"),[loading,setLoading]=useState(true),[listError,setListError]=useState("");
  const [defaultFilters,setDefaultFilters]=useState<ExamFilters>(emptyFilters);
