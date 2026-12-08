@@ -159,7 +159,7 @@ a:focus-visible,button:focus-visible,[tabindex]:focus-visible{outline:3px solid 
  pointer-events:none;z-index:-1;background:url("/iznik-corner.svg") center/contain no-repeat;
  opacity:.48;
 }
-.diniyah-main .school-welcome-copy{position:relative;max-width:720px;flex:1 1 340px}
+.diniyah-main .school-welcome-copy{position:relative;max-width:720px;flex:1 1 0;min-width:0}
 .diniyah-main .school-welcome .school-eyebrow{color:#e5c78d;letter-spacing:.14em;font-size:.7rem}
 .diniyah-main .school-welcome h1{
  color:#fff9ec;font:600 clamp(2.15rem,3.7vw,3.45rem)/1.12 var(--font-display),Georgia,serif;
@@ -174,7 +174,7 @@ a:focus-visible,button:focus-visible,[tabindex]:focus-visible{outline:3px solid 
  color:#f8f3e4;border:1px solid rgba(235,224,193,.25);
  backdrop-filter:blur(8px);box-shadow:none;
 }
-.diniyah-main .school-term span{color:#e9dac0;font-size:.73rem;font-weight:600}
+.diniyah-main .school-term span{color:#536070;font-size:.73rem;font-weight:600}
 .diniyah-main .school-term strong{color:#fff;font-size:1.1rem;line-height:1.5;font-weight:800}
 .diniyah-main .school-term small{color:#e0d9c8;font-size:.75rem}
 .diniyah-main .school-section-title{display:flex;justify-content:space-between;align-items:end;margin:0 0 1.1rem}
@@ -262,8 +262,8 @@ a:focus-visible,button:focus-visible,[tabindex]:focus-visible{outline:3px solid 
 }
 .diniyah-main table.data tbody td:first-child{padding-left:1.3rem!important}
 .diniyah-main table.data tbody td:last-child{padding-right:1.3rem!important}
-.diniyah-main table.data tbody tr:nth-child(even) td{background:#f8faf7!important}
-.diniyah-main table.data tbody tr:hover td{background:#f0f5ef!important}
+.diniyah-main table.data tbody tr:nth-child(even) td{background:#f8f7f4!important}
+.diniyah-main table.data tbody tr:hover td{background:#f1ede4!important}
 .diniyah-main table.data tbody tr:last-child td{border-bottom:0!important}
 .diniyah-main table.data td.sticky-nama,.diniyah-main table.data td.sticky-no{box-shadow:1px 0 0 #e5ebe4}
 .diniyah-main table.data .num{text-align:right;font-variant-numeric:tabular-nums}
@@ -320,8 +320,8 @@ a:focus-visible,button:focus-visible,[tabindex]:focus-visible{outline:3px solid 
 .diniyah-main .tab{color:#607967;border-radius:8px 8px 0 0}
 .diniyah-main .tab[aria-selected="true"]{background:#ecf2e9;color:#195138;border-color:#a68b52}
 .diniyah-main .alert{border-radius:9px;background:#fff3f1;border:1px solid #eeddd8}
-.diniyah-main .exam-nav-grid a{border-radius:9px;background:#f9faf6;border:1px solid #e7e7dc;padding:.95rem 1.05rem;color:#20583e}
-.diniyah-main .exam-nav-grid a:hover{background:#edf4ed}
+.diniyah-main .exam-nav-grid a{border-radius:9px;background:#f8f7f4;border:1px solid #e5dfd4;padding:.95rem 1.05rem;color:#142139}
+.diniyah-main .exam-nav-grid a:hover{background:#eee6d3}
 
 /* LOGIN: editorial green & arch, no box around brand mark */
 .diniyah-layout.is-guest .diniyah-topbar{position:relative}
