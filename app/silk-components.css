@@ -1,0 +1,145 @@
+/* Shared Silk Damask component contract. Screen-only; print documents keep their original CSS.
+   Dialogs and floating action menus are React portals outside .diniyah-layout. */
+@media screen {
+  :is(.diniyah-layout,.app-dialog,.action-menu) {
+    --silk-component-gap:var(--silk-space-2);
+    --silk-control-height:40px;
+    --silk-control-border:#a79f90;
+    --silk-control-radius:var(--silk-radius-sm);
+  }
+  /* Primary, secondary and destructive actions. Keep danger colors semantic. */
+  :is(.diniyah-layout .diniyah-main,.app-dialog) .btn,
+  .exam-portal :is(.exam-access-button,.exam-reset,.exam-tab) {
+    min-height:var(--silk-control-height,40px);
+    border-radius:var(--silk-control-radius,8px);
+    font-family:var(--silk-font-body);
+    font-weight:650;
+    line-height:1.35;
+    box-shadow:none!important;
+    transform:none;
+    white-space:normal;
+  }
+  :is(.diniyah-layout .diniyah-main,.app-dialog) .btn:not(.outline):not(.danger),
+  .exam-portal .exam-access-button {
+    background:var(--silk-action)!important;
+    color:var(--silk-action-ink)!important;
+    border:1px solid var(--silk-action)!important;
+  }
+  :is(.diniyah-layout .diniyah-main,.app-dialog) .btn:not(.outline):not(.danger):hover:not(:disabled),
+  .exam-portal .exam-access-button:hover:not(:disabled) {
+    background:var(--silk-action-hover)!important;
+    border-color:var(--silk-action-hover)!important;
+  }
+  :is(.diniyah-layout .diniyah-main,.app-dialog) .btn.outline:not(.danger),
+  .exam-portal .exam-reset {
+    background:var(--silk-surface);
+    color:var(--silk-accent);
+    border:1px solid var(--silk-control-border,#a79f90);
+  }
+  :is(.diniyah-layout .diniyah-main,.app-dialog) .btn.outline:not(.danger):hover:not(:disabled),
+  .exam-portal .exam-reset:hover:not(:disabled) {
+    background:var(--silk-hover);
+    color:var(--silk-action-hover);
+  }
+  :is(.diniyah-main,.app-dialog) .icon-btn:not(.danger) {
+    background:var(--silk-surface);color:var(--silk-ink);
+    border:1px solid var(--silk-control-border);border-radius:var(--silk-control-radius);
+    box-shadow:none;
+  }
+  :is(.diniyah-main,.app-dialog) .icon-btn:not(.danger):hover:not(:disabled) {
+    background:var(--silk-hover);
+  }
+  :is(.diniyah-main,.app-dialog,.exam-portal,.action-menu) :is(button,input,select,textarea):disabled {
+    cursor:not-allowed;opacity:.55;
+  }
+  /* Same active-state palette for tab variants and segmented controls. */
+  :is(.diniyah-main,.app-dialog) :is(.tab-strip,.seg-tabs,.silk-detail-tabs),
+  .exam-portal .exam-mode {
+    background:var(--silk-soft-neutral);
+    border:1px solid var(--silk-line);
+    border-radius:var(--silk-radius-md);
+    padding:var(--silk-space-1);
+    gap:var(--silk-space-1);
+  }
+  :is(.diniyah-main,.app-dialog) :is(.tab,.seg-tab,.silk-detail-tabs .btn),
+  .exam-portal .exam-tab {
+    min-height:40px;border-radius:var(--silk-radius-sm);
+    font-weight:650;line-height:1.35;white-space:normal;
+  }
+  :is(.diniyah-main,.app-dialog) :is(.tab,.seg-tab)[aria-selected=true],
+  .app-dialog .silk-detail-tabs .btn[aria-pressed=true],
+  .exam-portal .exam-tab[aria-pressed=true] {
+    background:var(--silk-gold-light)!important;
+    color:var(--silk-gold-deep)!important;
+    border:1px solid var(--silk-border-strong)!important;
+    box-shadow:none!important;
+  }
+  .app-dialog .silk-detail-tabs {display:flex;flex-wrap:wrap;align-items:stretch;margin:var(--silk-space-3) 0}
+  .app-dialog .silk-detail-tabs .btn {flex:0 1 auto;padding:.5rem .75rem;}
+  /* Input primitives, including portalled dialogs and sidebar role selector. */
+  :is(.diniyah-layout,.app-dialog,.exam-portal) :is(input:not([type=hidden]):not([type=checkbox]):not([type=radio]):not([type=file]),select,textarea) {
+    box-sizing:border-box;max-width:100%;min-width:0;
+    min-height:var(--silk-control-height,40px);
+    border:1px solid var(--silk-control-border,#a79f90)!important;
+    border-radius:var(--silk-control-radius,8px);
+    color:var(--silk-ink)!important;background:var(--silk-surface);
+    font-family:var(--silk-font-body);box-shadow:none;
+  }
+  :is(.diniyah-layout,.app-dialog,.exam-portal) textarea {min-height:5rem;resize:vertical}
+  :is(.diniyah-layout,.app-dialog,.exam-portal) :is(input,textarea)::placeholder {color:var(--silk-muted)!important;opacity:1}
+  :is(.diniyah-layout,.app-dialog,.exam-portal) :is(input[type=checkbox],input[type=radio],progress) {accent-color:var(--silk-accent)}
+  :is(.diniyah-layout,.app-dialog,.exam-portal,.action-menu) :is(button,a,input,select,textarea,[tabindex]):focus-visible {
+    outline:2px solid var(--silk-focus)!important;outline-offset:2px;
+  }
+  :is(.diniyah-main,.app-dialog) :is(.form-grid,.pg-form) {gap:var(--silk-space-3);min-width:0}
+  :is(.diniyah-main,.app-dialog) :is(.form-grid,.pg-form) label {min-width:0;overflow-wrap:anywhere}
+  :is(.diniyah-main,.app-dialog) .school-filter {min-width:0;max-width:100%;flex:1 1 180px}
+  :is(.diniyah-main,.app-dialog) .school-filter :is(select,input) {width:100%;min-width:0}
+  .diniyah-sidebar .silk-role-switcher {display:grid;gap:var(--silk-space-1);padding:var(--silk-space-2) var(--silk-space-4);font-size:.8rem;font-weight:650;color:var(--silk-ink)}
+  .diniyah-sidebar .silk-role-switcher select {width:100%}
+  /* Dialogs, cards, menus and neutral surfaces. */
+  .app-dialog-overlay .app-dialog {
+    background:var(--silk-surface);color:var(--silk-ink);
+    border:1px solid var(--silk-line);border-radius:var(--silk-radius-xl);
+    box-shadow:0 16px 48px rgba(20,33,57,.18);
+  }
+  .app-dialog :is(.app-dialog-header,.app-dialog-footer) {background:var(--silk-surface);border-color:var(--silk-line);padding:var(--silk-space-3) var(--silk-space-4)}
+  .app-dialog .app-dialog-header h2 {color:var(--silk-ink);font-family:var(--silk-font-body);line-height:1.4}
+  .app-dialog .app-dialog-body {padding:var(--silk-space-4);scrollbar-color:var(--silk-scrollbar) transparent}
+  .app-dialog .desc {color:var(--silk-muted)}
+  .app-dialog .school-panel {min-width:0;background:var(--silk-surface);color:var(--silk-ink);border:1px solid var(--silk-line);border-radius:var(--silk-radius-lg);box-shadow:none;padding:var(--silk-space-3)}
+  .app-dialog .school-panel :is(h2,h3,h4) {color:var(--silk-ink)}
+  .app-dialog .school-panel p {color:var(--silk-muted)}
+  :is(.diniyah-main,.app-dialog) .school-relation-row {min-width:0;border-color:var(--silk-line);gap:var(--silk-space-2)}
+  :is(.diniyah-main,.app-dialog) .school-relation-row > * {min-width:0;overflow-wrap:anywhere}
+  :is(.diniyah-main,.app-dialog) .school-relation-row small {color:var(--silk-muted)}
+  .action-menu {background:var(--silk-surface);border-color:var(--silk-line);border-radius:var(--silk-radius-md);box-shadow:0 12px 32px rgba(20,33,57,.16)}
+  .action-menu-item:not(.danger):is(:hover,:focus-visible) {background:var(--silk-hover)}
+  /* Tables: keep native table semantics, sticky headers and horizontal scrolling. */
+  :is(.diniyah-main,.app-dialog) .table-shell,.exam-portal .public-exam-table-wrap {max-width:100%;min-width:0;overflow-x:auto;scrollbar-color:var(--silk-scrollbar) transparent}
+  .app-dialog table.data thead th,.app-dialog .school-table th {background:var(--silk-gold-light);color:var(--silk-ink);border-color:var(--silk-header-line)}
+  .app-dialog table.data tbody td {color:var(--silk-ink);border-color:var(--silk-line)}
+  .app-dialog table.data tbody tr:nth-child(even) td {background:var(--silk-stripe)}
+  :is(.diniyah-main,.app-dialog) table.data:not(.exam-sheet table) th,
+  .exam-portal .public-exam-table th {line-height:1.35;vertical-align:middle;}
+  :is(.diniyah-main,.app-dialog) table.data :is(.num,.col-no),.exam-portal :is(.exam-no,.exam-score,.exam-pivot-score) {font-variant-numeric:tabular-nums}
+  :is(.diniyah-main,.app-dialog) table.data .col-no,.exam-portal .exam-no {white-space:nowrap;word-break:normal;overflow-wrap:normal}
+  :is(.diniyah-main,.app-dialog) :is(.empty,.pn-empty),.exam-portal td.empty {color:var(--silk-muted)}
+  /* Preserve the existing semantic error, warning, paid and unpaid palettes. */
+  :is(.diniyah-main,.app-dialog,.exam-portal) .badge {border-radius:999px;font-weight:650;line-height:1.35}
+  :is(.diniyah-main,.app-dialog,.exam-portal) .alert {border-radius:var(--silk-radius-sm);overflow-wrap:anywhere}
+  .toast {border-radius:var(--silk-radius-md)}
+}
+@media screen and (max-width:920px) {
+  :is(.diniyah-layout,.app-dialog,.action-menu) {--silk-control-height:44px}
+  .app-dialog :is(.btn,.icon-btn,button,a.btn) {min-height:44px!important;min-width:44px!important}
+  .app-dialog :is(input[type=checkbox],input[type=radio]) {width:20px;height:20px}
+  .app-dialog .silk-detail-tabs .btn {flex:1 1 7rem;min-width:0!important}
+  .app-dialog :is(.dialog-actions,.form-actions) {display:flex;flex-wrap:wrap;gap:var(--silk-space-2)}
+  .app-dialog :is(.dialog-actions,.form-actions) .btn {flex:1 1 auto}
+}
+@media screen and (max-width:600px) {
+  .app-dialog :is(.app-dialog-header,.app-dialog-body,.app-dialog-footer) {padding:var(--silk-space-3)}
+  .app-dialog .school-relation-row {flex-wrap:wrap;align-items:flex-start}
+  .app-dialog .school-relation-row > strong {text-align:left}
+}
