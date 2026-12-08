@@ -27,9 +27,6 @@ for(const width of [320,412,768,1366]){
     const selected=await page.evaluate((texts)=>{
      const pool=[...document.querySelectorAll("main h1,main h2,main h3,main h4,main p,main label,main button")];
      const result=[];
-     const style=document.createElement("style");
-     style.textContent="[data-silk-contrast-probe],[data-silk-contrast-probe] *{color:transparent!important;-webkit-text-fill-color:transparent!important;text-shadow:none!important}";
-     document.head.append(style);
      for(const text of texts){
       const node=pool.find(e=>{
        const direct=[...e.childNodes].filter(n=>n.nodeType===Node.TEXT_NODE).map(n=>n.textContent).join("").trim();
@@ -49,7 +46,11 @@ for(const width of [320,412,768,1366]){
       }
       if(!rects.length)throw Error("No text range: "+text);
       result.push({text,foreground:channels.slice(0,3),required:size>=24||size>=18.66&&weight>=700?3:4.5,rects});
-      node.setAttribute("data-silk-contrast-probe","");
+      for(const element of [node,...node.querySelectorAll("*")]){
+       element.style.setProperty("color","transparent","important");
+       element.style.setProperty("-webkit-text-fill-color","transparent","important");
+       element.style.setProperty("text-shadow","none","important");
+      }
      }
      return result;
     },texts);
