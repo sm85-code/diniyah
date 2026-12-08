@@ -31,9 +31,7 @@
   color:#64786a;
 }
 @media screen and (max-width:920px){
-  .diniyah-layout.is-authenticated .diniyah-main .school-welcome{
-    background:linear-gradient(120deg,#10382d 0%,#124a37 64%,#1c5a42 100%);
-  }
+  
   .diniyah-layout.is-authenticated .diniyah-main .school-welcome::before{
     background-size:210px auto;
     opacity:.055;
@@ -42,20 +40,13 @@
     opacity:.10;
   }
   .diniyah-bottom-nav{
-    background:#fffdf6;
     -webkit-backdrop-filter:none;
     backdrop-filter:none;
-    border-top-color:#cfb784;
-    box-shadow:0 -3px 14px rgba(16,53,36,.08);
     opacity:1;
   }
   .diniyah-bottom-item{
     opacity:1;
   }
-  .diniyah-layout.is-authenticated .diniyah-main .school-kpi-head>span:first-child{
-    color:#4c6554;
-  }
-  .diniyah-layout.is-authenticated .diniyah-main .school-kpi-foot small{
-    color:#627666;
-  }
+  
+  
 }
