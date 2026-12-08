@@ -8,3 +8,10 @@
 - Stages 2–4 partial: token consolidation and shared controls, registration tab removal. Legacy cascade and print isolation still require verification.
 - Stage 5 partial: CI E2E coverage exists; latest fix requires fresh CI and contrast checks. Stage 6 blocked by incomplete gates. Do not merge.
 - No production writes, database changes, publication changes or deployment. Audit sessions managed and closed by site audit tool.
+
+## Stage 1 follow-up — 2026-12-08
+- CI for da2a94afdc136e080e4c41740ac8bfd2e040d3b3 succeeded (48014342211).
+- Production tablet 768×1024 session bs_a00524ac77a8da17bbdaee08: six routes /pengguna, /master/santri, /ujian/publikasi, /hasil-ujian, /daftar, /masuk; HTTP 200, no document overflow or console/network errors. Six viewport screenshots visually inspected. Session closed. Authenticated context on login/registration is not anonymous coverage.
+- Findings: green user names and selects, horizontal clipping of action buttons within scrollable user table, uneven santri filter layout, truncated period select, excessive login whitespace and registration introduction spacing. Login arrow contrast 3.83:1 remains on production; branch fix passed CI. Native date field uses browser locale; not necessarily CSS defect.
+- Added isolated public state audit (320, 768, 1366px) with synthetic API responses: loading, empty, API error, invalid code, private summary, unavailable detail, Arabic correction, close/exit. No real access codes or student records used. CI and screenshot inspection pending.
+- Remaining stage 1 gates: full screenshot review of branch artifacts, all authorized roles, remaining dialogs/component states and route inventory beyond admin navigation. Do not mark stage 1 complete yet.
