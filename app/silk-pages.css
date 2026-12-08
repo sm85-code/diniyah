@@ -1,0 +1,101 @@
+/* Stage 4 route-specific refinements, limited to screen media.
+   No data, visibility permissions, logo, publication or printed documents changed. */
+@media screen {
+  .diniyah-layout .diniyah-sidebar {
+    background:var(--silk-surface)!important;
+    border-right:1px solid var(--silk-line);
+  }
+  .diniyah-layout .diniyah-side-brand,.diniyah-layout .diniyah-side-bottom {border-color:var(--silk-line)}
+  .diniyah-layout .diniyah-sidebar .diniyah-nav-link {min-width:0}
+  .diniyah-layout .diniyah-sidebar .diniyah-nav-link span {min-width:0;white-space:normal;overflow-wrap:anywhere}
+  .diniyah-layout .diniyah-hamburger span {background:var(--silk-ink)}
+  .diniyah-layout .diniyah-sidebar :is(.diniyah-side-close,.diniyah-logout) {border-color:var(--silk-line);background:var(--silk-surface)}
+  .diniyah-layout .diniyah-sidebar :is(.diniyah-side-close,.diniyah-logout):hover {background:var(--silk-hover)}
+  .diniyah-layout .diniyah-main .school-page:not(.exam-print) {min-width:0}
+  .diniyah-main .school-page .section-head > * {min-width:0;max-width:100%}
+  .diniyah-main .school-page .section-head h1 {overflow-wrap:anywhere}
+  .diniyah-main .school-page :is(.school-panels,.school-kpis,.exam-nav-grid) > * {min-width:0}
+  .diniyah-main .school-page .school-kpi strong {max-width:100%;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+  .diniyah-main .school-page .school-panel {min-width:0}
+  .diniyah-main .school-page .school-panel .table-shell {max-width:100%}
+  .diniyah-main .silk-master-page .school-toolbar {align-items:flex-end;gap:var(--silk-space-3)}
+  .diniyah-main .silk-master-page .school-toolbar .school-search {min-width:0;flex:1 1 16rem}
+  .diniyah-main .silk-master-page .school-toolbar .school-toolbar-actions {min-width:0;max-width:100%;gap:var(--silk-space-2)}
+  .diniyah-main .silk-master-page .school-toolbar select {flex:1 1 8rem;min-width:0;max-width:100%;width:auto}
+  .silk-curriculum-actions {display:flex;flex-wrap:wrap;gap:var(--silk-space-2);margin-block:var(--silk-space-3)}
+  .silk-curriculum-actions .btn {flex:0 1 auto;max-width:100%;white-space:normal}
+  .app-dialog .silk-curriculum-actions {display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+  .app-dialog .silk-curriculum-actions .btn {width:100%;min-width:0;overflow-wrap:anywhere}
+  .app-dialog .school-panel .table-shell {min-width:0;max-width:100%}
+  .diniyah-main .silk-users-page .pg-section {min-width:0}
+  .diniyah-main .silk-users-page .pg-check {background:var(--silk-stripe)}
+  .diniyah-main .silk-users-page table.pg-table .pg-c-nama strong {color:var(--silk-ink)}
+  .diniyah-main .silk-users-page table.pg-table :is(th,td).pg-c-aksi {width:3.5rem}
+  .diniyah-main .silk-users-page table.pg-table :is(th,td).pg-c-aksi2 {width:6.75rem}
+  .diniyah-main .silk-users-page table.pg-table td:has(.actions) .actions {gap:.25rem;justify-content:center}
+  .diniyah-main .silk-users-page table.pg-table :is(th,td).pg-c-aksi2 .icon-btn {flex:none}
+  .diniyah-main .silk-registration-page.page {min-height:100dvh;padding:clamp(1rem,4vw,2.5rem);align-content:start}
+  .diniyah-main .silk-registration-page .login-card {width:min(100%,34rem);max-width:34rem;min-height:0;margin:0 auto;padding:clamp(1rem,4vw,2rem);border:1px solid var(--silk-line);border-radius:var(--silk-radius-xl);box-shadow:var(--silk-shadow);gap:var(--silk-space-3)}
+  .diniyah-main .silk-registration-page .login-intro {margin:0;text-align:center}
+  .diniyah-main .silk-registration-page .login-intro h1 {font-size:clamp(1.6rem,4vw,2.25rem);line-height:1.2;margin:.5rem 0}
+  .diniyah-main .silk-registration-page .login-intro p {margin:0;color:var(--silk-muted)}
+  .diniyah-main .silk-registration-page .login-card > p {margin:0;color:var(--silk-muted)}
+  .diniyah-main .silk-registration-page .login-card > p.alert {color:var(--danger)}
+  .diniyah-main .silk-registration-page .school-login-logo {display:block;width:64px;height:64px;object-fit:contain;margin:0 auto}
+  .diniyah-main .silk-registration-page .login-card label {min-width:0}
+  .diniyah-main .silk-registration-page .login-card .btn {width:100%}
+  .exam-portal .exam-filters {grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--silk-space-3)}
+  .exam-portal .exam-filters > label:first-child {grid-column:1/-1}
+  .exam-portal .exam-filters label {display:grid;gap:var(--silk-space-1);min-width:0}
+  .exam-portal .exam-filters .exam-control {width:100%;max-width:100%;min-width:0;text-overflow:ellipsis}
+  .exam-portal .silk-period-current {color:var(--silk-muted);font-size:.75rem;line-height:1.45;margin:-.4rem 0 var(--silk-space-3);overflow-wrap:anywhere}
+  .exam-portal .exam-summary span {min-width:0;overflow-wrap:anywhere}
+  .exam-portal .exam-mode .exam-tab {flex:1 1 0;min-width:0}
+  .exam-portal .exam-panel :is(h3,h4) {color:var(--silk-ink);line-height:1.4;overflow-wrap:anywhere}
+  .exam-portal .exam-person-head > * {min-width:0}
+  .exam-portal .exam-person-head .exam-reset {flex:none;white-space:normal}
+  .exam-portal .exam-person-kpis > div {min-width:0}
+  .exam-portal .exam-person-kpis small {overflow-wrap:anywhere}
+  .exam-portal .exam-question-table td[dir=auto] {white-space:pre-wrap;overflow-wrap:anywhere;unicode-bidi:plaintext}
+  .exam-portal .exam-learning-notes {padding-inline-start:1.25rem;overflow-wrap:anywhere}
+  .diniyah-main .guardian-portal .school-kpis {grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--silk-space-3)}
+  .diniyah-main .guardian-portal .school-kpi strong {font-size:clamp(1rem,2vw,1.5rem)}
+}
+@media screen and (max-width:920px) {
+  .diniyah-layout .diniyah-sidebar {box-shadow:10px 0 36px rgba(20,33,57,.18)}
+  .diniyah-layout .diniyah-scrim.open {background:var(--silk-overlay)}
+  .diniyah-layout .diniyah-sidebar .diniyah-side-nav {padding-block:var(--silk-space-3)}
+  .diniyah-layout .diniyah-sidebar .diniyah-nav-group {margin-bottom:var(--silk-space-4)}
+  .diniyah-main .silk-master-page .school-toolbar .school-search {flex:1 1 100%}
+  .diniyah-main .silk-master-page .school-toolbar .school-toolbar-actions {flex:1 1 100%}
+  .diniyah-main .silk-master-page .school-toolbar .school-toolbar-actions:has(select) {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,8rem),1fr))}
+  .diniyah-main .silk-master-page .school-toolbar .school-toolbar-actions select {width:100%}
+  .diniyah-main .silk-users-page .card > .table-shell table.data.pg-table.pg-users {min-width:440px}
+  .diniyah-main .silk-users-page .card > .table-shell table.data.pg-table.pg-reg {min-width:360px}
+  .diniyah-main .silk-users-page .card > .table-shell table.data.pg-table :is(th,td).pg-c-aksi2 {width:6.75rem}
+  .diniyah-main .silk-users-page .card > .table-shell table.data.pg-table :is(th,td).pg-c-aksi {width:3.5rem}
+  .diniyah-main .silk-users-page table.pg-table .actions {flex-wrap:wrap}
+}
+@media screen and (max-width:760px) {
+  .diniyah-main .auth-page:not(.silk-registration-page).page {padding:clamp(1rem,4vw,2rem);align-content:center}
+  .diniyah-main .auth-page:not(.silk-registration-page) .login-wrap {margin:0 auto}
+  .diniyah-main .auth-page:not(.silk-registration-page) .login-showcase {min-height:0;padding:var(--silk-space-4)}
+  .diniyah-main .auth-page:not(.silk-registration-page) .login-card {gap:var(--silk-space-3)}
+  .exam-portal .exam-filters {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .exam-portal .exam-mode-toolbar {align-items:stretch}
+  .exam-portal .exam-mode {flex:1 1 100%}
+  .exam-portal .exam-mode-toolbar > .exam-reset {margin-left:auto}
+  .diniyah-main .guardian-portal .school-kpis {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .diniyah-main .guardian-portal .school-kpis .school-kpi:first-child {grid-column:1/-1}
+  .diniyah-main .guardian-portal .school-kpi {min-height:0!important;padding:var(--silk-space-3)!important}
+  .diniyah-main .guardian-portal .school-panel {padding:var(--silk-space-3)}
+  .diniyah-main .guardian-portal .school-panel .table-shell {max-height:none}
+}
+@media screen and (max-width:370px) {
+  .exam-portal .exam-person-head {flex-wrap:wrap}
+  .exam-portal .exam-person-head > div {flex:1 1 100%}
+  .exam-portal .exam-person-kpis {gap:.3rem}
+  .exam-portal .exam-person-kpis > div {padding:.5rem .25rem}
+  .exam-portal .exam-person-kpis strong {font-size:1.1rem}
+  .diniyah-main .silk-registration-page.page {padding:.75rem}
+}
