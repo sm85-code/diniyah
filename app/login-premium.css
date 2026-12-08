@@ -2,8 +2,8 @@
 .diniyah-layout.is-guest:has(.auth-page) .diniyah-topbar,
 .diniyah-layout.is-guest:has(.auth-page) .school-footer{display:none}
 .diniyah-main .auth-page.page{width:100%;min-height:100dvh;display:grid;place-items:center;padding:clamp(1rem,4vw,3rem);background:radial-gradient(ellipse at 10% 0%,#eee1c7 0%,transparent 45%),linear-gradient(135deg,#f7f5ed,#e6ede6);position:relative}
-.diniyah-main .auth-page .login-wrap{width:min(1080px,100%);max-width:1080px;min-height:580px;margin:0;grid-template-columns:1.04fr .96fr;border:1px solid #c9b88f;border-radius:24px;box-shadow:0 24px 75px #173c2922;background:#fffdf8}
-.diniyah-main .auth-page .login-showcase{padding:clamp(2rem,4vw,3.8rem);background:radial-gradient(ellipse at 20% 0%,#285a45 0%,transparent 60%),linear-gradient(145deg,#103e30,#08281f);border-right:1px solid #ba9b60}
+.diniyah-main .auth-page .login-wrap{width:min(1080px,100%);max-width:1080px;min-height:580px;margin:0;grid-template-columns:1.04fr .96fr;border:1px solid var(--silk-line,#c9b88f);border-radius:24px;box-shadow:0 24px 75px #173c2922;background:#fffdf8}
+.diniyah-main .auth-page .login-showcase{padding:clamp(2rem,4vw,3.8rem);background:radial-gradient(ellipse at 20% 0%,#285a45 0%,transparent 60%),linear-gradient(145deg,#103e30,#08281f);border-right:1px solid var(--silk-line,#ba9b60)}
 .diniyah-main .auth-page .login-showcase::before{background:url("/iznik-pattern.svg") top right/190px repeat;opacity:.105}
 .diniyah-main .auth-page .login-showcase::after{background:url("/iznik-heritage-silhouette.svg") bottom center/contain no-repeat;width:100%;height:58%;right:0;bottom:0;opacity:.28}
 .diniyah-main .auth-page .login-showcase-kicker{display:flex;align-items:center;gap:.65rem;font-size:.7rem;letter-spacing:.15em;line-height:1.5}
@@ -17,22 +17,22 @@
 .diniyah-main .auth-page .login-card::before{opacity:.045}
 .diniyah-main .auth-page .login-intro{margin:0 0 .6rem}
 .diniyah-main .auth-page .school-login-logo{width:88px;height:88px;margin:0 0 1.15rem;filter:none}
-.diniyah-main .auth-page .login-card .school-eyebrow{color:#79602c;font-size:.67rem;letter-spacing:.15em}
-.diniyah-main .auth-page .login-card h1{font:700 clamp(2.35rem,3.8vw,3.2rem)/1.03 var(--font-display),Georgia,serif;color:#123d2e;letter-spacing:-.025em;margin:0 0 .6rem}
-.diniyah-main .auth-page .login-card .lede{font-size:.83rem;color:#516256;line-height:1.65}
-.diniyah-main .auth-page .login-card label{font-weight:700;color:#234638;font-size:.81rem;gap:.4rem}
-.diniyah-main .auth-page .login-card input{min-height:50px;border:1px solid #cdd8cd;border-radius:10px;background:#fff;padding:.7rem .85rem;color:#17372a;font-size:16px;box-shadow:none}
-.diniyah-main .auth-page .login-card input::placeholder{color:#68796e}
-.diniyah-main .auth-page .login-card input:focus{outline:2px solid #397458;outline-offset:2px}
-.diniyah-main .auth-page .login-card .btn{min-height:51px;margin-top:.4rem;background:linear-gradient(110deg,#174b37,#0d3528);border:1px solid #265d47;border-radius:10px;box-shadow:0 7px 16px #163f3026;color:#fff9eb;font-weight:700}
-.diniyah-main .auth-page .login-card .btn:hover:not(:disabled){background:#205c43}
-.diniyah-main .auth-page .login-card .btn:focus-visible{outline:2px solid #a3823d;outline-offset:3px}
-.diniyah-main .auth-page .login-note{display:flex;align-items:center;gap:.5rem;color:#53665a;font-size:.72rem;margin:.15rem 0 0;line-height:1.5}
+.diniyah-main .auth-page .login-card .school-eyebrow{color:var(--silk-accent,#79602c);font-size:.67rem;letter-spacing:.15em}
+.diniyah-main .auth-page .login-card h1{font:700 clamp(2.35rem,3.8vw,3.2rem)/1.03 var(--font-display),Georgia,serif;color:var(--silk-ink,#123d2e);letter-spacing:-.025em;margin:0 0 .6rem}
+.diniyah-main .auth-page .login-card .lede{font-size:.83rem;color:var(--silk-muted,#516256);line-height:1.65}
+.diniyah-main .auth-page .login-card label{font-weight:700;color:var(--silk-ink,#234638);font-size:.81rem;gap:.4rem}
+.diniyah-main .auth-page .login-card input{min-height:50px;border:1px solid var(--silk-line,#cdd8cd);border-radius:10px;background:#fff;padding:.7rem .85rem;color:var(--silk-ink,#17372a);font-size:16px;box-shadow:none}
+.diniyah-main .auth-page .login-card input::placeholder{color:var(--silk-muted,#68796e)}
+.diniyah-main .auth-page .login-card input:focus{outline:2px solid var(--silk-focus,#397458);outline-offset:2px}
+.diniyah-main .auth-page .login-card .btn{min-height:51px;margin-top:.4rem;background:var(--silk-action,linear-gradient(110deg,#174b37,#0d3528));border:1px solid var(--silk-action,#265d47);border-radius:10px;box-shadow:0 7px 16px #163f3026;color:#fff9eb;font-weight:700}
+.diniyah-main .auth-page .login-card .btn:hover:not(:disabled){background:var(--silk-action-hover,#205c43)}
+.diniyah-main .auth-page .login-card .btn:focus-visible{outline:2px solid var(--silk-focus,#a3823d);outline-offset:3px}
+.diniyah-main .auth-page .login-note{display:flex;align-items:center;gap:.5rem;color:var(--silk-muted,#53665a);font-size:.72rem;margin:.15rem 0 0;line-height:1.5}
 .diniyah-main .auth-page .login-note svg{width:15px;height:15px;flex:none}
 @media(max-width:760px){
  .diniyah-main .auth-page.page{padding:1rem;align-content:center}
  .diniyah-main .auth-page .login-wrap{width:min(450px,100%);min-height:0;grid-template-columns:1fr;border-radius:19px}
- .diniyah-main .auth-page .login-showcase{display:flex;min-height:126px;padding:1.25rem 1.5rem;border-right:0;border-bottom:1px solid #ba9b60}
+ .diniyah-main .auth-page .login-showcase{display:flex;min-height:126px;padding:1.25rem 1.5rem;border-right:0;border-bottom:1px solid var(--silk-line,#ba9b60)}
  .diniyah-main .auth-page .login-showcase::after{width:55%;height:100%;right:0;opacity:.28}
  .diniyah-main .auth-page .login-showcase-kicker{font-size:.59rem;letter-spacing:.09em}
  .diniyah-main .auth-page .login-showcase-message{margin:.65rem 0 0}

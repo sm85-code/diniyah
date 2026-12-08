@@ -44,3 +44,5 @@
 - Removed superseded screen-only emerald text/header declarations from ui-refinement.css; retained focus outline geometry with canonical token. Drawer scrim uses the shared neutral overlay. No print rules edited. Further cascade inventory and cleanup remain.
 
 - CI 48032696146 SUCCESS on 24a4179c56fc. Removed superseded emerald backgrounds, shadow and text declarations from screen-only Royal Mobile and dashboard media rules; mapped mobile table colors to canonical Silk tokens. Explicit print block and unscoped dashboard rules retained byte-for-byte. This reduces conflicting declarations without changing responsive geometry. Further legacy public/auth and common surface consolidation remains.
+
+- Continued foundation migration in public/private exam portal and authentication CSS: replaced legacy text, surface, border, focus, action and selected-state color literals with canonical token references and original-color fallbacks for non-screen media. Retained layout, form behavior, semantic colors, explicit print rules and assets. CI pending. Legacy gradient/ornament cleanup and shared base rules remain.
