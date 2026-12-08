@@ -2,7 +2,7 @@ import {test,expect} from "@playwright/test";
 const base="http://127.0.0.1:3100";
 const exam=["periode","ruang","jadwal","peserta","pengawas","absensi","berita-acara","soal","naskah","komponen","catatan"].map(x=>"/ujian/"+x);
 const dialogs=["/ujian/periode","/ujian/soal","/pembelajaran/jurnal","/keuangan/akun","/administrasi/surat"];
-const roles={operator:["/","/master/santri","/ujian/periode","/administrasi/surat"],asatidz:["/","/master/santri","/pembelajaran/jurnal","/ujian/publikasi"],wali:["/","/portal"]};
+const roles={kepala_madrasah:["/","/master/santri","/ujian/periode","/keuangan","/pengaturan/jenjang"],bendahara:["/","/keuangan","/keuangan/transaksi","/keuangan/tagihan","/keuangan/anggaran"],operator:["/","/master/santri","/ujian/periode","/administrasi/surat"],asatidz:["/","/master/santri","/pembelajaran/jurnal","/ujian/publikasi"],wali:["/","/portal"]};
 for(const [name,viewport] of [["desktop",{width:1366,height:768}],["mobile",{width:320,height:800}]]){
  test("Additional route and dialog audit "+name,async({browser},info)=>{
   test.setTimeout(180000);

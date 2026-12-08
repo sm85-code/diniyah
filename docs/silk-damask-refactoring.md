@@ -23,3 +23,5 @@
 - CI 48019211358 failed at another ambiguous private summary text locator on three viewports, after loading/empty/error/invalid-code checks passed. Exact text match applied; no runtime changes.
 
 - Added branch screenshot probes for 11 exam routes, five representative shared editor dialogs (open/close without submit), and existing isolated operator/asatidz/wali fixtures at desktop and 320px. These are pending CI execution and visual review; not exhaustive role coverage. No production writes or schema changes. Remaining: principal/bendahara fixtures, populated print and remaining states, screenshot inspection.
+
+- CI 48023823232 succeeded on 405a86646409, including added public states, role and editor probes. Added principal (Ula assignment) and treasurer QA accounts only in guarded isolated fixture, plus populated print screen/print-media probes for all five document types using synthetic responses. Await CI and screenshot inspection. No production database changes.
