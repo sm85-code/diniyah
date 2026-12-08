@@ -14,6 +14,7 @@ import "./login-premium.css";
 import "./pengguna.css";
 import "./nilai-guru.css";
 import "./mobile-accessibility.css";
+import "./silk-tokens.css";
 import "./silk-damask.css";
 const display=Cormorant_Garamond({subsets:["latin"],weight:["500","600","700"],variable:"--font-display",display:"swap"});
 const sans=Plus_Jakarta_Sans({subsets:["latin"],weight:["400","500","600","700","800"],variable:"--font-sans",display:"swap"});
