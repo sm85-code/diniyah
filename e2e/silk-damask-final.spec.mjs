@@ -21,15 +21,15 @@ const contrast=async page=>page.evaluate(()=>{
 });
 for(const width of [320,412,768,1366]){
  test("Final route quality audit "+width,async({browser},info)=>{
-  test.setTimeout(300000);const ctx=await browser.newContext({viewport:{width,height:900}});const page=await ctx.newPage();const report=[];let errors=[],network=[];
-  page.on("pageerror",e=>errors.push(e.message));page.on("console",m=>{if(m.type()==="error")errors.push(m.text())});page.on("response",r=>{if(r.url().startsWith(base)&&r.status()>=500)network.push({status:r.status(),url:r.url()})});page.on("requestfailed",r=>{if(r.url().startsWith(base)&&r.failure()?.errorText!=="net::ERR_ABORTED")network.push({url:r.url(),error:r.failure()?.errorText})});
+  test.setTimeout(300000);const ctx=await browser.newContext({viewport:{width,height:900}});const page=await ctx.newPage();await page.clock.setFixedTime(new Date("2099-11-01T08:00:00+07:00"));const report=[];let errors=[],network=[];
+  page.on("pageerror",e=>errors.push(e.message));page.on("console",m=>{if(m.type()==="error")errors.push(m.text())});page.on("response",r=>{if(r.url().startsWith(base)&&r.status()>=400)network.push({status:r.status(),url:r.url()})});page.on("requestfailed",r=>{if(r.url().startsWith(base)&&r.failure()?.errorText!=="net::ERR_ABORTED")network.push({url:r.url(),error:r.failure()?.errorText})});
   try{
    await ctx.addCookies([{name:"diniyah_session",value:"fixture-admin",url:base}]);
    for(const path of routes){errors=[];network=[];const response=await page.goto(base+path);await expect(page.locator("h1").first()).toBeVisible();await page.waitForLoadState("networkidle");const overflow=await page.evaluate(()=>document.documentElement.scrollWidth-document.documentElement.clientWidth);report.push({path,status:response?.status(),overflow,errors:[...errors],network:[...network],contrast:await contrast(page)});}
    await ctx.clearCookies();
    for(const path of ["/masuk","/daftar","/hasil-ujian"]){errors=[];network=[];const response=await page.goto(base+path);await expect(page.locator("h1").first()).toBeVisible();await page.waitForLoadState("networkidle");report.push({path,status:response?.status(),overflow:await page.evaluate(()=>document.documentElement.scrollWidth-document.documentElement.clientWidth),errors:[...errors],network:[...network],contrast:await contrast(page)});}
   }finally{await writeFile(info.outputPath("quality-"+width+".json"),JSON.stringify(report,null,2));await ctx.close()}
-  expect(report.filter(r=>r.status!==200||r.overflow>2||r.errors.length||r.network.length)).toEqual([]);
+  expect(report.filter(r=>r.status!==200||r.overflow>2||r.errors.length||r.network.length||r.contrast.findings.length)).toEqual([]);
  });
 }
 test("Access boundaries remain unchanged",async({browser})=>{

@@ -12,6 +12,8 @@ try{
    await db.query("INSERT INTO users(id,username,password_hash,display_name,role,created_at) VALUES($1,$1,'fixture-only',$1,$1,0)",[role]);
    await db.query("INSERT INTO sessions(id,user_id,token_hash,expires_at,created_at) VALUES($1,$1,$2,$3,0)",[role,hash("fixture-"+role),Math.floor(Date.now()/1000)+3600]);
   }
+  // Synthetic 1px PNG for the isolated fixture only; never copy or replace the production logo.
+  await db.query("INSERT INTO madrasah_logo(id,mime,data) VALUES('primary','image/png',$1)",[Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jR1sAAAAASUVORK5CYII=","base64")]);
   year=await id("INSERT INTO tahun_ajaran(nama,mulai,selesai,aktif) VALUES('2099/2100','2099-07-01','2100-06-30',true)");
   sem=await id("INSERT INTO semester(tahun_ajaran_id,nomor,mulai,selesai,aktif) VALUES($1,1,'2099-07-01','2099-12-31',true)",[year]);
   cls=await id("INSERT INTO kelas(jenjang_id,nama) VALUES('ula','QA A')");
