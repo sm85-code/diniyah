@@ -113,3 +113,26 @@ body{background:#faf9f7!important;color:var(--silk-ink)}
 .clay-term-icon{width:34px;height:34px}
 .clay-semester svg{display:none}
 }
+
+/* Shared interactive surfaces; screen only, preserve semantic badges and print. */
+@media screen {
+:root{--silk-surface:#fff;--silk-accent:#79622e;--silk-hover:#f1ebde;--silk-focus:#93763e;--silk-overlay:rgba(20,33,57,.42)}
+.diniyah-layout .diniyah-sidebar .diniyah-nav-group h2{color:var(--silk-muted)!important;opacity:1}
+.diniyah-layout .diniyah-main :is(input:not([type=checkbox]):not([type=radio]),select,textarea),.exam-portal :is(input,select,textarea){color:var(--silk-ink)!important;border-color:var(--silk-line)!important}
+.diniyah-layout .diniyah-main :is(input,textarea)::placeholder,.exam-portal :is(input,textarea)::placeholder{color:var(--silk-muted)!important;opacity:1}
+.diniyah-layout .diniyah-main :is(input[type=checkbox],input[type=radio],progress),.exam-portal :is(input[type=checkbox],input[type=radio],progress){accent-color:var(--silk-accent)}
+.diniyah-layout .diniyah-main :is(input,select,textarea,button,a):focus-visible,.exam-portal :is(input,select,textarea,button,a):focus-visible{outline-color:var(--silk-focus)!important}
+.app-dialog-overlay.backdrop{background:var(--silk-overlay)!important}
+.app-dialog-overlay .app-dialog{color:var(--silk-ink);background:var(--silk-surface);border-color:var(--silk-line)}
+.diniyah-layout .diniyah-main .pg-section{padding-top:0;margin-top:0}
+.diniyah-layout .diniyah-main .seg-tab[aria-selected=true]{background:var(--silk-accent);color:#fff}
+.diniyah-layout .diniyah-main .school-kpi:not(.dashboard-page .school-kpi){min-height:100px!important;padding:1rem!important}
+.exam-portal .exam-filters{grid-template-columns:minmax(240px,1.35fr) repeat(3,minmax(0,1fr))}
+.exam-portal .exam-filters select{min-width:0;width:100%}
+}
+@media screen and (max-width:700px){
+.exam-portal .exam-filters{grid-template-columns:repeat(2,minmax(0,1fr))}
+.exam-portal .exam-filters>label:first-child{grid-column:1/-1}
+.diniyah-main table.data.pg-table.pg-users :is(th,td).pg-c-aksi2{width:5.6rem}
+.diniyah-layout.is-authenticated .diniyah-main .card > .table-shell table.data.pg-table.pg-users{min-width:360px}
+}
