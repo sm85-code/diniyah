@@ -1,7 +1,7 @@
 /* Shared secondary text on light surfaces; preserve layout and typography. */
 @media screen {
   .diniyah-main .pg-sub,
-  .diniyah-main .school-quicklinks a span { color:#43584a!important; opacity:1!important; }
+  .diniyah-main .school-quicklinks a span { color:var(--silk-muted,#536070)!important; opacity:1!important; }
 }
 
 /* Mobile accessibility: actual non-overlapping hit boxes, compact table padding.
@@ -26,11 +26,11 @@
   .diniyah-main table td a:not(.btn) {justify-content:flex-start;}
   .diniyah-main :is(.muted,.subtle,.lede,.school-eyebrow,.school-pagination,.school-kpi-foot small,.school-quicklinks a span),
   .diniyah-layout :is(.school-footer,.diniyah-bottom-item,.diniyah-page-location small) {
-    color:#43584a!important;
+    color:var(--silk-muted,#536070)!important;
   }
-  /* Dark surfaces must not inherit light-surface accessibility colors. */
-  .diniyah-layout.is-authenticated .diniyah-topbar .diniyah-page-location small {color:#e8d5ac!important;}
-  .diniyah-layout.is-authenticated .diniyah-main .school-welcome .school-eyebrow {color:#efd19a!important;}
-  .diniyah-layout.is-authenticated .diniyah-main .school-welcome .lede {color:#e2eee6!important;}
-  .diniyah-main :is(input,textarea)::placeholder,.exam-portal :is(input,textarea)::placeholder {color:#526458;opacity:1;}
+  /* Silk Damask uses light surfaces; use accessible dark foregrounds. */
+  .diniyah-layout.is-authenticated .diniyah-topbar .diniyah-page-location small {color:var(--silk-muted,#536070)!important;}
+  .diniyah-layout.is-authenticated .diniyah-main .school-welcome .school-eyebrow {color:var(--silk-gold,#80652f)!important;}
+  .diniyah-layout.is-authenticated .diniyah-main .school-welcome .lede {color:var(--silk-muted,#536070)!important;}
+  .diniyah-main :is(input,textarea)::placeholder,.exam-portal :is(input,textarea)::placeholder {color:var(--silk-muted,#536070);opacity:1;}
 }
