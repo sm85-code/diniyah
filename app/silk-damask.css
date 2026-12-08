@@ -1,0 +1,73 @@
+/* Islamic Silk Damask: screen-only design system. No print or business logic changes. */
+@media screen {
+:root{--silk-ink:#142139;--silk-muted:#536070;--silk-gold:#93763e;--silk-gold-light:#eee6d3;--silk-line:#e5dfd4;--silk-pattern:url('/silk-damask.svg');--silk-shadow:0 3px 12px #2831400b;--green-950:#142139;--green-900:#26354a;--green-800:#39475b;--green-700:#79622e}
+body{background:#faf9f7!important;color:var(--silk-ink)}
+.diniyah-layout{--green-950:#142139;--green-900:#26354a;--green-800:#39475b;--green-700:#79622e;--primary:#79622e;--primary-ink:#fff;--ink:#142139;--muted-ink:#536070;--line:#e5dfd4;--paper:#fff;--cream:#f7f6f3;--cream-2:#eee6d3;--gold:#a38b51}
+.diniyah-layout.is-authenticated .diniyah-main{background:#faf9f7!important;position:relative;isolation:isolate}
+.diniyah-layout.is-authenticated .diniyah-main::before{content:"";position:absolute;inset:0;z-index:0;pointer-events:none;background:var(--silk-pattern) repeat!important;background-size:110px auto!important;opacity:.18!important;mask-image:linear-gradient(#000,transparent 75%);-webkit-mask-image:linear-gradient(#000,transparent 75%)}
+.diniyah-layout.is-authenticated .diniyah-main::after{display:none!important}
+.diniyah-layout.is-authenticated .diniyah-main>.page{position:relative;z-index:1}
+.diniyah-layout .diniyah-sidebar{background:linear-gradient(180deg,#ffffffb5,#fff 55%,#ffffffb5),var(--silk-pattern) repeat!important;background-size:auto,105px auto!important;color:var(--silk-ink)!important;border-right:1px solid var(--silk-line);box-shadow:none}
+.diniyah-layout .diniyah-sidebar::before,.diniyah-layout .diniyah-sidebar::after,.diniyah-layout .diniyah-topbar::before,.diniyah-layout .diniyah-topbar::after{display:none!important}
+.diniyah-layout .diniyah-sidebar :is(.diniyah-brand strong,.diniyah-brand small,.diniyah-nav-link,.diniyah-side-user small,.diniyah-logout,.diniyah-side-close){color:var(--silk-ink)!important}
+.diniyah-layout .diniyah-sidebar .diniyah-nav-link:is(:hover,[aria-current="page"]){background:#eee6d3!important;color:#6d5425!important;border-color:transparent!important;box-shadow:none!important}
+.diniyah-layout.is-authenticated .diniyah-topbar{background:#fff!important;border-bottom:1px solid var(--silk-line)!important;box-shadow:none!important}
+.diniyah-layout .diniyah-topbar :is(strong,small,.diniyah-topbar-role){color:var(--silk-ink)!important;text-shadow:none!important}
+.diniyah-layout .diniyah-topbar-avatar,.diniyah-layout .diniyah-sidebar-avatar{background:#f1ebde!important;color:#79622e!important;border-color:#e4d9c0!important;box-shadow:none}
+.diniyah-layout .diniyah-topbar .diniyah-status-dot{background:#a38b51!important;box-shadow:0 0 0 3px #f1ebde}
+.diniyah-layout .diniyah-main :is(h1,h2,h3,.section-head h1){color:var(--silk-ink);text-shadow:none!important}
+.diniyah-layout .diniyah-main :is(.lede,.hint,.school-eyebrow,.school-panel p,.school-pagination,.muted,.subtle){color:var(--silk-muted)!important}
+.diniyah-layout.is-authenticated .diniyah-main .school-welcome{display:flex;align-items:center;gap:1rem;background:linear-gradient(90deg,#fffffff5 10%,#ffffff60 100%),var(--silk-pattern) repeat!important;background-size:auto,105px auto!important;border:1px solid var(--silk-line)!important;border-radius:14px!important;box-shadow:var(--silk-shadow)!important;position:relative;isolation:isolate;overflow:hidden;padding:1.5rem!important;color:var(--silk-ink)}
+.diniyah-layout.is-authenticated .diniyah-main .school-welcome::before{display:none!important}
+.diniyah-layout.is-authenticated .diniyah-main .school-welcome::after{content:"";position:absolute;inset:auto -15% -60px 28%;height:105px;width:auto;background:#e9dfc544!important;border-top:2px solid #b49a5d;border-radius:70% 0 0 0;transform:rotate(-8deg);opacity:1!important;pointer-events:none;z-index:0}
+.school-welcome-copy{position:relative;z-index:1;flex:1;min-width:0;text-align:left}
+.diniyah-layout .diniyah-main .clay-institution{display:block;font:700 clamp(1.2rem,2vw,1.6rem)/1.2 var(--font-display),Georgia,serif;color:var(--silk-ink);margin:.3rem 0}
+.clay-school-name,.clay-book,.clay-divider{display:none}
+.diniyah-layout.is-authenticated .diniyah-main .school-welcome h1{font:700 clamp(1.8rem,3vw,2.6rem)/1.1 var(--font-display),Georgia,serif;color:var(--silk-ink)!important;-webkit-text-fill-color:var(--silk-ink)!important;margin:.45rem 0}
+.diniyah-layout.is-authenticated .diniyah-main .school-welcome h1 span{color:#80652d!important;-webkit-text-fill-color:#80652d!important}
+.diniyah-layout .diniyah-main .school-term{position:relative;z-index:1;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:.65rem;align-items:center;background:#fff!important;border:1px solid var(--silk-line)!important;border-radius:12px!important;box-shadow:var(--silk-shadow)!important;padding:.8rem;text-align:left;min-width:0}
+.clay-term-icon{display:grid;place-items:center;width:42px;height:42px;border-radius:10px;background:#f5f0e4;color:#93763e!important}
+.clay-term-icon svg,.clay-semester svg{width:22px;height:22px;stroke:currentColor}
+.clay-year{display:grid;gap:.2rem;min-width:0}
+.diniyah-layout .diniyah-main .school-term strong{font:700 1.5rem/1.1 var(--font-display),Georgia,serif;color:var(--silk-ink)!important}
+.diniyah-layout .diniyah-main .school-term .clay-semester{display:flex;align-items:center;gap:.3rem;white-space:nowrap;border-radius:7px;background:#eee6d3;color:#6e5424!important;padding:.4rem;font-size:.75rem;font-weight:700}
+.diniyah-layout.is-authenticated .diniyah-main :is(.school-panel,.card,.exam-panel,.school-kpi){background:#fff!important;border:1px solid var(--silk-line)!important;box-shadow:var(--silk-shadow)!important;border-radius:12px}
+.diniyah-layout.is-authenticated .diniyah-main :is(.school-panel,.card,.exam-panel,.school-kpi)::before,.diniyah-layout.is-authenticated .diniyah-main .school-kpi::after{display:none!important}
+.diniyah-layout.is-authenticated .diniyah-main .school-kpi{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto auto;align-content:center;gap:.25rem .65rem;padding:.9rem!important;min-height:100px!important}
+.diniyah-layout.is-authenticated .diniyah-main .school-kpi-head{display:contents}
+.diniyah-layout.is-authenticated .diniyah-main .school-kpi-head>span:first-child{grid-column:2;grid-row:1;font-size:.82rem;color:var(--silk-ink)!important}
+.diniyah-layout.is-authenticated .diniyah-main .school-kpi-icon{grid-column:1;grid-row:1/3;align-self:center;width:36px;height:36px;background:transparent!important;color:#93763e!important;border:0!important;box-shadow:none!important}
+.diniyah-layout.is-authenticated .diniyah-main .school-kpi-icon svg{width:28px;height:28px;filter:none!important}
+.diniyah-layout.is-authenticated .diniyah-main .school-kpi strong{grid-column:2;grid-row:2;font:700 1.8rem/1 var(--font-display),Georgia,serif;color:var(--silk-ink)!important;margin:0}
+.diniyah-layout.is-authenticated .diniyah-main .school-kpi-foot{grid-column:1/-1;border:0;margin:0;padding:.3rem 0 0;color:var(--silk-muted)}
+.diniyah-layout .diniyah-main .school-section-title h2{font-family:var(--font-display),Georgia,serif;color:var(--silk-ink)}
+.diniyah-layout .diniyah-main table.data thead th,.diniyah-layout .diniyah-main table.data thead :is(.sticky-no,.sticky-nama),.exam-portal .public-exam-table th{background:#eee6d3!important;color:#142139!important;border-color:#d9cba9!important}
+.diniyah-layout .diniyah-main table.data tbody tr:nth-child(even) td,.exam-portal .public-exam-table tbody tr:nth-child(even) td{background:#f8f7f4}
+.diniyah-layout .diniyah-main table.data tfoot td{background:#f1ebde!important;color:#142139!important}
+.diniyah-layout .diniyah-main :is(.btn:not(.outline):not(.danger),button.btn:not(.outline):not(.danger)),.exam-portal .exam-access-button{background:#80652f!important;color:#fff!important;border-color:#80652f!important;box-shadow:none!important}
+.diniyah-layout .diniyah-main .btn.outline{background:#fff;color:#79622e;border-color:#ddd3be}
+.diniyah-layout .diniyah-main .tab[aria-selected="true"],.exam-portal .exam-tab.active{background:#eee6d3!important;color:#59461f!important;border-color:#d6c6a0!important}
+.diniyah-layout .diniyah-main :where(input,select,textarea):focus-visible,.exam-portal :is(input,select,button):focus-visible{outline-color:#93763e}
+.diniyah-layout .diniyah-main .auth-page.page{background:linear-gradient(#ffffff99,#fffffff0),var(--silk-pattern) repeat!important;background-size:auto,120px auto!important}
+.diniyah-layout .diniyah-main .auth-page.page::before,.diniyah-layout .diniyah-main .auth-page.page::after,.diniyah-layout .diniyah-main .auth-page .login-showcase::before,.diniyah-layout .diniyah-main .auth-page .login-showcase::after,.diniyah-layout .diniyah-main .auth-page .login-card::before{display:none!important}
+.diniyah-layout .diniyah-main .auth-page .login-wrap{border:1px solid var(--silk-line)!important;box-shadow:var(--silk-shadow)!important}
+.diniyah-layout .diniyah-main .auth-page .login-showcase{background:linear-gradient(#ffffff90,#ffffff90),var(--silk-pattern) repeat!important;background-size:auto,110px auto!important;border-color:var(--silk-line)}
+.diniyah-layout .diniyah-main .auth-page .login-showcase :is(h2,p,.login-showcase-kicker,.login-showcase-mark,.login-showcase-foot){color:var(--silk-ink)!important}
+.diniyah-layout .diniyah-main .auth-page .login-card{background:#fff!important}
+.exam-portal.page{color:var(--silk-ink)}
+.exam-portal .exam-hero{background:linear-gradient(#ffffffa0,#ffffffc0),var(--silk-pattern) repeat!important;background-size:auto,110px auto!important;border:1px solid var(--silk-line)!important;box-shadow:var(--silk-shadow)!important;color:var(--silk-ink)!important}
+.exam-portal .exam-hero::before,.exam-portal .exam-hero::after{display:none!important}
+.exam-portal .exam-hero :is(h1,p,.exam-hero-brand strong,.exam-hero-brand small){color:var(--silk-ink)!important}
+.exam-portal :is(.exam-panel,.exam-control,.public-exam-table-wrap){background:#fff;border-color:var(--silk-line);box-shadow:var(--silk-shadow)}
+.exam-portal :is(.exam-eyebrow,.exam-section-head h2,.exam-person-head h2,.exam-big-score,.exam-person-kpis strong,.exam-score-parts strong,.exam-summary strong){color:var(--silk-ink)}
+}
+@media screen and (max-width:920px){
+.diniyah-layout.is-authenticated .diniyah-main .school-welcome{flex-direction:column;align-items:stretch;padding:1rem!important;gap:.75rem}
+.diniyah-layout .diniyah-main .school-term{width:100%;box-sizing:border-box}
+.diniyah-layout.is-authenticated .diniyah-main .school-kpi{min-height:90px!important;padding:.7rem!important;gap:.2rem .45rem}
+.diniyah-layout .diniyah-bottom-nav{background:#fff!important;border-top:1px solid var(--silk-line)!important;border-radius:0!important;box-shadow:0 -3px 14px #2831400b!important}
+.diniyah-layout .diniyah-bottom-item{color:#354154!important}
+.diniyah-layout .diniyah-bottom-item[aria-current="page"]{color:#79622e!important;background:#f5f0e4!important;box-shadow:none!important}
+.diniyah-layout .diniyah-bottom-item[aria-current="page"] .diniyah-bottom-icon{color:#79622e!important;background:transparent!important;border:0!important;box-shadow:none!important}
+.diniyah-layout .diniyah-bottom-item[aria-current="page"]::before{display:none!important}
+}
