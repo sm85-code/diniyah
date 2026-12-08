@@ -28,7 +28,7 @@ for(const width of [320,412,768,1366]){
      const pool=[...document.querySelectorAll("main h1,main h2,main h3,main h4,main p,main label,main button")];
      const result=[];
      const style=document.createElement("style");
-     style.textContent="[data-silk-contrast-probe]{color:transparent!important;-webkit-text-fill-color:transparent!important;text-shadow:none!important}";
+     style.textContent="[data-silk-contrast-probe],[data-silk-contrast-probe] *{color:transparent!important;-webkit-text-fill-color:transparent!important;text-shadow:none!important}";
      document.head.append(style);
      for(const text of texts){
       const node=pool.find(e=>{
