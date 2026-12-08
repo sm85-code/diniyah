@@ -136,3 +136,24 @@ body{background:#faf9f7!important;color:var(--silk-ink)}
 .diniyah-main table.data.pg-table.pg-users :is(th,td).pg-c-aksi2{width:5.6rem}
 .diniyah-layout.is-authenticated .diniyah-main .card > .table-shell table.data.pg-table.pg-users{min-width:360px}
 }
+
+/* Shared screen surfaces. Keep printed exam documents and semantic statuses intact. */
+@media screen {
+.diniyah-layout .school-footer,.diniyah-layout .diniyah-main :is(.school-footnote,.learning-hint,.login-note,.school-pagination){color:var(--silk-muted)!important}
+.diniyah-layout .diniyah-main :is(.school-logo-preview,.icon-btn:not(.danger),.school-brand-icon){background:#f8f7f4;border-color:var(--silk-line);color:var(--silk-ink)}
+.diniyah-layout .diniyah-main .icon-btn:not(.danger):hover{background:var(--silk-hover);border-color:var(--silk-gold)}
+.diniyah-layout .diniyah-main .tab-strip{border-color:var(--silk-line)}
+.diniyah-layout .diniyah-main .tab:not([aria-selected=true]){color:var(--silk-muted)}
+.diniyah-layout .diniyah-main .btn.outline:hover{background:var(--silk-hover);border-color:var(--silk-gold);color:var(--silk-accent)}
+.diniyah-layout .diniyah-main .table-shell{scrollbar-color:#c6bda9 transparent}
+.diniyah-layout .diniyah-sidebar .diniyah-side-nav{scrollbar-color:#c6bda9 transparent}
+.diniyah-layout .diniyah-main table.data:not(.exam-sheet table) :is(td.sticky-nama,td.sticky-no){box-shadow:1px 0 0 var(--silk-line)}
+.diniyah-layout .diniyah-main :is(.school-quicklinks a,.exam-nav-grid a):hover{background:var(--silk-hover);color:var(--silk-accent)!important}
+.diniyah-layout .diniyah-main :is(.exam-approval,.guardian-rapor){border-color:var(--silk-line)}
+.exam-portal :is(.exam-section-head p,.exam-portal-footer,.exam-person-head p,.exam-subject-unavailable small,.exam-person-kpis small,.exam-score-parts small,.exam-score-card small,.exam-big-score span){color:var(--silk-muted)!important}
+.exam-portal :is(.exam-detail-card,.exam-person-kpis>div,.exam-score-card,.exam-identity>div,.exam-reset,.public-exam-table-wrap){border-color:var(--silk-line)}
+.exam-portal .exam-person-kpis>div{background:#f8f7f4}
+.exam-portal .exam-detail-available{color:var(--silk-accent)}
+.exam-portal .exam-question-table tfoot td{background:var(--silk-gold-light)}
+.exam-portal .exam-student-table :is(th,td).exam-name{box-shadow:2px 0 0 var(--silk-line)}
+}
