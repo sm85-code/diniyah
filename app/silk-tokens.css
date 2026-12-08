@@ -18,7 +18,20 @@
   --silk-soft:#f5f0e4;
   --silk-line:#e5dfd4;
   --silk-header-line:#d9cba9;
-  --silk-focus:#93763e;
+  --silk-focus:var(--silk-gold);
+  --silk-border-strong:#d6c6a0;
+  --silk-border-control:#ddd3be;
+  --silk-scrollbar:#c6bda9;
+  --silk-avatar-border:#e4d9c0;
+  --silk-gold-decor:#a38b51;
+  --silk-cream:#f7f6f3;
+  --silk-soft-neutral:#f4f1eb;
+  --silk-row-hover:#f1ede4;
+  --silk-action-ink:#fff;
+  --silk-nav-active:#6d5425;
+  --silk-heading-accent:#80652d;
+  --silk-shadow-nav:0 -3px 14px #2831400b;
+  --silk-pattern-size:84px;
   --silk-overlay:rgba(20,33,57,.42);
   --silk-pattern:url('/silk-damask.svg');
   --silk-shadow:0 3px 12px #2831400b;
@@ -42,13 +55,13 @@
  }
  .diniyah-layout {
   --primary:var(--silk-accent);
-  --primary-ink:var(--silk-surface);
+  --primary-ink:var(--silk-action-ink);
   --ink:var(--silk-ink);
   --muted-ink:var(--silk-muted);
   --line:var(--silk-line);
   --paper:var(--silk-surface);
-  --cream:#f7f6f3;
+  --cream:var(--silk-cream);
   --cream-2:var(--silk-gold-light);
-  --gold:#a38b51;
+  --gold:var(--silk-gold-decor);
  }
 }
