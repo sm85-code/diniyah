@@ -1,5 +1,5 @@
 /* Plan #1 — school administration foundation */
-body{background:#f7f8f5;color:#1b302a}
+body{background:#f7f8f5;color:var(--silk-ink,#1b302a)}
 body .page{width:min(1260px,100%);margin:0 auto;padding:1.4rem clamp(.8rem,2.6vw,2rem)}
 .school-header{background:#113e31;color:#fff;border-bottom:3px solid #c4a56c;box-shadow:0 5px 28px rgba(5,37,25,.12)}
 .school-head-inner{max-width:1280px;margin:auto;padding:.7rem 1rem .55rem}
@@ -16,25 +16,25 @@ body .page{width:min(1260px,100%);margin:0 auto;padding:1.4rem clamp(.8rem,2.6vw
 .school-nav{display:flex;gap:.18rem;overflow-x:auto;padding:.6rem 0 .13rem;scrollbar-width:thin}
 .school-nav a{display:inline-block;white-space:nowrap;text-decoration:none;color:#dfebdd;padding:.55rem .75rem;border-radius:7px;font-size:.84rem;font-weight:600}
 .school-nav a:hover,.school-nav a[aria-current=page]{background:#e8d5a6;color:#123d2d}
-.school-eyebrow{font-weight:700;text-transform:uppercase;letter-spacing:.12em;color:#367558;font-size:.73rem;margin:0 0 .35rem}
+.school-eyebrow{font-weight:700;text-transform:uppercase;letter-spacing:.12em;color:var(--silk-accent,#367558);font-size:.73rem;margin:0 0 .35rem}
 .school-welcome{display:flex;justify-content:space-between;align-items:center;gap:1rem;flex-wrap:wrap;margin:0 0 1.2rem}
-.school-term{background:#fff;border:1px solid #d7e1d8;border-radius:12px;padding:.75rem 1rem;font-size:.85rem;color:#53695b}
-.school-term strong{color:#20533c}
+.school-term{background:#fff;border:1px solid var(--silk-line,#d7e1d8);border-radius:12px;padding:.75rem 1rem;font-size:.85rem;color:var(--silk-muted,#53695b)}
+.school-term strong{color:var(--silk-ink,#20533c)}
 .school-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.85rem;margin:1rem 0}
-.school-kpi{min-width:0;background:#fff;border:1px solid #dde5dd;border-radius:13px;padding:1.1rem;text-decoration:none;display:flex;flex-direction:column;gap:.3rem;box-shadow:0 6px 18px #10392209}
-.school-kpi span{color:#486355;font-size:.88rem}
-.school-kpi strong{color:#124b36;font-size:2rem}
-.school-kpi small{color:#377b5d;font-size:.78rem}
+.school-kpi{min-width:0;background:#fff;border:1px solid var(--silk-line,#dde5dd);border-radius:13px;padding:1.1rem;text-decoration:none;display:flex;flex-direction:column;gap:.3rem;box-shadow:0 6px 18px #10392209}
+.school-kpi span{color:var(--silk-muted,#486355);font-size:.88rem}
+.school-kpi strong{color:var(--silk-ink,#124b36);font-size:2rem}
+.school-kpi small{color:var(--silk-muted,#377b5d);font-size:.78rem}
 .school-panels{display:grid;grid-template-columns:1fr 1fr;gap:.9rem}
-.school-panel{background:#fff;border:1px solid #dce4db;border-radius:13px;padding:1.2rem;box-shadow:0 6px 18px #10392208}
-.school-panel h2{font-size:1.18rem;color:#164735;margin:0 0 .7rem}
-.school-panel p{color:#64746a;font-size:.91rem;line-height:1.55}
+.school-panel{background:#fff;border:1px solid var(--silk-line,#dce4db);border-radius:13px;padding:1.2rem;box-shadow:0 6px 18px #10392208}
+.school-panel h2{font-size:1.18rem;color:var(--silk-ink,#164735);margin:0 0 .7rem}
+.school-panel p{color:var(--silk-muted,#64746a);font-size:.91rem;line-height:1.55}
 .school-quicklinks{display:flex;flex-wrap:wrap;gap:.5rem;margin-top:1rem}
-.school-quicklinks a{display:inline-flex;padding:.5rem .7rem;border:1px solid #d9e5dd;border-radius:9px;text-decoration:none;font-weight:600;color:#175940;font-size:.84rem}
+.school-quicklinks a{display:inline-flex;padding:.5rem .7rem;border:1px solid var(--silk-line,#d9e5dd);border-radius:9px;text-decoration:none;font-weight:600;color:var(--silk-accent,#175940);font-size:.84rem}
 .school-footnote{margin-top:1rem;color:#68756c;font-size:.8rem}
 .school-toolbar{display:flex;align-items:center;justify-content:space-between;gap:.7rem;flex-wrap:wrap;margin:1.2rem 0 .7rem}
 .school-search{display:flex;align-items:center;gap:.5rem;max-width:480px;flex:1}
-.school-search input{width:100%;min-width:0;min-height:43px;border-radius:9px;border:1px solid #cad7c9;padding:.55rem .7rem;background:#fff}
+.school-search input{width:100%;min-width:0;min-height:43px;border-radius:9px;border:1px solid var(--silk-line,#cad7c9);padding:.55rem .7rem;background:#fff}
 .school-toolbar-actions{display:flex;gap:.45rem;flex-wrap:wrap}
 .school-table{font-size:.86rem}
 .school-table th{background:#174534;color:#fff}
@@ -61,7 +61,7 @@ body .page{width:min(1260px,100%);margin:0 auto;padding:1.4rem clamp(.8rem,2.6vw
 .exam-panel,.exam-configuration,.exam-detail,.exam-attach{margin-top:1rem}
 .exam-actions{flex-wrap:wrap}
 .exam-form label,.exam-configuration label,.exam-notes label,.exam-attach label{display:flex;flex-direction:column;gap:.35rem;font-weight:600;font-size:.86rem;min-width:130px}
-.exam-form input,.exam-form select,.exam-form textarea,.exam-configuration input,.exam-notes textarea,.exam-notes select,.exam-approval input,.exam-attach input,.exam-attach select,.school-filter select{border:1px solid #cad8ce;border-radius:8px;padding:.6rem;background:#fff;min-height:40px;max-width:100%;font:inherit}
+.exam-form input,.exam-form select,.exam-form textarea,.exam-configuration input,.exam-notes textarea,.exam-notes select,.exam-approval input,.exam-attach input,.exam-attach select,.school-filter select{border:1px solid var(--silk-line,#cad8ce);border-radius:8px;padding:.6rem;background:#fff;min-height:40px;max-width:100%;font:inherit}
 .exam-configuration input{width:110px}
 .school-filter{display:flex;flex-direction:column;gap:.25rem;font-size:.83rem;font-weight:600;min-width:180px}
 .exam-attach .school-toolbar{justify-content:flex-start;align-items:end}
@@ -110,7 +110,14 @@ body .page{width:min(1260px,100%);margin:0 auto;padding:1.4rem clamp(.8rem,2.6vw
  .exam-sheet{border:0;box-shadow:none;max-width:none;padding:0;margin:0}
  .exam-card-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:5mm}
  .exam-paper-card{border:1px dashed #666;padding:5mm;page-break-inside:avoid}
- .exam-card-grid .exam-paper-card:nth-child(4n){break-after:page}
+ /* Keep pagination in document flow instead of the full-height app shell. */
+ body:has(.exam-print .exam-card-grid),
+ body:has(.exam-print .exam-card-grid) .diniyah-layout,
+ body:has(.exam-print .exam-card-grid) .diniyah-workspace,
+ body:has(.exam-print .exam-card-grid) .diniyah-main{display:block!important;min-height:0!important;height:auto!important;max-height:none!important;overflow:visible!important;margin:0!important;padding:0!important}
+ .exam-print:has(.exam-card-grid){min-height:0!important;height:auto!important;overflow:visible!important}
+ .exam-card-grid .exam-paper-card:nth-child(4n):not(:last-child){break-after:page}
+ .exam-card-grid .exam-paper-card:last-child{break-after:auto!important;page-break-after:auto!important}
  .exam-sheet .table-shell,.exam-paper-card .table-shell{overflow:visible!important}
  .exam-wide{font-size:.72rem}
  .exam-sheet table{width:100%;border-collapse:collapse}
@@ -128,8 +135,8 @@ body .page{width:min(1260px,100%);margin:0 auto;padding:1.4rem clamp(.8rem,2.6vw
 .learning-report .learning-profile{margin-top:1rem}
 .learning-report .learning-profile h3{margin:1rem 0 .5rem;font-size:.95rem}
 .learning-report .school-kpis{margin-top:1rem}
-.school-filter input[type=date]{min-height:40px;width:100%;min-width:140px;padding:.5rem;border:1px solid #cbdacb;border-radius:8px;background:#fff;color:#173b2a}
-.school-table select,.school-table input{min-height:36px;border:1px solid #cbdacb;border-radius:7px;padding:.35rem .45rem;max-width:240px;background:#fff;color:#173b2a}
+.school-filter input[type=date]{min-height:40px;width:100%;min-width:140px;padding:.5rem;border:1px solid var(--silk-line,#cbdacb);border-radius:8px;background:#fff;color:var(--silk-ink,#173b2a)}
+.school-table select,.school-table input{min-height:36px;border:1px solid var(--silk-line,#cbdacb);border-radius:7px;padding:.35rem .45rem;max-width:240px;background:#fff;color:var(--silk-ink,#173b2a)}
 .learning-panel .exam-nav-grid a{min-height:50px;display:flex;align-items:center;justify-content:center}
 @media(max-width:720px){.learning-report .learning-summary{grid-template-columns:1fr}.learning-report .school-filter{min-width:130px}}
 @media print{

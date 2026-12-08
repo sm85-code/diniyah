@@ -130,12 +130,12 @@ export function MasterBoard({resource}:{resource:MasterKey}) {
  }
  if(loading)return <div className="page">Memuat pengguna…</div>;
  if(!allowed)return <div className="page"><h1>Akses ditolak</h1><p>Anda tidak memiliki akses ke data ini.</p></div>;
- return <section className="page school-page">
+ return <section className="page school-page silk-master-page">
   <div className="section-head">
    <div><h1>{config.title}</h1></div>
    {writable&&config.canAdd!==false?<button className="btn" type="button" onClick={()=>setEditing("new")}><Icon name="plus"/> Tambah</button>:null}
   </div>
-  {resource==="kurikulum"?<div className="school-panel"><p>Kurikulum disusun per jenjang dan tahun ajaran. Rincian memperlihatkan alokasi mata pelajaran per kelas, JP mingguan, capaian pembelajaran, hubungan jadwal/ujian/rapor, dan riwayat perubahan.</p><div className="actions"><a className="btn outline sm" href="/master/alokasi-mapel">Kelola Alokasi & Capaian</a><a className="btn outline sm" href="/master/jadwal">Jadwal Pelajaran</a><a className="btn outline sm" href="/ujian">Ujian</a><a className="btn outline sm" href="/rapor">Rapor</a></div></div>:null}
+  {resource==="kurikulum"?<div className="school-panel"><p>Kurikulum disusun per jenjang dan tahun ajaran. Rincian memperlihatkan alokasi mata pelajaran per kelas, JP mingguan, capaian pembelajaran, hubungan jadwal/ujian/rapor, dan riwayat perubahan.</p><div className="actions silk-curriculum-actions"><a className="btn outline sm" href="/master/alokasi-mapel">Kelola Alokasi & Capaian</a><a className="btn outline sm" href="/master/jadwal">Jadwal Pelajaran</a><a className="btn outline sm" href="/ujian">Ujian</a><a className="btn outline sm" href="/rapor">Rapor</a></div></div>:null}
   {resource==="kelas"?<div className="school-panel"><p>Setiap kelas adalah satu rombongan belajar. Kode kelas tetap setelah ditetapkan; kelas yang telah dipakai tidak dapat dipindahkan jenjang atau dinonaktifkan.</p></div>:null}
   {resource==="jenjang"?<div className="school-panel"><p>Dua jenjang utama menggunakan kode tetap <strong>ula</strong> dan <strong>wustho</strong>. Perubahan nama, urutan, dan status hanya oleh Admin. Jenjang yang sudah terhubung dengan data tidak dapat dinonaktifkan.</p><div className="actions"><a className="btn outline sm" href="/pengaturan/profil">Kelola Kepala Jenjang</a><a className="btn outline sm" href="/master/kelas">Lihat Kelas</a><a className="btn outline sm" href="/akademik/kurikulum">Lihat Kurikulum</a></div></div>:null}
   {resource==="asatidz"?<div className="school-kpis">{[{title:"Total Guru",n:teacherSummary?.jumlah},{title:"Ula",n:teacherSummary?.ula},{title:"Wustho",n:teacherSummary?.wustho},{title:"Belum ditugaskan",n:teacherSummary?.belum}].map(x=><div className="school-kpi" key={x.title}><div className="school-kpi-head"><span>{x.title}</span></div><strong>{x.n??"—"}</strong></div>)}</div>:null}

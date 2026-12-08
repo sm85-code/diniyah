@@ -54,7 +54,7 @@ export function SantriDetail({student,onClose,onEdit,onGuardians,canManage}:{stu
   {completion?<div className="school-panel"><strong>Kelengkapan data: {completion.filled}/{completion.total} ({Math.round(100*completion.filled/completion.total)}%)</strong>
    {completion.sections.map(x=><div key={x.name}><small>{({identitas:"Identitas",alamat:"Alamat",orang_tua:"Orang tua",pendidikan:"Pendidikan"} as Record<string,string>)[x.name]??x.name}: {x.filled}/{x.total}</small><progress value={x.filled} max={x.total} style={{width:"100%"}}/></div>)}
   </div>:null}
-  <div className="actions" style={{flexWrap:"wrap",margin:"12px 0"}}>{tabs.map(x=><button key={x.key} type="button" className={"btn sm "+(tab===x.key?"":"outline")} onClick={()=>setTab(x.key)}>{x.label}</button>)}</div>
+  <div className="silk-detail-tabs">{tabs.map(x=><button key={x.key} type="button" aria-pressed={tab===x.key} className="btn outline sm" onClick={()=>setTab(x.key)}>{x.label}</button>)}</div>
   {groups.filter(x=>x.key===tab).map(g=><div key={g.key} className="school-panel form-grid">{g.fields.map(field=>{
    const label=fields.find(x=>x.name===field)?.label??field;const value=row[field];
    return <div className="school-relation-row" key={field}><span>{label}</span><strong>{field==="tanggal_lahir"?date(value):typeof value==="boolean"?(value?"Ya":"Tidak"):String(value??"—")}</strong></div>;

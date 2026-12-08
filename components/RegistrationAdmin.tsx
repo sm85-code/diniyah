@@ -10,16 +10,14 @@ type Registration={id:string,nama:string,username:string,jenis_kelamin:string,te
 type Teacher={id:string,nama:string,user_id:string|null};
 type Grant={id:string,display_name:string,active:boolean,roles:string[],jenjang_id:string|null};
 type Data={invitations:Invitation[],registrations:Registration[],teachers:Teacher[],grants:Grant[]};
-type Tab="registrations"|"invitations"|"grants";
-const TABS:[Tab,string][]=[["registrations","Pendaftaran"],["invitations","Undangan"],["grants","Role tambahan"]];
-function expiryLabel(value:string){const d=new Date(value);return Number.isNaN(d.getTime())?"-":d.toLocaleDateString("id-ID",{day:"2-digit",month:"2-digit",year:"numeric"})}
+type Tab="registrations"|"grants";
+const TABS:[Tab,string][]=[["registrations","Pendaftaran"],["grants","Role tambahan"]];
 export function RegistrationAdmin(){
- const [tab,setTab]=useState<Tab>("registrations"),[data,setData]=useState<Data|null>(null),[error,setError]=useState(""),[link,setLink]=useState(""),[busy,setBusy]=useState(false),[approving,setApproving]=useState<Registration|null>(null);
+ const [tab,setTab]=useState<Tab>("registrations"),[data,setData]=useState<Data|null>(null),[error,setError]=useState(""),[busy,setBusy]=useState(false),[approving,setApproving]=useState<Registration|null>(null);
  const notify=useToast(),confirm=useConfirm();
  async function load(){try{setData(await api<Data>("/api/registrasi-admin"))}catch(e){setError(e instanceof Error?e.message:"Gagal memuat data")}}
  useEffect(()=>{void load()},[]);
- async function action(b:Record<string,unknown>):Promise<boolean>{setBusy(true);setError("");try{const x=await api<{link?:string}>("/api/registrasi-admin",{method:"POST",body:JSON.stringify(b)});if(x.link)setLink(location.origin+x.link);await load();return true}catch(e){setError(e instanceof Error?e.message:"Gagal");return false}finally{setBusy(false)}}
- function invite(e:FormEvent<HTMLFormElement>){e.preventDefault();void action({action:"invite",...Object.fromEntries(new FormData(e.currentTarget))})}
+ async function action(b:Record<string,unknown>):Promise<boolean>{setBusy(true);setError("");try{await api<{link?:string}>("/api/registrasi-admin",{method:"POST",body:JSON.stringify(b)});await load();return true}catch(e){setError(e instanceof Error?e.message:"Gagal");return false}finally{setBusy(false)}}
  async function reject(p:Registration){
   const ok=await confirm({title:"Tolak pendaftaran?",description:`Tolak pendaftaran ${p.nama} (${p.username})? Akun tidak akan bisa masuk.`,confirmLabel:"Tolak",destructive:true});
   if(ok&&await action({action:"reject",id:p.id}))notify("Pendaftaran ditolak");
@@ -43,17 +41,6 @@ export function RegistrationAdmin(){
     <td className="pg-c-status"><span className={`badge ${st.badge}`}>{st.label}</span></td>
     <td className="pg-c-aksi">{p.status==="pending"?<ActionMenu items={[{label:"Terima",onSelect:()=>setApproving(p)},{label:"Tolak",danger:true,onSelect:()=>void reject(p)}]}/>:null}</td>
    </tr>})}</tbody></table></div></div>
-  :tab==="invitations"?<>
-   <form className="card pg-form form-grid" onSubmit={invite}><label>Nama undangan<input name="label" required maxLength={120}/></label><div className="pg-form-row"><label>Masa berlaku (hari)<input name="days" type="number" min={1} max={90} defaultValue={7} required/></label><label>Batas penggunaan<input name="maxUses" type="number" min={1} max={500} defaultValue={30} required/></label></div><button className="btn" disabled={busy}>Buat undangan</button></form>
-   {link&&<div className="card pg-form"><p>Salin tautan sekarang. Tautan tidak ditampilkan kembali.</p><input readOnly value={link} aria-label="Tautan undangan"/><button type="button" className="btn" onClick={()=>navigator.clipboard.writeText(link)}>Salin</button></div>}
-   <div className="card"><div className="table-shell" role="region" aria-label="Daftar undangan" tabIndex={0}><table className="data pg-table pg-inv"><thead><tr><th className="col-no">No</th><th className="pg-c-nama">Undangan</th><th className="pg-c-uses">Terpakai</th><th className="pg-c-status">Status</th><th className="pg-c-aksi"><span className="sr-only">Aksi</span></th></tr></thead><tbody>
-   {data.invitations.length===0?<tr><td colSpan={5} className="empty">Belum ada undangan.</td></tr>:data.invitations.map((v,i)=><tr key={v.id}>
-    <td className="col-no num">{i+1}</td>
-    <td className="pg-c-nama"><strong>{v.label}</strong><small className="pg-sub">s.d. {expiryLabel(v.expires_at)}</small></td>
-    <td className="pg-c-uses">{v.uses}/{v.max_uses}</td>
-    <td className="pg-c-status"><span className={`badge ${v.active?"badge-lunas":"badge-belum"}`}>{v.active?"Aktif":"Nonaktif"}</span></td>
-    <td className="pg-c-aksi">{v.active?<ActionMenu items={[{label:"Nonaktifkan",danger:true,disabled:busy,onSelect:()=>void action({action:"revoke",id:v.id})}]}/>:null}</td>
-   </tr>)}</tbody></table></div></div></>
   :<div className="pg-cards">{data.grants.length===0&&<p className="card pg-form">Belum ada akun Asatidz.</p>}{data.grants.map(g=><form key={g.id+g.roles.join(",")} className="card pg-form form-grid" onSubmit={e=>{e.preventDefault();const f=new FormData(e.currentTarget);void action({action:"grants",userId:g.id,roles:f.getAll("roles"),jenjang:f.get("jenjang")})}}>
    <div className="pg-card-head"><strong>{g.display_name}</strong><span className={`badge ${g.active?"badge-lunas":"badge-belum"}`}>{g.active?"Aktif":"Nonaktif"}</span></div>
    <div className="pg-checks">{[["operator","Operator"],["bendahara","Bendahara"],["kepala_madrasah","Kepala Madrasah"]].map(([r,l])=><label key={r} className="pg-check"><input type="checkbox" name="roles" value={r} defaultChecked={g.roles.includes(r)}/>{l}</label>)}</div>

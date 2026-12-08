@@ -93,7 +93,7 @@ export function PenggunaBoard() {
   }
 
   return (
-    <div className="page">
+    <div className="page silk-users-page">
       <div className="section-head">
         <div>
           <h1>Kelola Pengguna</h1>
