@@ -1,0 +1,89 @@
+/* Mobile table readability: preserve native tables and internal horizontal scrolling.
+   Keep user/registration semantics, print media, and all other routes untouched. */
+@media screen {
+  .diniyah-layout.is-authenticated .diniyah-main :is(.silk-users-page,.pg-section) .card > .table-shell {
+    max-width:100%;
+    overflow-x:auto;
+    overscroll-behavior-x:contain;
+    -webkit-overflow-scrolling:touch;
+  }
+  .diniyah-layout.is-authenticated .diniyah-main :is(.silk-users-page,.pg-section) .card > .table-shell table.data.pg-table {
+    table-layout:auto;
+    width:100%;
+    min-width:0;
+  }
+  .diniyah-layout.is-authenticated .diniyah-main :is(.silk-users-page,.pg-section) .card > .table-shell table.data.pg-table :is(th,td) {
+    overflow-wrap:normal;
+    word-break:normal;
+    white-space:normal;
+  }
+  .diniyah-main :is(.silk-users-page,.pg-section) table.pg-table .pg-c-nama :is(strong,.pg-sub) {
+    overflow-wrap:normal;
+    word-break:normal;
+  }
+}
+@media screen and (max-width:920px) {
+  /* The phone viewport shows a readable part of the table; the remaining
+     columns stay accessible using the native region's horizontal scroll. */
+  .diniyah-layout.is-authenticated .diniyah-main :is(.silk-users-page,.pg-section) .card > .table-shell table.data.pg-table.pg-users {
+    width:max-content;
+    min-width:720px;
+  }
+  .diniyah-layout.is-authenticated .diniyah-main :is(.silk-users-page,.pg-section) .card > .table-shell table.data.pg-table.pg-reg {
+    width:max-content;
+    min-width:780px;
+  }
+  .diniyah-main :is(.silk-users-page,.pg-section) table.pg-table.pg-users :is(th,td).pg-c-nama,
+  .diniyah-main :is(.silk-users-page,.pg-section) table.pg-table.pg-reg :is(th,td).pg-c-nama {
+    min-width:180px;
+    width:200px;
+  }
+  .diniyah-main :is(.silk-users-page,.pg-section) table.pg-table.pg-users :is(th,td).pg-c-role {
+    min-width:190px;
+    width:220px;
+  }
+  .diniyah-main :is(.silk-users-page,.pg-section) table.pg-table.pg-reg :is(th,td).pg-c-data {
+    min-width:280px;
+    width:320px;
+    overflow-wrap:break-word;
+  }
+  .diniyah-main :is(.silk-users-page,.pg-section) table.pg-table.pg-reg :is(th,td).pg-c-data span {
+    overflow-wrap:break-word;
+  }
+  .diniyah-main :is(.silk-users-page,.pg-section) table.pg-table :is(th,td).pg-c-status {
+    width:100px;
+    min-width:100px;
+  }
+  .diniyah-main :is(.silk-users-page,.pg-section) table.pg-table.pg-users :is(th,td).pg-c-aksi2 {
+    width:112px;
+    min-width:112px;
+  }
+  .diniyah-main :is(.silk-users-page,.pg-section) table.pg-table.pg-reg :is(th,td).pg-c-aksi {
+    width:56px;
+    min-width:56px;
+  }
+  .diniyah-main :is(.silk-users-page,.pg-section) table.pg-table :is(th,td).col-no {
+    width:48px;
+    min-width:48px;
+    max-width:48px;
+  }
+  .diniyah-main :is(.silk-users-page,.pg-section) table.pg-table .actions {
+    display:flex;
+    justify-content:center;
+    flex-wrap:nowrap;
+    gap:4px;
+  }
+  .diniyah-main :is(.silk-users-page,.pg-section) table.pg-table .actions .icon-btn {
+    flex:0 0 44px;
+    width:44px;
+    min-width:44px;
+    height:44px;
+    min-height:44px;
+  }
+  .diniyah-main :is(.silk-users-page,.pg-section) table.pg-table .pg-c-nama strong {
+    display:block;
+  }
+  .diniyah-main :is(.silk-users-page,.pg-section) table.pg-table .pg-c-nama .pg-sub {
+    overflow-wrap:anywhere;
+  }
+}
