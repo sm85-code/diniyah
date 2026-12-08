@@ -110,7 +110,14 @@ body .page{width:min(1260px,100%);margin:0 auto;padding:1.4rem clamp(.8rem,2.6vw
  .exam-sheet{border:0;box-shadow:none;max-width:none;padding:0;margin:0}
  .exam-card-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:5mm}
  .exam-paper-card{border:1px dashed #666;padding:5mm;page-break-inside:avoid}
- .exam-card-grid .exam-paper-card:nth-child(4n){break-after:page}
+ /* Keep pagination in document flow instead of the full-height app shell. */
+ body:has(.exam-print .exam-card-grid),
+ body:has(.exam-print .exam-card-grid) .diniyah-layout,
+ body:has(.exam-print .exam-card-grid) .diniyah-workspace,
+ body:has(.exam-print .exam-card-grid) .diniyah-main{display:block!important;min-height:0!important;height:auto!important;max-height:none!important;overflow:visible!important;margin:0!important;padding:0!important}
+ .exam-print:has(.exam-card-grid){min-height:0!important;height:auto!important;overflow:visible!important}
+ .exam-card-grid .exam-paper-card:nth-child(4n):not(:last-child){break-after:page}
+ .exam-card-grid .exam-paper-card:last-child{break-after:auto!important;page-break-after:auto!important}
  .exam-sheet .table-shell,.exam-paper-card .table-shell{overflow:visible!important}
  .exam-wide{font-size:.72rem}
  .exam-sheet table{width:100%;border-collapse:collapse}

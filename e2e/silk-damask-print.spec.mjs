@@ -15,7 +15,7 @@ for(const [name,viewport] of [["desktop",{width:1366,height:768}],["mobile",{wid
     await page.screenshot({path:info.outputPath(kind+"-screen.png"),fullPage:true,animations:"disabled"});
     await page.emulateMedia({media:"print"});await expect(page.locator(".exam-print-toolbar")).toBeHidden();
     await page.screenshot({path:info.outputPath(kind+"-print.png"),fullPage:true,animations:"disabled"});
-    if(name==="desktop"){const pdf=await page.pdf({path:info.outputPath(kind+"-A4.pdf"),format:"A4",printBackground:true,preferCSSPageSize:false});expect(pdf.subarray(0,5).toString()).toBe("%PDF-");expect(pdf.length).toBeGreaterThan(1000);}
+    if(name==="desktop"){const pdf=await page.pdf({path:info.outputPath(kind+"-A4.pdf"),format:"A4",printBackground:true,preferCSSPageSize:false});expect(pdf.subarray(0,5).toString()).toBe("%PDF-");expect(pdf.length).toBeGreaterThan(1000);expect((pdf.toString("latin1").match(/\/Type\s*\/Page\b/g)??[]).length,kind+" synthetic single-page A4").toBe(1);}
     await page.emulateMedia({media:"screen"});
    }
   }finally{await ctx.close()}
