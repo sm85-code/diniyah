@@ -15,3 +15,5 @@
 - Findings: green user names and selects, horizontal clipping of action buttons within scrollable user table, uneven santri filter layout, truncated period select, excessive login whitespace and registration introduction spacing. Login arrow contrast 3.83:1 remains on production; branch fix passed CI. Native date field uses browser locale; not necessarily CSS defect.
 - Added isolated public state audit (320, 768, 1366px) with synthetic API responses: loading, empty, API error, invalid code, private summary, unavailable detail, Arabic correction, close/exit. No real access codes or student records used. CI and screenshot inspection pending.
 - Remaining stage 1 gates: full screenshot review of branch artifacts, all authorized roles, remaining dialogs/component states and route inventory beyond admin navigation. Do not mark stage 1 complete yet.
+
+- CI 48015090749: 7 browser tests passed, 3 failed at identical ambiguous alert locator (Next route announcer also has role=alert). Scoped assertions to exam portal; intentional mocked API errors remain tested. No app logic changed.

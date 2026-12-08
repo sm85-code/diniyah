@@ -26,10 +26,10 @@ for(const [name,viewport] of viewports){
    await page.goto(base+"/hasil-ujian",{waitUntil:"domcontentloaded"});
    await expect(page.getByText("Memuat hasil…")).toBeVisible();await capture(page,info,"loading-"+name);
    mode="empty";release();await expect(page.getByText("Belum ada hasil ujian yang dipublikasikan.")).toBeVisible();await capture(page,info,"empty-"+name);
-   mode="error";await page.reload();await expect(page.getByRole("alert")).toContainText("QA layanan tidak tersedia");await capture(page,info,"error-"+name);
+   mode="error";await page.reload();await expect(page.locator(".exam-portal").getByRole("alert")).toContainText("QA layanan tidak tersedia");await capture(page,info,"error-"+name);
    mode="bad-code";await page.reload();await expect(page.getByLabel("Periode ujian")).toHaveValue(period);
    await page.getByLabel("Kode akses santri").fill("qa-invalid");await page.getByRole("button",{name:"Lihat detail nilai"}).click();
-   await expect(page.getByRole("alert")).toHaveText("Kode akses tidak ditemukan");await capture(page,info,"invalid-code-"+name);
+   await expect(page.locator(".exam-portal").getByRole("alert")).toHaveText("Kode akses tidak ditemukan");await capture(page,info,"invalid-code-"+name);
    mode="valid";await page.getByLabel("Kode akses santri").fill("qa-fixture");await page.getByRole("button",{name:"Lihat detail nilai"}).click();
    await expect(page.getByText("HASIL UJIAN PRIBADI")).toBeVisible();await expect(page.getByText("Detail koreksi belum tersedia")).toBeVisible();await capture(page,info,"private-summary-"+name);
    await page.getByRole("button",{name:/Fiqih/}).click();await expect(page.getByRole("heading",{name:"Rincian hasil koreksi"})).toBeVisible();await capture(page,info,"private-correction-"+name);
