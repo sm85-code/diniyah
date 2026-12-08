@@ -28,6 +28,8 @@ try{
   const schedule=(c,m,t,end)=>id("INSERT INTO ujian_jadwal(periode_id,kelas_id,mata_pelajaran_id,tanggal,mulai,selesai) VALUES($1,$2,$3,'2099-11-01',$4,$5)",[period,c,m,t,end]);
   jadwal=await schedule(cls,subject,"08:00","09:00");crossClass=await schedule(other,subject,"08:00","09:00");crossMapel=await schedule(cls,subject2,"09:00","10:00");
   participant=await id("INSERT INTO ujian_peserta(periode_id,santri_id,kelas_id,nomor) VALUES($1,$2,$3,'QA-001')",[period,student,cls]);
+  const curriculum=await id("INSERT INTO kurikulum(nama,jenjang_id,tahun_ajaran_id) VALUES('QA Kurikulum','ula',$1)",[year]);
+  await db.query("INSERT INTO kurikulum_mapel(kurikulum_id,mata_pelajaran_id,kelas_id,jam_per_minggu) VALUES($1,$2,$3,2)",[curriculum,subject,cls]);
   component=await id("INSERT INTO penilaian_komponen(periode_id,nama,bobot) VALUES($1,'Ujian',100)",[period]);
 
 }finally{await db.end()}
