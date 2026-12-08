@@ -1,0 +1,33 @@
+/* Porcelain relief: separate screen-only material layer; no data or navigation changes. */
+@media screen {
+:root{--clay-floral:url('/porcelain-floral.svg');--porcelain:linear-gradient(145deg,#fff 0%,#f8f6f3 46%,#eeeae5 100%);--relief:0 9px 16px #77695c40,0 2px 3px #86796a38,inset 0 2px 2px #fff,inset 0 -3px 5px #c9bfb359,inset 2px 0 3px #fff;--rim:inset 0 0 0 3px #fff,inset 0 0 0 5px #ded7cf,inset 0 0 0 7px #ffffffa6;}
+.diniyah-layout.is-authenticated .diniyah-main{background:radial-gradient(ellipse at 15% 0,#fff,transparent 55%),linear-gradient(145deg,#f3f0ed,#e9e4df)!important}
+.diniyah-layout.is-authenticated .diniyah-main::before,.diniyah-layout.is-authenticated .diniyah-main::after{opacity:.9!important}
+.diniyah-layout.is-authenticated .diniyah-topbar{background:#faf8f5 url('/porcelain-ribbon.svg') left bottom/100% 100% no-repeat!important;box-shadow:0 6px 12px #76695838!important}
+.diniyah-layout.is-authenticated .diniyah-topbar-avatar,.diniyah-layout .diniyah-sidebar-avatar{background:var(--porcelain);border:2px solid #d0ad65;box-shadow:var(--relief)}
+.diniyah-layout.is-authenticated .diniyah-main .school-welcome{background:var(--porcelain)!important;border:2px solid #fff!important;border-radius:32px!important;box-shadow:var(--relief),var(--rim)!important;padding:1.35rem 1rem 1rem;isolation:isolate}
+.diniyah-layout.is-authenticated .diniyah-main .school-welcome::before{background-size:clamp(150px,30vw,290px) auto!important;background-position:right -35px top -20px!important;opacity:1!important;z-index:0;pointer-events:none}
+.diniyah-layout.is-authenticated .diniyah-main .school-welcome::after{background-size:clamp(140px,26vw,250px) auto!important;background-position:right -65px bottom -50px!important;opacity:.9!important;z-index:0;pointer-events:none}
+.clay-book{filter:drop-shadow(0 2px 0 #c39e4c) drop-shadow(2px 5px 4px #6f5e4b70);width:52px;height:52px}
+.diniyah-layout .diniyah-main .school-term{background:var(--porcelain)!important;border:2px solid #fff!important;box-shadow:var(--relief),var(--rim)!important;border-radius:20px!important;padding:.7rem!important}
+.diniyah-layout .diniyah-main .school-term .clay-term-icon{color:#ffe3a1!important;background:linear-gradient(145deg,#6c97c3,#244e7a 35%,#102841)!important;border:1px solid #b7c8de;box-shadow:0 5px 8px #4d413c55,inset 0 2px 3px #b6d0e8,inset 0 -3px 4px #091d32!important}
+.clay-term-icon svg{color:#ffe3a1!important;stroke:#ffe3a1!important;filter:drop-shadow(0 1px 1px #14243a)}
+.diniyah-layout .diniyah-main .school-term .clay-semester{background:linear-gradient(145deg,#fff9e8,#e9cf95)!important;border:1px solid #bd9145!important;box-shadow:0 3px 5px #88704455,inset 0 2px 2px #fff,inset 0 -2px 3px #c6a05e!important;color:#654714!important}
+.diniyah-layout.is-authenticated .diniyah-main :is(.school-panel,.card,.exam-panel,.school-kpi),.exam-portal :is(.exam-hero,.exam-panel,.exam-control),.diniyah-layout .diniyah-main .auth-page .login-wrap{background:var(--porcelain)!important;border:2px solid #fff!important;box-shadow:var(--relief)!important}
+.diniyah-layout.is-authenticated .diniyah-main .school-kpi{box-shadow:var(--relief),var(--rim)!important;border-radius:24px!important;min-height:112px!important;padding:1rem .85rem!important}
+.diniyah-layout.is-authenticated .diniyah-main .school-kpi::before{width:105px!important;height:125px!important;right:-13px!important;bottom:-16px!important;opacity:1!important;filter:none!important}
+.diniyah-layout.is-authenticated .diniyah-main .school-kpi::after{background:linear-gradient(145deg,#fff6d6 0%,#e6bf68 28%,#a47727 52%,#f2d58d 85%)!important;border-top:3px solid #fff0bf!important;box-shadow:-2px -3px 5px #997a3b66,inset 0 2px 3px #fff5d5!important}
+.diniyah-layout.is-authenticated .diniyah-main .school-kpi-icon{border:2px solid #e5dcc8!important;box-shadow:0 5px 8px #675b4c66,inset 0 2px 3px #ffffff85,inset 0 -3px 4px #0005!important}
+.diniyah-layout.is-authenticated .diniyah-main .school-kpi-icon svg{filter:drop-shadow(1px 2px 1px #0007)}
+.diniyah-layout .diniyah-main .school-section-title{border-image:linear-gradient(#f4d998,#a8792d) 1;filter:drop-shadow(0 2px 2px #ae8b5233)}
+.diniyah-layout .diniyah-main .auth-page.page{background:var(--porcelain)!important}
+.diniyah-layout .diniyah-main .auth-page .login-showcase{background:var(--porcelain)!important}
+.diniyah-layout .diniyah-main .auth-page.page::before,.diniyah-layout .diniyah-main .auth-page.page::after,.exam-portal .exam-hero::after{opacity:1!important}
+}
+@media screen and (max-width:920px){
+.diniyah-layout .diniyah-bottom-nav{background:var(--porcelain)!important;border:2px solid #fff!important;box-shadow:var(--relief),var(--rim)!important;border-radius:28px!important;padding:7px!important}
+.diniyah-layout .diniyah-bottom-item[aria-current="page"]{background:linear-gradient(145deg,#557eac,#153b62 50%,#10263e)!important;border:1px solid #d6b46e!important;box-shadow:0 4px 7px #79623d66,inset 0 2px 3px #b1c7dd,inset 0 -2px 4px #081b30!important;color:#fff!important}
+.diniyah-layout .diniyah-bottom-item:not([aria-current="page"]){color:#24384e!important}
+.diniyah-layout.is-authenticated .diniyah-main .school-welcome::before{background-size:155px auto!important;background-position:right -50px top -10px!important}
+.diniyah-layout.is-authenticated .diniyah-main .school-welcome::after{background-size:160px auto!important}
+}
