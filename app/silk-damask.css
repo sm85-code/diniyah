@@ -117,6 +117,7 @@ body{background:var(--silk-page)!important;color:var(--silk-ink)}
 /* Shared interactive surfaces; screen only, preserve semantic badges and print. */
 @media screen {
 
+.diniyah-layout .diniyah-scrim{background:var(--silk-overlay)}
 .diniyah-layout .diniyah-sidebar .diniyah-nav-group h2{color:var(--silk-muted)!important;opacity:1}
 .diniyah-layout .diniyah-main :is(input:not([type=checkbox]):not([type=radio]),select,textarea),.exam-portal :is(input,select,textarea){color:var(--silk-ink)!important;border-color:var(--silk-line)!important}
 .diniyah-layout .diniyah-main :is(input,textarea)::placeholder,.exam-portal :is(input,textarea)::placeholder{color:var(--silk-muted)!important;opacity:1}

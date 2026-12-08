@@ -2,22 +2,13 @@
    On phones the heritage silhouette appears ONLY at the very top and bottom
    of the workspace; the central reading area stays clean. */
 @media screen {
- .diniyah-layout.is-authenticated .diniyah-main .lede,
- .diniyah-layout.is-authenticated .diniyah-main .school-panel p,
- .diniyah-layout.is-authenticated .diniyah-main .hint {color:#43594b;}
- .diniyah-layout .school-footer {color:#536456;}
  .diniyah-main .login-card .school-eyebrow {color:#70572b;}
  .skip:focus-visible {top:.5rem;min-height:44px;min-width:44px;display:inline-flex;align-items:center;justify-content:center;padding:.6rem .85rem;z-index:100;}
- .diniyah-main .login-card .lede {color:#455a4d;}
- /* Hero text must contrast with the dark emerald panel, not inherit page text. */
- .diniyah-layout.is-authenticated .diniyah-main .school-welcome .lede {color:#e2eee6;}
  .diniyah-topbar .diniyah-brand small {color:#526558;}
  .diniyah-main .school-kpi-foot small,
  .diniyah-main .school-kpi>small {color:#4d6454;}
  .diniyah-main .school-quicklinks a {min-height:44px;}
- .diniyah-main table.data thead th {color:#fff!important;}
- .diniyah-main table.data tbody td {color:#293f33;}
- .diniyah-main :where(input,select,textarea):focus-visible {outline:2px solid #23684e;outline-offset:2px;}
+ .diniyah-main :where(input,select,textarea):focus-visible {outline:2px solid var(--silk-focus);outline-offset:2px;}
 }
 /* Sole mobile workspace background/ornament owner. Earlier stylesheets only
    define desktop heritage; mobile overlays must never repeat across content. */

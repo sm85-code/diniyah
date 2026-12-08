@@ -40,3 +40,5 @@
 
 ## Stage 2 — foundation consolidation (in progress)
 - Extracted screen-only canonical tokens to app/silk-tokens.css, imported after legacy CSS and before Silk component rules. Consolidated duplicate root/layout aliases and used shared spacing/radius/font/action tokens. Legacy print declarations and original print token values unchanged. Compatibility aliases retained pending targeted legacy rule cleanup. CI pending.
+
+- Removed superseded screen-only emerald text/header declarations from ui-refinement.css; retained focus outline geometry with canonical token. Drawer scrim uses the shared neutral overlay. No print rules edited. Further cascade inventory and cleanup remain.
