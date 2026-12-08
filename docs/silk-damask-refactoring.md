@@ -21,3 +21,5 @@
 ## Additional route baseline
 - job_7a61523e96825870: 18 additional paths x 2 viewports, 36/36 completed, zero probe errors, document overflow, console/network errors, clipped/truncated text. Eleven exam operation pages (periode, ruang, jadwal, peserta, pengawas, absensi, berita-acara, soal, naskah, komponen, catatan); five print routes without selected documents; two redirect aliases (nilai and akun) correctly land on publication and user management. Ten no_h1 findings on five unselected print screens. Populated print documents require separate audit.
 - CI 48019211358 failed at another ambiguous private summary text locator on three viewports, after loading/empty/error/invalid-code checks passed. Exact text match applied; no runtime changes.
+
+- Added branch screenshot probes for 11 exam routes, five representative shared editor dialogs (open/close without submit), and existing isolated operator/asatidz/wali fixtures at desktop and 320px. These are pending CI execution and visual review; not exhaustive role coverage. No production writes or schema changes. Remaining: principal/bendahara fixtures, populated print and remaining states, screenshot inspection.
