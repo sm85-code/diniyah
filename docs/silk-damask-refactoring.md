@@ -1,0 +1,10 @@
+# Silk Damask — checkpoint PR #83
+
+2026-12-08, baseline production audit (not branch verification).
+- Server Tools Playwright job job_0189dd6dc3f18bfd: 40 admin navigation routes x desktop/mobile, 80 successful page probes. No reported overflow, clipped/truncated text. One console/network error: 502 RSC prefetch /master/asatidz on /pengaturan/profil desktop.
+- Follow-up job job_8de796da028bf2bc: /masuk, /daftar, /hasil-ujian, /pengaturan/profil x desktop/mobile; 8 probes. Profile error did not recur. Login button span contrast 3.83:1 on both viewports; fix foreground to inherit white from action button.
+- Branch head 15a94b09efcc5a3d1b4a57806bac8507d060bb3a passed CI run 48013748396. Earlier run 48012346824 uploaded screenshot artifact 16146750363. Artifact existence is not visual review.
+- Stage 1 remains open: review screenshots, authenticated role and component/state matrix, private exam details and tablet. Production baseline is not proof of branch quality.
+- Stages 2–4 partial: token consolidation and shared controls, registration tab removal. Legacy cascade and print isolation still require verification.
+- Stage 5 partial: CI E2E coverage exists; latest fix requires fresh CI and contrast checks. Stage 6 blocked by incomplete gates. Do not merge.
+- No production writes, database changes, publication changes or deployment. Audit sessions managed and closed by site audit tool.

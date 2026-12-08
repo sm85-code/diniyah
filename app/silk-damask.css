@@ -97,6 +97,7 @@ body{background:var(--silk-page)!important;color:var(--silk-ink)}
 .diniyah-layout .diniyah-main :is(label,.school-filter select,.school-filter input,.school-table select,.school-table input),.exam-portal :is(label,select,input){color:var(--silk-ink)!important}
 .diniyah-layout .diniyah-main .auth-page .login-card :is(h1,label,.lede){color:var(--silk-ink)!important}
 .diniyah-layout .diniyah-main .auth-page .login-card .btn:hover:not(:disabled){background:#6e5424!important}
+.diniyah-layout .diniyah-main .auth-page .login-card .btn span{color:inherit!important}
 .exam-portal .exam-mode{background:#f4f1eb}
 .exam-portal :is(.exam-tab:not(.active),.exam-reset,.exam-summary,.exam-access-note,.exam-person-muted,.exam-person-label){color:var(--silk-muted)!important}
 .exam-portal .public-exam-table :is(td.exam-score span,td.exam-pivot-score){color:var(--silk-ink)!important}
