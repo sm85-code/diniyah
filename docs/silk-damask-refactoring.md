@@ -17,3 +17,7 @@
 - Remaining stage 1 gates: full screenshot review of branch artifacts, all authorized roles, remaining dialogs/component states and route inventory beyond admin navigation. Do not mark stage 1 complete yet.
 
 - CI 48015090749: 7 browser tests passed, 3 failed at identical ambiguous alert locator (Next route announcer also has role=alert). Scoped assertions to exam portal; intentional mocked API errors remain tested. No app logic changed.
+
+## Additional route baseline
+- job_7a61523e96825870: 18 additional paths x 2 viewports, 36/36 completed, zero probe errors, document overflow, console/network errors, clipped/truncated text. Eleven exam operation pages (periode, ruang, jadwal, peserta, pengawas, absensi, berita-acara, soal, naskah, komponen, catatan); five print routes without selected documents; two redirect aliases (nilai and akun) correctly land on publication and user management. Ten no_h1 findings on five unselected print screens. Populated print documents require separate audit.
+- CI 48019211358 failed at another ambiguous private summary text locator on three viewports, after loading/empty/error/invalid-code checks passed. Exact text match applied; no runtime changes.
