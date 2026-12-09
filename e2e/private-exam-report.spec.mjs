@@ -37,5 +37,7 @@ test("kode akses mengganti halaman publik dan memilih satu mapel",async({page})=
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+2)).toBe(true);
  await page.getByRole("button",{name:"Keluar",exact:true}).click();
  await expect(page.getByLabel("Kode akses santri")).toHaveValue("");
+ await expect(page.getByRole("button",{name:"Ula",exact:true})).toHaveAttribute("aria-pressed","true");
+ await page.getByRole("button",{name:"Wustho",exact:true}).click();
  await expect(page.getByText("QA LAIN")).toBeVisible();
 });

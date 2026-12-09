@@ -7,7 +7,7 @@ test("tab Ula dan Wustho dengan rekap per santri pada HP",async({page})=>{
  await page.goto("http://127.0.0.1:3100/hasil-ujian");
  const table=page.locator(".exam-public-list");
  await expect(page.getByLabel("Periode ujian")).toHaveValue("Semester I");
- await expect(page.getByLabel("Jenjang",{exact:true})).toHaveCount(0);
+ await expect(page.getByRole("combobox",{name:"Jenjang",exact:true})).toHaveCount(0);
  for(const label of ["Kelas","Mata pelajaran"])await expect(page.getByLabel(label,{exact:true})).toHaveValue("");
  await expect(page.getByRole("button",{name:"Ula",exact:true})).toHaveAttribute("aria-pressed","true");
  await expect(table).toHaveCount(1);
