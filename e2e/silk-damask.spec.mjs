@@ -43,8 +43,8 @@ for(const [name,viewport] of [["desktop",{width:1366,height:768}],["mobile",{wid
     await page.screenshot({path:info.outputPath("guest-"+name+"-"+path.slice(1)+".png"),animations:"disabled"});
    }
    await expect(page.getByLabel("Periode ujian")).toBeVisible();
-   await page.getByRole("button",{name:"Per mata pelajaran"}).click();
-   await expect(page.getByRole("button",{name:"Per mata pelajaran"})).toHaveAttribute("aria-pressed","true");
+   await page.getByRole("button",{name:"Wustho",exact:true}).click();
+   await expect(page.getByRole("button",{name:"Wustho",exact:true})).toHaveAttribute("aria-pressed","true");
    await context.addCookies([{name:"diniyah_session",value:"fixture-wali",url:base,httpOnly:true,sameSite:"Lax"}]);
    await page.goto(base+"/portal");
    await expect(page.locator("h1").first()).toBeVisible();
