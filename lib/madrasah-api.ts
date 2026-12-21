@@ -40,7 +40,7 @@ export const RESOURCES:Record<string,Resource>={
    f("kode","Kode kelas","text",false,30),f("tingkat","Tingkat","integer"),f("kapasitas","Kapasitas","integer"),f("wali_kelas_id","Wali kelas","uuid")]},
  "santri":{table:"santri_master",order:"nama",read:financeRead,write:staff,exportable:true,fields:[
    f("nis","NIS","text",true,40),f("nama","Nama santri","text",true,120),
-   f("jenis_kelamin","Jenis kelamin","choice",true,undefined,["L","P"]),
+   f("jenis_kelamin","Jenis kelamin","choice",true,undefined,["L","P","Belum Terverifikasi"]),
    f("tempat_lahir","Tempat lahir","text",false,100),f("tanggal_lahir","Tanggal lahir","date"),
    f("alamat","Alamat","text",false,500),f("aktif","Aktif","bool",true),
    f("nisn","NISN","text",false,10),f("nik","NIK","text",false,16),f("nomor_kk","Nomor KK","text",false,16),

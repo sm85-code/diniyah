@@ -92,6 +92,16 @@ suite("admin: tulis semua data master/akademik seperti form di browser (PostgreS
    expect({status:r.status,body:r.status===201?"":body}).toEqual({status:201,body:""});
   });
  }
+ it("admin dapat menyimpan dan memverifikasi jenis kelamin santri tanpa mengubah aturan asatidz",async()=>{
+  const r=await call("POST","santri","admin",{...NEW.santri(),nis:"AW-UNVERIFIED",jenis_kelamin:"Belum Terverifikasi"});
+  expect(r.status).toBe(201);
+  const row=(await db.query("SELECT id,jenis_kelamin FROM santri_master WHERE nis=$1",["AW-UNVERIFIED"])).rows[0];
+  expect(row.jenis_kelamin).toBe("Belum Terverifikasi");
+  expect((await call("PATCH","santri/"+row.id,"admin",{jenis_kelamin:"INVALID"})).status).toBe(400);
+  expect((await call("PATCH","santri/"+row.id,"admin",{jenis_kelamin:"P"})).status).toBe(200);
+  expect((await db.query("SELECT jenis_kelamin FROM santri_master WHERE id=$1",[row.id])).rows[0].jenis_kelamin).toBe("P");
+  expect((await call("POST","asatidz","admin",{...NEW.asatidz(),jenis_kelamin:"Belum Terverifikasi"})).status).toBe(400);
+ });
  it("admin dapat menghapus kalender dan jadwal; kelas, kurikulum, mapel, periode yang masih dipakai ditolak 409 dengan alasan",async()=>{
   expect((await call("DELETE","kalender/"+F.kalender,"admin")).status).toBe(200);
   expect((await call("DELETE","jadwal/"+F.jadwal,"admin")).status).toBe(200);

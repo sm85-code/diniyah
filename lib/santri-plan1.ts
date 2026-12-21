@@ -14,7 +14,7 @@ export function maskIdentifier(value:unknown):string{
 export function completeness(row:Record<string,unknown>,hasGuardian:boolean,hasEnrollment:boolean){
  const groups={identitas:["nis","nama","jenis_kelamin","tempat_lahir","tanggal_lahir","nik","nisn"],alamat:["alamat","rt","rw","dusun","desa_kelurahan","kecamatan","kabupaten_kota","provinsi","kode_pos"],orang_tua:["_guardian"],pendidikan:["_enrollment"]};
  const flags:Record<string,unknown>={...row,_guardian:hasGuardian,_enrollment:hasEnrollment};
- const counts=Object.entries(groups).map(([name,keys])=>({name,filled:keys.filter(k=>Boolean(flags[k])).length,total:keys.length}));
+ const counts=Object.entries(groups).map(([name,keys])=>({name,filled:keys.filter(k=>k==="jenis_kelamin"?flags[k]==="L"||flags[k]==="P":Boolean(flags[k])).length,total:keys.length}));
  return {sections:counts,filled:counts.reduce((a,x)=>a+x.filled,0),total:counts.reduce((a,x)=>a+x.total,0)};
 }
 export function validateImportHeaders(headers:string[],allowlist:string[]):void{
