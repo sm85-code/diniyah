@@ -101,6 +101,11 @@ suite("admin: tulis semua data master/akademik seperti form di browser (PostgreS
   expect((await call("PATCH","santri/"+row.id,"admin",{jenis_kelamin:"P"})).status).toBe(200);
   expect((await db.query("SELECT jenis_kelamin FROM santri_master WHERE id=$1",[row.id])).rows[0].jenis_kelamin).toBe("P");
   expect((await call("POST","asatidz","admin",{...NEW.asatidz(),jenis_kelamin:"Belum Terverifikasi"})).status).toBe(400);
+  const provisional=await id("INSERT INTO santri_master(nama,jenis_kelamin) VALUES($1,$2)",["AW SANTRI SEMENTARA","Belum Terverifikasi"]);
+  const provisionalRow=(await db.query("SELECT * FROM santri_master WHERE id=$1",[provisional])).rows[0];
+  const payload=formPayload("santri",provisionalRow);delete payload.nis;payload.jenis_kelamin="L";
+  expect((await call("PATCH","santri/"+provisional,"admin",payload)).status).toBe(200);
+  expect((await db.query("SELECT nis,jenis_kelamin FROM santri_master WHERE id=$1",[provisional])).rows[0]).toEqual({nis:null,jenis_kelamin:"L"});
  });
  it("admin dapat menghapus kalender dan jadwal; kelas, kurikulum, mapel, periode yang masih dipakai ditolak 409 dengan alasan",async()=>{
   expect((await call("DELETE","kalender/"+F.kalender,"admin")).status).toBe(200);
