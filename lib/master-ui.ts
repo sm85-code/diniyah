@@ -8,7 +8,7 @@ const yes=(name="aktif",label="Aktif"):UIField=>({name,label,kind:"bool"});
 const jenjang=[{value:"ula",label:"Ula"},{value:"wustho",label:"Wustho"}];
 export const MASTER_CONFIG:Record<string,MasterConfig>={
  santri:{title:"Data Santri",subtitle:"Satu identitas santri untuk riwayat Ula dan Wustho; tidak digandakan saat naik jenjang.",excel:true,fields:[
-  text("nis","NIS",true),text("nama","Nama santri",true),select("jenis_kelamin","Jenis kelamin",[{value:"L",label:"Laki-laki"},{value:"P",label:"Perempuan"}]),
+  text("nis","NIS",true),text("nama","Nama santri",true),select("jenis_kelamin","Jenis kelamin",[{value:"L",label:"Laki-laki"},{value:"P",label:"Perempuan"},{value:"Belum Terverifikasi",label:"Belum Terverifikasi"}]),
   text("tempat_lahir","Tempat lahir"),{name:"tanggal_lahir",label:"Tanggal lahir",kind:"date"},
   text("alamat","Alamat"),yes(),
   text("nisn","NISN"),text("nik","NIK"),text("nomor_kk","Nomor KK"),text("agama","Agama"),

@@ -216,6 +216,8 @@ function EditMaster({resource,item,config,lookups,onClose,onSaved}:{
   const payload:Record<string,unknown>={};
   for(const field of config.fields){
    const v=field.name==="jenjang_id"?levelValue(field):values[field.name];
+   // An existing provisional student may not yet have a NIS. Never send its immutable blank NIS as a required edit.
+   if(resource==="santri"&&item&&field.name==="nis"&&!String(v??"").trim())continue;
    payload[field.name]=masterPayloadValue(resource,field,v);
   }
   if(resource==="santri"&&!item&&!String(values.nis??"").trim()){setError("NIS wajib diisi untuk santri baru.");setBusy(false);return;}

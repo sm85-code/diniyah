@@ -8,6 +8,7 @@ describe("Diniyah Plan 1 master forms",()=>{
   expect(keys).not.toContain("jenjang_id");
   expect(keys).not.toContain("kelas_id");
  });
+ it("allows unverified gender only for student master",()=>{expect(MASTER_CONFIG.santri.fields.find(f=>f.name==="jenis_kelamin")?.options?.map(o=>o.value)).toEqual(["L","P","Belum Terverifikasi"]);expect(MASTER_CONFIG.asatidz.fields.find(f=>f.name==="jenis_kelamin")?.options?.map(o=>o.value)).toEqual(["L","P"]);});
  it("history references exactly one student, class, and academic year",()=>{
   const keys=MASTER_CONFIG.riwayat.fields.map(f=>f.name);
   expect(keys).toEqual(expect.arrayContaining(["santri_id","kelas_id","tahun_ajaran_id","status"]));
