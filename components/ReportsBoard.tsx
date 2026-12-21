@@ -6,7 +6,7 @@ import {api} from "@/lib/api";
 import {useAuth,useConfirm,useToast} from "./Providers";
 type Period={id:string;nama:string;jenjang_id:string;status:string};
 type Component={id:string;nama:string;bobot:number};
-type Subject={id:string;nama:string;akhir:number|null;nilai:Record<string,number|null>;kode?:string};
+type Subject={id:string;nama:string;akhir:number|null;nilai:Record<string,number|null>;kode?:string;kkm?:number};
 type Participant={id:string;nomor:string;santri:string;kelas:string;kelas_id:string;mapel:{id:string;nama:string;akhir:number|null}[];rerata:number|null;lengkap:boolean;peringkat:number|null;rapor_id?:string;keputusan?:string};
 type Book={periode:Period;komponen:Component[];total_bobot:number;mapel:{id:string;nama:string}[];peserta:Participant[]};
 type Report={profil:{nama:string;alamat:string;kepala_madrasah:string};periode:Period;peserta:{id:string;nama:string;kelas:string;nomor:string;nis:string|null};komponen:Component[];bobot:number;mata_pelajaran:Subject[];rerata:number|null;lengkap:boolean;kkm:number;minimal_kehadiran:number;absensi:{Hadir?:number;Sakit?:number;Izin?:number;Alpa?:number;terjadwal:number;tercatat:number;persen:number|null};catatan:{keputusan:string;sikap:string;prestasi:string;saran:string}};
@@ -16,6 +16,7 @@ export function ReportsBoard(){
  const [periods,setPeriods]=useState<Period[]>([]),[periodId,setPeriodId]=useState(params.get("periode_id")??"");
  const [book,setBook]=useState<Book|null>(null),[participant,setParticipant]=useState(""),[report,setReport]=useState<Report|null>(null),[checks,setChecks]=useState<{syarat:string;terpenuhi:boolean;keterangan:string}[]>([]);
  const [config,setConfig]=useState({kkm:"75",minimal_kehadiran:"0"});
+ const [subjectKkm,setSubjectKkm]=useState<{mata_pelajaran_id:string;nama:string;kkm:string}[]>([]),[configPeriod,setConfigPeriod]=useState("");
  const [note,setNote]=useState({sikap:"",prestasi:"",saran:"",keputusan:"Belum Ditetapkan"});
  const [reason,setReason]=useState(""),[error,setError]=useState(""),[busy,setBusy]=useState(false),[revision,setRevision]=useState(0);
  const canEdit=["admin","kepala_madrasah","operator"].includes(user?.role??"");
@@ -24,7 +25,9 @@ export function ReportsBoard(){
  useEffect(()=>{
   if(!periodId){setBook(null);return}
   void api<Book>("/api/ujian/leger/"+periodId).then(d=>setBook(d)).catch(e=>setError(e instanceof Error?e.message:"Tidak dapat memuat leger"));
-  void api<{item:{kkm:number;minimal_kehadiran:number}}>("/api/ujian/konfigurasi/"+periodId).then(d=>setConfig({kkm:String(d.item.kkm),minimal_kehadiran:String(d.item.minimal_kehadiran)})).catch(()=>{});
+  let active=true;setConfigPeriod("");
+  void api<{item:{kkm:number;minimal_kehadiran:number};mapel:{mata_pelajaran_id:string;nama:string;kkm:number|string|null}[]}>("/api/ujian/konfigurasi/"+periodId).then(d=>{if(!active)return;setConfig({kkm:String(d.item.kkm),minimal_kehadiran:String(d.item.minimal_kehadiran)});setSubjectKkm(d.mapel.map(m=>({...m,kkm:m.kkm===null?"":String(m.kkm)})));setConfigPeriod(periodId)}).catch(e=>{if(active)setError(e instanceof Error?e.message:"Konfigurasi gagal dimuat")});
+  return()=>{active=false};
  },[periodId,revision]);
  async function downloadExcel(){
   if(!periodId)return;
@@ -98,28 +101,31 @@ export function ReportsBoard(){
       <td><button className="btn outline sm" type="button" onClick={()=>setParticipant(p.id)}>Detail</button></td>
      </tr>)}{book.peserta.length===0?<tr><td colSpan={book.mapel.length+7}>Belum ada peserta ujian.</td></tr>:null}</tbody>
     </table></div></div>
-   {canLead?<form className="school-panel exam-configuration" onSubmit={e=>{e.preventDefault();void send("/api/ujian/konfigurasi",{periode_id:periodId,kkm:Number(config.kkm),minimal_kehadiran:Number(config.minimal_kehadiran)},()=>toast("Konfigurasi rapor disimpan"))}}>
-    <h2>Pengaturan Penilaian</h2><div className="school-toolbar"><label>KKM
+   {canLead?<form className="school-panel exam-configuration" onSubmit={e=>{e.preventDefault();if(configPeriod!==periodId)return;void send("/api/ujian/konfigurasi",{periode_id:periodId,kkm:Number(config.kkm),minimal_kehadiran:Number(config.minimal_kehadiran),kkm_mapel:subjectKkm.map(m=>({mata_pelajaran_id:m.mata_pelajaran_id,kkm:m.kkm===""?null:Number(m.kkm)}))},()=>toast("Konfigurasi rapor disimpan"))}}>
+    <h2>Pengaturan Penilaian</h2><div className="school-toolbar"><label>KKM bawaan
      <input type="number" min="0" max="100" step="0.01" value={config.kkm} onChange={e=>setConfig(s=>({...s,kkm:e.target.value}))}/></label>
     <label>Minimal Kehadiran (%)<input type="number" min="0" max="100" step="0.01" value={config.minimal_kehadiran} onChange={e=>setConfig(s=>({...s,minimal_kehadiran:e.target.value}))}/></label>
-    <button className="btn sm" disabled={busy} type="submit">Simpan Pengaturan</button></div>
+    </div>
+    <h3>KKM Per Mata Pelajaran</h3><p className="pn-note">Kosongkan untuk memakai KKM bawaan periode.</p>
+    <div className="exam-form-grid">{subjectKkm.map(m=><label key={m.mata_pelajaran_id}>{m.nama}<input type="number" min="0" max="100" step="0.01" placeholder={config.kkm} value={m.kkm} onChange={e=>setSubjectKkm(old=>old.map(x=>x.mata_pelajaran_id===m.mata_pelajaran_id?{...x,kkm:e.target.value}:x))}/></label>)}</div>
+    <button className="btn sm" disabled={busy||configPeriod!==periodId} type="submit">Simpan Pengaturan</button>
    </form>:null}
    {selected&&report?<div className="school-panel exam-detail">
     <div className="section-head"><div><h2>{report.peserta.nama}</h2><p>{report.peserta.kelas} · {report.peserta.nomor}</p></div>
      <Link className="btn outline sm" href={"/rapor/cetak?periode_id="+periodId+"&peserta_id="+participant}>Cetak Rapor</Link></div>
     <div className="school-kpis">
      <div className="school-kpi"><span>Rata-rata</span><strong>{num(report.rerata)}</strong></div>
-     <div className="school-kpi"><span>KKM</span><strong>{num(report.kkm)}</strong></div>
+     <div className="school-kpi"><span>KKM bawaan</span><strong>{num(report.kkm)}</strong></div>
      <div className="school-kpi"><span>Kelengkapan Nilai</span><strong>{report.lengkap?"Lengkap":"Belum"}</strong></div>
      <div className="school-kpi"><span>Rapor</span><strong>{selected.rapor_id?"Sah":"Draf"}</strong></div>
     </div>
     <div>
      <h2>Nilai Per Mata Pelajaran</h2>
      <p className="pn-note">Nilai diisi dan diubah hanya di <Link href="/ujian/publikasi">Input Nilai</Link>, selama periode belum dikunci dan rapor belum disahkan.</p>
-     <div className="table-shell"><table className="data school-table"><thead><tr><th>Mata Pelajaran</th>{report.komponen.map(c=><th key={c.id}>{c.nama} ({c.bobot}%)</th>)}<th>Nilai Akhir</th></tr></thead>
+     <div className="table-shell"><table className="data school-table"><thead><tr><th>Mata Pelajaran</th>{report.komponen.map(c=><th key={c.id}>{c.nama} ({c.bobot}%)</th>)}<th>Nilai Akhir</th><th>KKM</th></tr></thead>
       <tbody>{report.mata_pelajaran.map(m=><tr key={m.id}><td>{m.nama}</td>
        {report.komponen.map(c=><td key={c.id} className="num">{num(m.nilai[c.id]??null)}</td>)}
-       <td>{num(m.akhir)}</td></tr>)}{!report.mata_pelajaran.length?<tr><td colSpan={report.komponen.length+2}>Belum ada jadwal mapel untuk kelas ini.</td></tr>:null}</tbody>
+       <td>{num(m.akhir)}</td><td>{num(m.kkm??report.kkm)}</td></tr>)}{!report.mata_pelajaran.length?<tr><td colSpan={report.komponen.length+3}>Belum ada jadwal mapel untuk kelas ini.</td></tr>:null}</tbody>
      </table></div>
     </div>
     <form onSubmit={e=>void saveNotes(e)} className="exam-notes">

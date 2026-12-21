@@ -58,6 +58,27 @@ suite("input nilai guru: cakupan, kunci, log (PostgreSQL)",()=>{
  },60000);
  afterAll(async()=>{if(db)await db.end();if(api)await (await import("./db")).pool.end();if(admin)await admin.end()}); // the database is dropped and recreated at the start of the next run
 
+ it("KKM per mapel: bawaan tetap 75, override 70, reset dan hak akses",async()=>{
+  const body={periode_id:F.period,kkm:75,minimal_kehadiran:0,kkm_mapel:[{mata_pelajaran_id:F.m1,kkm:70}]};
+  expect((await call("POST","konfigurasi","guru",body)).status).toBe(403);
+  expect((await call("POST","konfigurasi","admin",{...body,kkm_mapel:[{mata_pelajaran_id:F.m1,kkm:101}]})).status).toBe(400);
+  expect((await call("POST","konfigurasi","admin",{...body,kkm_mapel:[...body.kkm_mapel,...body.kkm_mapel]})).status).toBe(400);
+  const wm=await id("INSERT INTO mata_pelajaran(kode,nama,jenjang_id) VALUES('NG-W','NG Mapel W','wustho')");
+  expect((await call("POST","konfigurasi","admin",{...body,kkm_mapel:[{mata_pelajaran_id:wm,kkm:70}]})).status).toBe(400);
+  expect((await call("POST","konfigurasi","admin",body)).status).toBe(200);
+  const cfg=await (await call("GET","konfigurasi/"+F.period,"admin")).json();
+  expect(Number(cfg.item.kkm)).toBe(75);
+  expect(Number(cfg.mapel.find((m:any)=>m.mata_pelajaran_id===F.m1).kkm)).toBe(70);
+  expect(cfg.mapel.find((m:any)=>m.mata_pelajaran_id===F.m2).kkm).toBeNull();
+  const report=await (await call("GET","rapor/"+F.period+"/"+F.p1a,"admin")).json();
+  expect(report.rapor.mata_pelajaran.find((m:any)=>m.id===F.m1).kkm).toBe(70);
+  expect(report.rapor.mata_pelajaran.find((m:any)=>m.id===F.m2).kkm).toBe(75);
+  expect((await call("POST","konfigurasi","admin",{periode_id:F.period,kkm:75,minimal_kehadiran:0})).status).toBe(200);
+  expect((await db.query("SELECT kkm FROM rapor_kkm_mapel WHERE periode_id=$1 AND mata_pelajaran_id=$2",[F.period,F.m1])).rows[0].kkm).toBe("70.00");
+  expect((await call("POST","konfigurasi","admin",{...body,kkm_mapel:[{mata_pelajaran_id:F.m1,kkm:null}]})).status).toBe(200);
+  const reset=await (await call("GET","rapor/"+F.period+"/"+F.p1a,"admin")).json();
+  expect(reset.rapor.mata_pelajaran.every((m:any)=>m.kkm===75)).toBe(true);
+ });
  it("tulis dalam cakupan kelas+mapel berhasil, tercatat, dan hanya bilangan bulat 0–100",async()=>{
   const r=await call("POST","nilai","guru",mark({nilai:85}));expect(r.status).toBe(201);
   expect((await stored(F.p1a)).nilai).toBe(85);

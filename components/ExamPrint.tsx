@@ -90,7 +90,7 @@ export function RaporPrint(){
    <table className="data"><thead><tr><th className="col-no">No.</th><th>Mata Pelajaran</th>{(r.komponen??[]).map((c:Obj)=><th key={c.id}>{c.nama} ({score(c.bobot)}%)</th>)}<th>Nilai Akhir</th><th>KKM</th></tr></thead>
     <tbody>{(r.mata_pelajaran??[]).map((m:Obj,i:number)=><tr key={m.id}><td>{i+1}</td><td>{m.nama}</td>
      {(r.komponen??[]).map((c:Obj)=><td key={c.id}>{score(m.nilai?.[c.id])}</td>)}
-     <td><strong>{score(m.nilai_akhir??m.akhir)}</strong></td><td>{score(r.kkm)}</td></tr>)}
+     <td><strong>{score(m.nilai_akhir??m.akhir)}</strong></td><td>{score(m.kkm??r.kkm)}</td></tr>)}
      <tr><td colSpan={2+(r.komponen??[]).length}><strong>Rata-rata</strong></td><td><strong>{score(r.rerata)}</strong></td><td/></tr>
     </tbody></table>
    <div className="exam-report-notes"><h2>Perkembangan & Catatan</h2>
